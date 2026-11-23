@@ -288,6 +288,7 @@ function App() {
     displayName: '',
     handle: '',
     password: '',
+    email: '',
     bio: '',
   })
   const [pennyOpen, setPennyOpen] = useState(false)
@@ -417,6 +418,7 @@ function App() {
         displayName: account.displayName || '',
         handle: account.handle || '',
         password: '',
+        email: '',
         bio: account.bio || '',
       })
     }
@@ -452,6 +454,7 @@ function App() {
               displayName: accountForm.displayName,
               handle: accountForm.handle,
               password: accountForm.password,
+              email: (accountForm.email || '').trim(),
               ownerToken: ownerTokenRef.current,
             }
           : {
@@ -485,6 +488,7 @@ function App() {
         displayName: nextAccount.displayName || '',
         handle: nextAccount.handle || '',
         password: '',
+        email: '',
         bio: nextAccount.bio || '',
       })
 
@@ -517,7 +521,7 @@ function App() {
       setActiveNav('feed');setNotificationOpen(false)
       feedModeRef.current='feed';setFeedMode('feed');setPosts([]);setCommentsByPost({});setOpenComments(new Set());setReplyTargets({});setCommentDrafts({});setSearchPreset(null)
       setAccountMode('login')
-      setAccountForm({ displayName: '', handle: '', password: '', bio: '' })
+      setAccountForm({ displayName: '', handle: '', password: '', email: '', bio: '' })
       setNotice('Signed out. This browser still retains its local Stage 3A ownership token.')
       await loadPersistentPosts(ownerTokenRef.current)
     } catch (error) {
@@ -1383,6 +1387,22 @@ function App() {
                 />
               </div>
             </label>
+
+            {accountMode === 'register' && (
+              <label>
+                <span>EMAIL ADDRESS (OPTIONAL)</span>
+                <input
+                  type="email"
+                  value={accountForm.email || ''}
+                  onChange={(event) => updateAccountField('email', event.target.value)}
+                  autoComplete="email"
+                  inputMode="email"
+                  maxLength={254}
+                  placeholder="you@example.com"
+                />
+                <small>Private and optional. Not used for sign-in or automatic emails.</small>
+              </label>
+            )}
 
             {accountMode !== 'profile' && (
               <label>
