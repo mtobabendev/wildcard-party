@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       const conversation = await openConversation(account.id, otherAccountId)
       return res.status(200).json({ conversation })
     } catch (error) {
-      if (error?.code === 'ACCOUNT_NOT_FOUND') {
+      if (['ACCOUNT_NOT_FOUND','P0001'].includes(error?.code)) {
         return res.status(404).json({ error: 'That account does not exist.' })
       }
       if (error?.code === 'INVALID_CONVERSATION_PAIR') {

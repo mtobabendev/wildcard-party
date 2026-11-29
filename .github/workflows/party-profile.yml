@@ -14,6 +14,12 @@ on:
       - 'db/007_party_friendships.sql'
       - 'db/008_party_profile_privacy.sql'
       - 'db/009_party_post_engagement.sql'
+      - 'db/010_party_restricted_posts.sql'
+      - 'api/restricted-posts.js'
+      - 'api/comms/**'
+      - 'lib/comms-db.js'
+      - 'lib/restricted-posts.js'
+      - 'test/party-restricted.test.js'
       - 'api/posts.js'
       - 'api/comments.js'
       - 'lib/social-db.js'
@@ -50,6 +56,9 @@ jobs:
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: node --test test/party-engagement.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-restricted.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build

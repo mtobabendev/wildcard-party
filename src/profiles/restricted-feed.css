@@ -1,0 +1,9 @@
+.party-restricted-list,.party-restricted,.party-restricted form{display:grid;gap:10px;min-width:0}
+.party-restricted{padding:16px;overflow-wrap:anywhere}
+.party-restricted h2,.party-restricted p{margin:0}
+.party-restricted header small{display:block;color:var(--muted)}
+.party-restricted form label{display:grid;gap:6px}
+.party-restricted select,.party-restricted textarea{background:#15101e;color:inherit;border:1px solid #70466d;border-radius:8px;padding:9px;width:100%}
+.party-restricted button{min-height:44px;border:1px solid #70466d;border-radius:8px;padding:8px 12px;background:#201524;color:inherit;margin:2px;cursor:pointer}
+.party-restricted button:disabled{opacity:.55}
+.restricted-body{white-space:pre-wrap;line-height:1.5}

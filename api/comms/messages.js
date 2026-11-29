@@ -161,7 +161,7 @@ export default async function handler(req, res) {
       if (error?.code === 'IDEMPOTENCY_CONFLICT') {
         return res.status(409).json({ error: 'That clientMessageId conflicts with an earlier send.' })
       }
-      if (error?.code === 'CONVERSATION_NOT_FOUND') {
+      if (['CONVERSATION_NOT_FOUND','P0001'].includes(error?.code)) {
         return res.status(404).json({ error: 'Conversation not found.' })
       }
       if (error?.code === 'INVALID_MESSAGE_IDENTIFIERS') {
