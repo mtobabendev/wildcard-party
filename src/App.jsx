@@ -1,3 +1,4 @@
+import PartySearch from './profiles/PartySearch.jsx'
 import PartyControl,{OwnerControlLink} from './profiles/PartyControl.jsx'
 import ReportButton from './profiles/ReportButton.jsx'
 import PartyPhotos from './profiles/PartyPhotos.jsx'
@@ -280,7 +281,8 @@ function App() {
   const [notificationOpen,setNotificationOpen]=useState(false)
   const [friendsJump,setFriendsJump]=useState(0)
   const [friendsDestination,setFriendsDestination]=useState(false)
-  useEffect(()=>{setSocialUnread(0);setNotificationOpen(false);setFriendsDestination(false)},[account?.id])
+  const [searchDestination,setSearchDestination]=useState(null)
+  useEffect(()=>{setSocialUnread(0);setNotificationOpen(false);setFriendsDestination(false);setSearchDestination(null)},[account?.id])
   const [commsToast, setCommsToast] = useState(false)
   const lastUnreadRef = useRef({ accountId: null, count: 0 })
   const [accountForm, setAccountForm] = useState({
@@ -299,7 +301,7 @@ function App() {
   const [notice, setNotice] = useState('Penny has seized the administrator console.')
 
   const currentTitle = useMemo(
-    () => activeNav==='owner'?'OWNER CONTROL':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
+    () => activeNav==='owner'?'OWNER CONTROL':activeNav==='search'?'SEARCH':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
     [activeNav],
   )
 
@@ -912,7 +914,16 @@ function App() {
     setPosts(current=>current.flatMap(p=>p.id!==post.id?[p]:feedModeRef.current==='saved'&&!updated.saved?[]:[updated]))
   }
 
+  function openSearchResult(r){
+    setFriendsDestination(false)
+    setSearchDestination(r)
+    if(r.kind==='member'){setActiveNav('profile');setFriendsJump(v=>v+1);return}
+    if(r.kind==='ward'){setActiveNav('wards');return}
+    const u=new URL(window.location.href);u.searchParams.delete('restricted');u.searchParams.delete('post');u.searchParams.set(r.kind==='restricted'?'restricted':'post',r.id);window.history.replaceState(null,'',u)
+    setActiveNav('feed');selectFeedMode(r.kind==='restricted'?'restricted':'shared')
+  }
   function changeSection(id) {
+    setSearchDestination(null)
     setFriendsDestination(false)
     setActiveNav(id)
     if(id==='feed')loadPersistentPosts()
@@ -920,6 +931,7 @@ function App() {
       feed: 'Feed online. The inmates have the timeline.',
       profile: 'Your identity. Your timeline. Your rules.',
       wards: 'Wards online. Find your community.',
+      search: 'Search the Party. Your privacy rules still apply.',
       comms: 'Comms online. Account-backed direct messaging is active.',
       rooms: 'Rooms are staged for live sessions and The Spade.',
     }
@@ -1078,6 +1090,7 @@ function App() {
         </nav>
 
         <div className="top-actions">
+          <button type="button" className="party-search-button" aria-label="Search WildCard Party" onClick={()=>changeSection('search')}>⌕</button>
           {account&&<button className="party-notification-bell" type="button" aria-label={'Notifications, '+socialUnread+' unread'} aria-expanded={notificationOpen} onClick={()=>setNotificationOpen(v=>!v)}>🔔{socialUnread>0&&<b>{socialUnread>99?'99+':socialUnread}</b>}</button>}
           <a
             className="donate-link"
@@ -1098,7 +1111,7 @@ function App() {
         </div>
       </header>
 
-      {notificationOpen&&account&&<NotificationInbox key={account.id} onCount={setSocialUnread} onClose={()=>setNotificationOpen(false)} onNavigate={n=>{setNotificationOpen(false);if(n.postId){const url=new URL(window.location.href);url.searchParams.delete('restricted');url.searchParams.set('post',n.postId);window.history.replaceState(null,'',url);setActiveNav('feed');selectFeedMode('shared')}else{setFriendsDestination(true);setFriendsJump(v=>v+1);setActiveNav('profile')}}}/>}
+      {notificationOpen&&account&&<NotificationInbox key={account.id} onCount={setSocialUnread} onClose={()=>setNotificationOpen(false)} onNavigate={n=>{setNotificationOpen(false);if(n.postId){const url=new URL(window.location.href);url.searchParams.delete('restricted');url.searchParams.set('post',n.postId);window.history.replaceState(null,'',url);setActiveNav('feed');selectFeedMode('shared')}else{setSearchDestination(null);setFriendsDestination(true);setFriendsJump(v=>v+1);setActiveNav('profile')}}}/>}
       {commsToast && account?.id && commsUnreadCount > 0 && activeNav !== 'comms' && (
         <aside className="comms-notice" aria-label="Unread messages">
           <p role="status">You have {commsUnreadCount} unread message{commsUnreadCount === 1 ? '' : 's'}.</p>
@@ -1143,8 +1156,8 @@ function App() {
           <span className="status-live">LIVE SHELL</span>
         </div>
 
-        {activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
-          <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} account={account} posts={posts}
+        {activeNav==='search'?<PartySearch key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
+          <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} initialMember={searchDestination?.kind==='member'?searchDestination.id:null} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
             onSignIn={() => openAccountPanel('login')}
@@ -1257,7 +1270,7 @@ function App() {
               </Suspense>
             )}
 
-            {activeNav==='wards'&&<PartyWards key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
+            {activeNav==='wards'&&<PartyWards key={(account?.id||'guest')+'-'+(searchDestination?.kind==='ward'?searchDestination.id:'all')} initialWard={searchDestination?.kind==='ward'?searchDestination.id:null} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
             {activeNav !== 'feed' && activeNav !== 'comms' && activeNav !== 'wards' && (
               <section className="panel staging-card">
                 <span className="panel-label">{currentTitle} // STAGING AREA</span>

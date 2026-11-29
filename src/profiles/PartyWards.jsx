@@ -15,7 +15,7 @@ function WardForm({value,onChange,onSubmit,busy,label,onCancel}){
  <div><button disabled={busy||value.name.trim().length<3}>{label}</button><button type="button" disabled={busy} onClick={onCancel}>Cancel</button></div>
  </form>
 }
-export default function PartyWards({account,accountLoading,onSignIn}){
+export default function PartyWards({account,accountLoading,onSignIn,initialWard=null}){
  const [wards,setWards]=useState([]),[selected,setSelected]=useState(null),[detail,setDetail]=useState(null),[form,setForm]=useState(null),[creating,setCreating]=useState(false),[body,setBody]=useState(''),[busy,setBusy]=useState(true),[error,setError]=useState('')
  const ctrl=useRef(null),alive=useRef(false)
  async function load(id=null){
@@ -25,7 +25,7 @@ export default function PartyWards({account,accountLoading,onSignIn}){
   catch(e){if(!c.signal.aborted)setError(e.message)}
   finally{if(!c.signal.aborted)setBusy(false)}
  }
- useEffect(()=>{alive.current=true;if(account)load();return()=>{alive.current=false;ctrl.current?.abort()}},[account?.id])
+ useEffect(()=>{alive.current=true;if(account)load(initialWard);return()=>{alive.current=false;ctrl.current?.abort()}},[account?.id])
  async function action(action,extra={}){
   if(busy)return
   setBusy(true);setError('')
