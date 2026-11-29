@@ -1,3 +1,4 @@
+import {validPostId} from '../lib/post-engagement.js'
 import {
   createComment,
   databaseNotConfigured,
@@ -53,6 +54,7 @@ function ownerFrom(req, body = {}) {
 }
 
 function fail(res, error) {
+  if(error?.code==='P0001')return res.status(403).json({error:'Reply or publishing unavailable.'})
   if (databaseNotConfigured(error)) {
     return res.status(503).json({ error: 'Comments are staged but the database is not connected yet.' })
   }
@@ -97,7 +99,9 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const postId = typeof body.postId === 'string' ? body.postId : ''
       const text = textField(body.body, 1000)
-      if (!postId || (!ownerToken && !account) || !text) {
+      const parentId=body.parentId??null
+      if(parentId!==null&&(!account||!validPostId(parentId)||!req.headers.origin))return res.status(400).json({error:'Sign in and select a valid parent comment.'})
+      if (!validPostId(postId) || (!ownerToken && !account) || !text) {
         return res.status(400).json({ error: 'Post ID, comment text, and owner identity are required.' })
       }
 
@@ -105,7 +109,7 @@ export default async function handler(req, res) {
         postId,
         ownerToken,
         account,
-        body: text,
+        body: text,parentId,
       })
       if (!comment) return res.status(404).json({ error: 'That post no longer exists.' })
       return res.status(201).json({ comment })

@@ -1,3 +1,4 @@
+import {getPin,setPin} from '../lib/profile-pins.js'
 import { profileAccess,setProfileAudience,validAudience } from '../lib/profile-privacy.js'
 import { currentAccount,sameOrigin } from '../lib/auth-db.js'
 import { artworkSpec } from '../src/profiles/artwork-policy.js'
@@ -15,6 +16,12 @@ export default async function handler(req,res){
   const member=req.query?.member
   if(member!==undefined&&(req.method!=='GET'||typeof member!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(member)))return res.status(400).json({error:'Invalid member.'})
   const target=member?.toLowerCase()||account.id
+  if(req.query?.view==='pin'&&req.method==='POST'){
+   let body
+   try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Invalid request.'})}
+   if(!await setPin(timelineDatabase(),account.id,body?.id))return res.status(403).json({error:'Only your own public posts may be pinned.'})
+   return res.status(200).json({ok:true})
+  }
   if(req.query?.view==='visibility'&&req.method==='POST'){
    let body
    try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Invalid request.'})}
@@ -30,7 +37,8 @@ export default async function handler(req,res){
   if(kind===undefined&&req.method==='GET'){
    const raw=req.query?.cursor,cursor=raw===undefined?null:parseTimelineCursor(raw)
    if(raw!==undefined&&!cursor)return res.status(400).json({error:'Invalid timeline cursor.'})
-   return res.status(200).json(await listMemberTimeline(timelineDatabase(),target,cursor))
+   const sql=timelineDatabase(),page=await listMemberTimeline(sql,target,cursor)
+   return res.status(200).json({...page,...(!cursor?{pinned:await getPin(sql,target)}:{})})
   }
   if(!artworkSpec(kind))return res.status(400).json({error:'Invalid artwork type.'})
   if(req.method==='GET'){

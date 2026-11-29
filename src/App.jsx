@@ -1,3 +1,5 @@
+import LinkedText from './profiles/LinkedText.jsx'
+import {threadComments} from './profiles/discovery-model.js'
 import PartySearch from './profiles/PartySearch.jsx'
 import PartyControl,{OwnerControlLink} from './profiles/PartyControl.jsx'
 import ReportButton from './profiles/ReportButton.jsx'
@@ -266,6 +268,8 @@ function App() {
   const [openComments, setOpenComments] = useState(() => new Set())
   const [commentsByPost, setCommentsByPost] = useState({})
   const [commentDrafts, setCommentDrafts] = useState({})
+  const [replyTargets,setReplyTargets]=useState({})
+  const [searchPreset,setSearchPreset]=useState(null)
   const [commentBusy, setCommentBusy] = useState(() => new Set())
   const [editingPostId, setEditingPostId] = useState('')
   const [editDraft, setEditDraft] = useState('')
@@ -649,7 +653,7 @@ function App() {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       await socialJson(response)
       setAccount(null)
-      feedModeRef.current='feed';setFeedMode('feed');setPosts([]);setCommentsByPost({});setOpenComments(new Set())
+      feedModeRef.current='feed';setFeedMode('feed');setPosts([]);setCommentsByPost({});setOpenComments(new Set());setReplyTargets({});setCommentDrafts({});setSearchPreset(null)
       setAccountMode('login')
       setAccountForm({ displayName: '', handle: '', password: '', bio: '' })
       setNotice('Signed out. This browser still retains its local Stage 3A ownership token.')
@@ -669,6 +673,7 @@ function App() {
     setPosts([])
     setCommentsByPost({})
     setOpenComments(new Set())
+    setReplyTargets({})
     if(['restricted','photos'].includes(mode)){setFeedLoading(false);return}
     try {
       const suffix=mode==='saved'?'?saved=1':mode==='shared'?'?post='+encodeURIComponent(new URLSearchParams(window.location.search).get('post')||''):''
@@ -840,7 +845,7 @@ function App() {
         body: JSON.stringify({
           postId,
           ownerToken: ownerTokenRef.current,
-          body: text,
+          body: text,parentId:account?replyTargets[postId]?.id||null:null,
         }),
       })
       const payload = await socialJson(response)
@@ -849,6 +854,7 @@ function App() {
         [postId]: [...(current[postId] || []), payload.comment],
       }))
       setCommentDrafts((current) => ({ ...current, [postId]: '' }))
+      setReplyTargets(current=>({...current,[postId]:null}))
       setPosts((current) => current.map((post) => (
         post.id === postId
           ? { ...post, comments: (post.comments || 0) + 1 }
@@ -879,13 +885,14 @@ function App() {
       await socialJson(response)
       setCommentsByPost((current) => ({
         ...current,
-        [postId]: (current[postId] || []).filter((comment) => comment.id !== commentId),
+        [postId]: (current[postId] || []).filter((comment) => comment.id !== commentId).map(c=>c.parentId===commentId?{...c,parentId:null}:c),
       }))
       setPosts((current) => current.map((post) => (
         post.id === postId
           ? { ...post, comments: Math.max(0, (post.comments || 0) - 1) }
           : post
       )))
+      setReplyTargets(current=>current[postId]?.id===commentId?{...current,[postId]:null}:current)
       setNotice('Comment deleted.')
     } catch (error) {
       setNotice(error?.message || 'Comment deletion failed.')
@@ -922,7 +929,9 @@ function App() {
     const u=new URL(window.location.href);u.searchParams.delete('restricted');u.searchParams.delete('post');u.searchParams.set(r.kind==='restricted'?'restricted':'post',r.id);window.history.replaceState(null,'',u)
     setActiveNav('feed');selectFeedMode(r.kind==='restricted'?'restricted':'shared')
   }
+  function openDiscovery(query,type){setSearchPreset({query,type});setSearchDestination(null);setActiveNav('search')}
   function changeSection(id) {
+    setSearchPreset(null)
     setSearchDestination(null)
     setFriendsDestination(false)
     setActiveNav(id)
@@ -1156,7 +1165,7 @@ function App() {
           <span className="status-live">LIVE SHELL</span>
         </div>
 
-        {activeNav==='search'?<PartySearch key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
+        {activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
           <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} initialMember={searchDestination?.kind==='member'?searchDestination.id:null} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
@@ -1332,7 +1341,7 @@ function App() {
                     </div>
                   </div>
                 ) : (
-                  <p className="post-copy">{post.text}</p>
+                  <p className="post-copy"><LinkedText value={post.text} onSearch={openDiscovery}/></p>
                 )}
                 <div className="post-tags">
                   {post.tags.map((tag) => <span key={tag}>{tag}</span>)}
@@ -1348,8 +1357,8 @@ function App() {
                       <p className="comments-loading">Opening comments…</p>
                     )}
 
-                    {(commentsByPost[post.id] || []).map((comment) => (
-                      <div className="comment-row" key={comment.id}>
+                    {threadComments(commentsByPost[post.id] || []).map((comment) => (
+                      <div className={'comment-row'+(comment.parentId?' comment-reply':'')} key={comment.id}>
                         <span className="comment-avatar" aria-hidden="true">G</span>
                         <div>
                           <div className="comment-meta">
@@ -1364,11 +1373,14 @@ function App() {
                               </button>
                             )}
                           </div>
-                          <p>{comment.body}</p>
+                          {comment.parentId&&<small className="comment-reply-label">Reply</small>}
+                          <p><LinkedText value={comment.body} onSearch={openDiscovery}/></p>
+                          {account&&!comment.parentId&&<button type="button" disabled={commentBusy.has(post.id)} onClick={()=>setReplyTargets(current=>({...current,[post.id]:{id:comment.id,name:comment.authorName}}))}>Reply</button>}
                         </div>
                       </div>
                     ))}
 
+                    {replyTargets[post.id]&&<div className="comment-reply-target"><small>Replying to {replyTargets[post.id].name}</small><button type="button" onClick={()=>setReplyTargets(current=>({...current,[post.id]:null}))}>Cancel reply</button></div>}
                     <div className="comment-composer">
                       <input
                         value={commentDrafts[post.id] || ''}

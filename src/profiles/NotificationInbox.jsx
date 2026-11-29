@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import './notifications.css'
-const descriptions={request:'sent you a friend request.',accepted:'accepted your friend request.',reaction:'reacted to your post.',comment:'commented on your post.'}
-const options=[['friends','Friend requests and acceptances'],['reactions','Post reactions'],['comments','Post comments']]
+const descriptions={request:'sent you a friend request.',accepted:'accepted your friend request.',reaction:'reacted to your post.',comment:'commented on your post.',reply:'replied to your comment.'}
+const options=[['friends','Friend requests and acceptances'],['reactions','Post reactions'],['comments','Post comments and replies']]
 export default function NotificationInbox({onCount,onClose,onNavigate}){
  const [items,setItems]=useState([]),[preferences,setPreferences]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState('')
  const controller=useRef(null)

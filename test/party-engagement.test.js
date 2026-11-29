@@ -20,7 +20,7 @@ test('isolated PostgreSQL: reactions, bookmarks, shared links and block filterin
  await pool.query("CREATE TABLE public.wildcard_accounts(id uuid PRIMARY KEY,handle text UNIQUE,display_name text,bio text)")
  await pool.query("INSERT INTO public.wildcard_accounts VALUES($1,'alpha','Alpha',''),($2,'beta','Beta','')",[a,b])
  await ensureSocialSchema()
- for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql'])await pool.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
+ for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','011_party_notifications.sql','015_party_conversations.sql'])await pool.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
  const sql=postgresTag((q,p)=>pool.query(q,p))
  const author={id:a,displayName:'Alpha',handle:'alpha'},viewer={id:b,displayName:'Beta',handle:'beta'}
  const post=await createPost({account:author,body:'public post'})
