@@ -2,10 +2,10 @@ import {useEffect,useRef,useState} from 'react'
 import './party-search.css'
 const labels={all:'All',member:'Members',post:'Public posts',restricted:'Restricted posts',ward:'Wards',photo:'Photos'}
 const order=['member','post','restricted','ward','photo']
-export default function PartySearch({account,accountLoading,onSignIn,onOpen}){
- const [query,setQuery]=useState(''),[type,setType]=useState('all'),[results,setResults]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[truncated,setTruncated]=useState(false),[preview,setPreview]=useState(null)
+export default function PartySearch({account,accountLoading,onSignIn,onOpen,initialQuery='',initialType='all'}){
+ const [query,setQuery]=useState(initialQuery),[type,setType]=useState(initialType),[results,setResults]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[truncated,setTruncated]=useState(false),[preview,setPreview]=useState(null)
  const ctrl=useRef(null)
- useEffect(()=>()=>ctrl.current?.abort(),[])
+ useEffect(()=>{if(account&&initialQuery)search({preventDefault(){}});return()=>ctrl.current?.abort()},[])
  async function search(e){
   e.preventDefault();if(query.trim().length<2||busy)return
   ctrl.current?.abort();const c=new AbortController();ctrl.current=c
