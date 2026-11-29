@@ -1,5 +1,6 @@
 import { currentAccount, databaseNotConfigured, sameOrigin } from '../../lib/auth-db.js'
 import { isOwner } from '../../lib/penny-owner.js'
+import { canManageCreators } from '../../lib/creator-admin.js'
 import { validArea, validAccountId } from '../../lib/afterhours-access.js'
 import { validCollectionLabel } from '../../src/afterhours/mediaCollections.js'
 import { uploadLimit, newUploadProvider, storageProviderForKey } from '../../lib/media-storage-routing.js'
@@ -32,8 +33,9 @@ export default async function handler(req, res) {
   try {
     const browserAccount = await currentAccount(req)
     const ownerBrowser = isOwner(browserAccount, process.env)
-    const pairedAccount = ownerBrowser ? null : await ownerFromUploadToken(req)
-    if (!ownerBrowser && !pairedAccount) {
+    const managerBrowser = ownerBrowser || Boolean(req.headers.origin && await canManageCreators(browserAccount))
+    const pairedAccount = managerBrowser ? null : await ownerFromUploadToken(req)
+    if (!managerBrowser && !pairedAccount) {
       return res.status(browserAccount ? 403 : 401).json({
         error: browserAccount ? 'Owner only.' : 'Login or workstation pairing required.'
       })
@@ -59,12 +61,12 @@ export default async function handler(req, res) {
 
     // Existing Owner UI still uses its cookie. Automated local uploads
     // use a narrowly scoped 90-day credential valid ONLY in this API.
-    const account = ownerBrowser ? browserAccount : pairedAccount
-    if (!isOwner(account, process.env)) return res.status(403).json({ error: 'Owner only.' })
+    const account = managerBrowser ? browserAccount : pairedAccount
+    if (!managerBrowser && !isOwner(account, process.env)) return res.status(403).json({ error: 'Owner only.' })
 
     // Gallery moves require the Owner browser, never a workstation upload token.
     if (body.action === 'move') {
-      if (!ownerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
+      if (!managerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
       const area = validArea(body.area)
       if (!area || !validAccountId(body.id) || !validName(body.name) || !validCollectionLabel(body.collection)) {
         return res.status(400).json({ error: 'Invalid media or gallery name.' })
@@ -76,7 +78,7 @@ export default async function handler(req, res) {
 
     // Removal is restricted to an authenticated Owner browser, not upload tokens.
     if (body.action === 'remove') {
-      if (!ownerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
+      if (!managerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
       const area = validArea(body.area)
       if (!area || !validName(body.name) || typeof body.id !== 'string' ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id)) {
@@ -100,7 +102,7 @@ export default async function handler(req, res) {
       })
     }
     if (body.action === 'relay') {
-      if (!ownerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
+      if (!managerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
       const area = validArea(body.area)
       const contentType = validMediaType(body.contentType)
       const bytes = decodeRelayBytes(body.base64, body.byteSize)

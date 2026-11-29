@@ -33,14 +33,20 @@ export default function OwnerAccess() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [denied, setDenied] = useState(false)
+  const [authorized, setAuthorized] = useState(false)
+  const [owner, setOwner] = useState(false)
+  const [creatorAdminId, setCreatorAdminId] = useState(null)
 
   async function refresh(query = search) {
     try {
       const data = await request('GET', null, '?q=' + encodeURIComponent(query))
       setDenied(false)
       setMembers(data.members)
+      setOwner(data.owner === true)
+      setAuthorized(data.creatorAdmin === true)
+      setCreatorAdminId(data.creatorAdminId || null)
     } catch (err) {
-      if (err.status === 401 || err.status === 403) setDenied(true)
+      if (err.status === 401 || err.status === 403) { setDenied(true); setAuthorized(false); setOwner(false) }
       setError(err.message)
     }
   }
@@ -69,15 +75,15 @@ export default function OwnerAccess() {
     <header style={{ maxWidth: 920, margin: 'auto' }}>
       <a href="/?app=messenger" style={{ color: '#ffb8e4' }}>← WildCard Messenger</a>
       <h1>♠ After Hours · Owner Gate</h1>
-      <p>Access is denied by default. Only your existing Messenger Owner account can manage memberships.</p>
+      <p>Creator administrators can manage all profiles and media. Membership and account administration remain Owner-only.</p>
     </header>
     {denied ? <section style={styles.panel}>
-      <p role="alert">Sign in to your Owner account using WildCard Messenger to manage access.</p>
+      <p role="alert">Sign in to your authorized Messenger account to manage creator content.</p>
       <a href="/?app=messenger" style={{ color: '#ffb8e4' }}>Open Messenger sign-in</a>
-    </section> : <>
+    </section> : authorized ? <>
       {error && <p role="alert" style={{ color: '#ffb6ac', maxWidth: 920, margin: 'auto' }}>{error}</p>}
       {notice && <p role="status" style={{ color: '#caff9d', maxWidth: 920, margin: 'auto' }}>{notice}</p>}
-      <section style={styles.panel}>
+      {owner && <section style={styles.panel}>
         <h2>Create a Messenger member</h2>
         <form onSubmit={async event => {
           event.preventDefault()
@@ -90,17 +96,20 @@ export default function OwnerAccess() {
           <input style={styles.input} aria-label="Temporary password" type="password" autoComplete="new-password" minLength={10} placeholder="Temporary password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
           <button style={styles.button} disabled={busy}>Create member</button>
         </form>
-      </section>
-      <OwnerMedia />
-      <section style={styles.panel}>
+      </section>}
+      <OwnerMedia owner={owner} />
+      {owner && <section style={styles.panel}>
         <h2>Member permissions</h2>
         <form onSubmit={e => { e.preventDefault(); refresh() }} style={{ display: 'flex', gap: 8 }}>
           <input style={{ ...styles.input, flex: 1 }} aria-label="Find member" placeholder="Search username or name" value={search} onChange={e => setSearch(e.target.value)} />
           <button type="submit" style={styles.button} disabled={busy}>Find</button>
         </form>
         <p>Showing up to 60 matching accounts. Each switch is independent.</p>
+        <p>Creator co-administrator: {creatorAdminId ? 'Assigned · full creator access' : 'Not assigned'}. Select Kandy’s existing verified account below. Only one co-administrator is permitted.</p>
+        {creatorAdminId && <button type="button" style={styles.button} disabled={busy} onClick={()=>perform({action:'revoke-creator-admin'},'Creator administrator removed.')}>Revoke creator administrator</button>}
         {members.map(member => <article key={member.id} style={{ padding: '12px 0', borderTop: '1px solid #5b3e61' }}>
           <strong>@{member.handle}</strong> <span>({member.displayName})</span>
+          <button type="button" style={styles.button} disabled={busy || creatorAdminId === member.id} onClick={()=>{if(window.confirm('Assign full creator content access to @'+member.handle+'? This replaces the current co-administrator.')) perform({action:'assign-creator-admin',accountId:member.id},'Creator administrator assigned.')}}>{creatorAdminId===member.id?'Creator administrator ✓':'Assign creator administrator'}</button>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {AREAS.map(area => {
               const allowed = member.areas.includes(area)
@@ -121,7 +130,7 @@ export default function OwnerAccess() {
             <button type="button" style={styles.button} onClick={() => setReset({ id: '', password: '' })}>Cancel</button>
           </form>}
         </article>)}
-      </section>
-    </>}
+      </section>}
+    </> : <p role="status" style={styles.panel}>{error || 'Checking creator access…'}</p>}
   </main>
 }

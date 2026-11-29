@@ -15,7 +15,7 @@ test('relay uses the same Owner origin gate and verifies object before making it
   const api = readFileSync(new URL('../api/afterhours/media-admin.js', import.meta.url), 'utf8')
   const db = readFileSync(new URL('../lib/afterhours-media.js', import.meta.url), 'utf8')
   const ui = readFileSync(new URL('../src/afterhours/OwnerMedia.jsx', import.meta.url), 'utf8')
-  assert.match(api, /if \(body.action === 'relay'\) \{\s*if \(!ownerBrowser \|\| !req.headers.origin\)/)
+  assert.match(api, /if \(body.action === 'relay'\) \{\s*if \(!managerBrowser \|\| !req.headers.origin\)/)
   assert.match(db, /Body: bytes, ContentLength: bytes.length/)
   assert.match(db, /return finishPrivateUpload\(actor, id\)/)
   assert.match(ui, /file.size <= RELAY_MAX_BYTES/)

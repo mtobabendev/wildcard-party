@@ -79,7 +79,7 @@ export default function MemberArea() {
           return
         }
         const membership = await access.json()
-        if (!cancelled) setOwner(membership.owner === true)
+        if (!cancelled) setOwner(membership.creatorAdmin === true || membership.owner === true)
         const items = await fetchPrivateMediaPages(area, { signal: controller.signal })
         if (!cancelled) {
           setMedia(items.filter(item => area !== 'penny' || !PENNY_FRIEND_ASSETS.has(item?.name)))

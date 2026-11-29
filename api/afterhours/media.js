@@ -1,5 +1,5 @@
 import { currentAccount, databaseNotConfigured } from '../../lib/auth-db.js'
-import { isOwner } from '../../lib/penny-owner.js'
+import { canManageCreators } from '../../lib/creator-admin.js'
 import { hasAreaGrant, validAccountId, validArea } from '../../lib/afterhours-access.js'
 import { listPrivateMedia, privateMediaDownload, privateMediaByName, signedPrivateMediaUrl } from '../../lib/afterhours-media.js'
 import { parseMediaPage, nextMediaPage } from '../../lib/media-paging.js'
@@ -32,14 +32,14 @@ export default async function handler(req, res) {
     if (mediaId) {
       const item = await privateMediaDownload(mediaId)
       if (!item) return res.status(404).json({ error: 'Media not found.' })
-      const allowed = isOwner(account, process.env) || await hasAreaGrant(account.id, item.area)
+      const allowed = await canManageCreators(account, process.env) || await hasAreaGrant(account.id, item.area)
       if (!allowed) return res.status(404).json({ error: 'Media not found.' })
       res.statusCode = 302
       res.setHeader('Location', await signedPrivateMediaUrl(item))
       return res.end()
     }
 
-    const allowed = isOwner(account, process.env) || await hasAreaGrant(account.id, area)
+    const allowed = await canManageCreators(account, process.env) || await hasAreaGrant(account.id, area)
     if (!allowed) return res.status(403).json({ error: 'Owner approval required.' })
     if (name != null) {
       const item = await privateMediaByName(area, name)

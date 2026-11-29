@@ -3,6 +3,7 @@ import {
   normalizeHandle, registerAccount, sameOrigin, validPassword,
 } from '../../lib/auth-db.js'
 import { isOwner } from '../../lib/penny-owner.js'
+import { canManageCreators, getCreatorAdminId, assignCreatorAdmin, revokeCreatorAdmin } from '../../lib/creator-admin.js'
 import { changeAreaGrant, listMemberAccess, recordAccessAudit, validAccountId, validArea } from '../../lib/afterhours-access.js'
 import { resetMemberPassword } from '../../lib/afterhours-password.js'
 
@@ -25,17 +26,25 @@ export default async function handler(req, res) {
   try {
     const operator = await currentAccount(req)
     if (!operator) return res.status(401).json({ error: 'Sign in required.' })
-    if (!isOwner(operator, process.env)) {
-      return res.status(403).json({ error: 'Owner only.' })
-    }
-
+    const owner = isOwner(operator, process.env)
     if (req.method === 'GET') {
+      if (!owner && !await canManageCreators(operator)) return res.status(403).json({ error: 'Creator administrator only.' })
+      if (!owner) return res.status(200).json({ owner:false, creatorAdmin:true, members:[] })
       const members = await listMemberAccess(req.query?.q || '')
-      return res.status(200).json({ members })
+      return res.status(200).json({ owner:true, creatorAdmin:true, members, creatorAdminId:await getCreatorAdminId() })
     }
+    if (!owner) return res.status(403).json({ error: 'Owner only.' })
 
     const body = bodyOf(req)
     if (!body) return res.status(400).json({ error: 'Invalid JSON body.' })
+
+    if (body.action === 'assign-creator-admin' || body.action === 'revoke-creator-admin') {
+      if (!req.headers.origin) return res.status(403).json({ error: 'Owner browser origin required.' })
+      const changed = body.action === 'assign-creator-admin'
+        ? await assignCreatorAdmin(operator, body.accountId)
+        : await revokeCreatorAdmin(operator)
+      return changed ? res.status(200).json({ ok:true }) : res.status(400).json({ error:'Invalid creator administrator account.' })
+    }
 
     if (body.action === 'create') {
       const handle = normalizeHandle(body.handle)

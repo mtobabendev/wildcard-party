@@ -1,13 +1,14 @@
 import { currentAccount, databaseNotConfigured } from '../../lib/auth-db.js'
 import { hasAreaGrant, validArea } from '../../lib/afterhours-access.js'
 import { isOwner } from '../../lib/penny-owner.js'
+import { canManageCreators } from '../../lib/creator-admin.js'
 
 // Dependency injection exists only to test every authorization decision with
 // synthetic identities, without touching the Owner's live database.
 export function createAccessHandler({
   getAccount = currentAccount,
   hasGrant = hasAreaGrant,
-  ownerCheck = isOwner,
+  ownerCheck = canManageCreators,
   env = process.env,
 } = {}) {
   return async function handler(req, res) {
@@ -22,9 +23,10 @@ export function createAccessHandler({
     try {
       const account = await getAccount(req)
       if (!account) return res.status(401).json({ allowed: false, reason: 'login' })
-      const allowed = ownerCheck(account, env) || await hasGrant(account.id, area)
+      const creatorAdmin = await ownerCheck(account, env)
+      const allowed = creatorAdmin || await hasGrant(account.id, area)
       if (!allowed) return res.status(403).json({ allowed: false, reason: 'not-approved' })
-      return res.status(200).json({ allowed: true, area, handle: account.handle, owner: ownerCheck(account, env) })
+      return res.status(200).json({ allowed: true, area, handle: account.handle, owner: isOwner(account, env), creatorAdmin })
     } catch (error) {
       if (databaseNotConfigured(error)) {
         return res.status(503).json({ error: 'Membership database unavailable.' })

@@ -19,6 +19,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
   const [password, setPassword] = useState('')
   const [unread, setUnread] = useState(0)
   const [view, setView] = useState('comms')
+  const [creatorAdminAccount, setCreatorAdminAccount] = useState(null)
   const formRef = useRef(null)
 
   useEffect(() => {
@@ -31,6 +32,15 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => { controller.abort(); document.title = previousTitle }
   }, [])
+
+  useEffect(() => {
+    if (!account?.id) return undefined
+    const controller = new AbortController()
+    request('/api/afterhours/access?area=penny', { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted && result.creatorAdmin === true) setCreatorAdminAccount(account.id) })
+      .catch(() => {})
+    return () => { controller.abort(); setCreatorAdminAccount(null) }
+  }, [account?.id])
 
   async function signIn(event) {
     event.preventDefault()
@@ -80,6 +90,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
           {account && <>
             <button type="button" aria-pressed={view === 'comms'} onClick={() => setView('comms')}>Messages</button>
             {!embedded && <button type="button" aria-pressed={view === 'penny'} onClick={() => setView('penny')}>Penny Core</button>}
+            {!embedded && creatorAdminAccount === account.id && <a href="/?app=afterhours-admin">Creator Manager</a>}
             <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
           </>}
         </nav>
