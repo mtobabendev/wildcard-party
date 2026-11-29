@@ -1,0 +1,16 @@
+.ward-shell,.ward-panel,.ward-form{display:grid;gap:10px;min-width:0}
+.ward-panel{padding:16px;overflow-wrap:anywhere}
+.ward-panel h2,.ward-panel h3,.ward-panel p{margin:0}
+.ward-header,.ward-member{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ward-panel button,.ward-panel input,.ward-panel textarea,.ward-panel select{background:#201524;color:inherit;border:1px solid #70466d;border-radius:8px;padding:9px;min-height:44px}
+.ward-panel button{cursor:pointer;margin:2px}.ward-panel button:disabled{opacity:.55}
+.ward-form label{display:grid;gap:5px}.ward-form input,.ward-form textarea,.ward-form select{width:100%;min-width:0}
+.ward-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.ward-directory button.ward-tile{display:grid;text-align:left;gap:7px;padding:14px;min-width:0}
+.ward-cover{padding:20px 12px;border-radius:12px;display:grid;gap:5px;justify-items:center;text-align:center}
+.ward-cover>span,.ward-sigil{font-size:2.3rem}
+.ward-spade{background:linear-gradient(135deg,#29162e,#502152)!important}
+.ward-flame{background:linear-gradient(135deg,#341515,#613019)!important}
+.ward-moon{background:linear-gradient(135deg,#151c37,#342d5f)!important}
+.ward-circuit{background:linear-gradient(135deg,#152b32,#244b43)!important}
+.ward-panel small{display:block;color:#b9a9c4}.ward-body{white-space:pre-wrap}.ward-member{border-top:1px solid #70466d;padding-top:8px}

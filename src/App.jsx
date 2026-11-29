@@ -1,3 +1,4 @@
+import PartyWards from './profiles/PartyWards.jsx'
 import NotificationInbox from './profiles/NotificationInbox.jsx'
 import RestrictedFeed from './profiles/RestrictedFeed.jsx'
 import { POLL } from './comms/poll-policy.js'
@@ -915,7 +916,7 @@ function App() {
     const labels = {
       feed: 'Feed online. The inmates have the timeline.',
       profile: 'Your identity. Your timeline. Your rules.',
-      wards: 'Wards are staged for groups and communities.',
+      wards: 'Wards online. Find your community.',
       comms: 'Comms online. Account-backed direct messaging is active.',
       rooms: 'Rooms are staged for live sessions and The Spade.',
     }
@@ -1191,7 +1192,7 @@ function App() {
               </div>
               <div className="profile-stats">
                 <div><strong>∞</strong><span>ACCESS</span></div>
-                <div><strong>01</strong><span>WARD</span></div>
+                <div><strong>◇</strong><span>WARDS</span></div>
                 <div><strong>666</strong><span>VIBES</span></div>
               </div>
             </section>
@@ -1200,7 +1201,7 @@ function App() {
               <span className="panel-label">KNOWN LOCATIONS</span>
               <button type="button" onClick={() => changeSection('feed')}><b>♠</b> Main Feed <small>ONLINE</small></button>
               <button type="button" onClick={() => changeSection('profile')}><b>♟</b> Profiles <small>VIEW</small></button>
-              <button type="button" onClick={() => changeSection('wards')}><b>◇</b> Wards <small>STAGED</small></button>
+              <button type="button" onClick={() => changeSection('wards')}><b>◇</b> Wards <small>ONLINE</small></button>
               <button type="button" onClick={() => changeSection('rooms')}><b>◉</b> The Spade <small>LOCKED</small></button>
               <button type="button" onClick={() => setPennyOpen(true)}><b>✦</b> Ask Penny <small>NEXT</small></button>
             </section>
@@ -1251,7 +1252,8 @@ function App() {
               </Suspense>
             )}
 
-            {activeNav !== 'feed' && activeNav !== 'comms' && (
+            {activeNav==='wards'&&<PartyWards key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
+            {activeNav !== 'feed' && activeNav !== 'comms' && activeNav !== 'wards' && (
               <section className="panel staging-card">
                 <span className="panel-label">{currentTitle} // STAGING AREA</span>
                 <h2>This wing exists. The machinery comes next.</h2>

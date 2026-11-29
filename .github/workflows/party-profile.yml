@@ -16,6 +16,10 @@ on:
       - 'db/009_party_post_engagement.sql'
       - 'db/010_party_restricted_posts.sql'
       - 'db/011_party_notifications.sql'
+      - 'db/012_party_wards.sql'
+      - 'api/wards.js'
+      - 'lib/wards.js'
+      - 'test/party-wards.test.js'
       - 'api/notifications.js'
       - 'lib/notifications.js'
       - 'test/party-notifications.test.js'
@@ -66,6 +70,9 @@ jobs:
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: node --test test/party-notifications.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-wards.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build
