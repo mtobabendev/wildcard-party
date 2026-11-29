@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PartyFriends from './PartyFriends.jsx'
 import { memberTimeline, profileInitial } from './profile-model.js'
 import './profiles.css'
 
@@ -46,8 +47,8 @@ export default function PartyProfiles({ account, posts, accountLoading, feedLoad
     </section> : <>
       <ProfileHeader profile={profile} house={house} actions={house ? <button type="button" onClick={onAskPenny}>✦ Ask Penny</button> : <><button type="button" onClick={onEdit}>Edit profile</button><button type="button" onClick={onMessage}>Messenger</button></>} />
       <nav className="party-profile-tabs" aria-label="Profile sections">
-        {['timeline', 'about'].map(name => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name === 'timeline' ? 'Timeline' : 'About'}</button>)}
-        <span className="party-profile-planned">Friends &amp; Photos · planned</span>
+        {(house ? ['timeline', 'about'] : ['timeline', 'about', 'friends']).map(name => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name === 'timeline' ? 'Timeline' : name === 'about' ? 'About' : 'Friends'}</button>)}
+        <span className="party-profile-planned">{house ? 'Member friendships only · Photos planned' : 'Photos · planned'}</span>
       </nav>
       <div className="party-profile-body">
         <aside className="panel party-profile-about">
@@ -57,7 +58,7 @@ export default function PartyProfiles({ account, posts, accountLoading, feedLoad
           {house ? <a href="https://www.wildcarddev.com/">WildCard DEV ↗</a> : <button type="button" onClick={onEdit}>Edit bio</button>}
         </aside>
         <section className="party-profile-timeline" aria-label={tab === 'timeline' ? 'Timeline' : 'About this profile'}>
-          {tab === 'about' ? <article className="panel party-profile-entry"><h2>About {profile.displayName}</h2><p>{profile.bio || 'No bio added yet.'}</p><p className="party-profile-muted">@{profile.handle}</p></article>
+          {tab === 'friends' && !house ? <PartyFriends key={account.id} /> : tab === 'about' ? <article className="panel party-profile-entry"><h2>About {profile.displayName}</h2><p>{profile.bio || 'No bio added yet.'}</p><p className="party-profile-muted">@{profile.handle}</p></article>
           : house ? <article className="panel party-profile-entry"><span className="panel-label">HOUSE NOTICE</span><h2>Welcome to WildCard Party</h2><p>Our community has a new home. Personal profiles are the first step toward a more connected Party.</p><button type="button" onClick={onFeed}>Explore the feed</button><small className="party-profile-muted">Site introduction · not a member-authored post</small></article>
           : feedLoading ? <div className="panel party-profile-entry">Loading recent posts…</div>
           : feedError ? <div className="panel party-profile-entry" role="status">Recent posts are unavailable. {feedError}</div>

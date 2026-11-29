@@ -1,0 +1,9 @@
+.party-friends{padding:18px;display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.party-friends h2,.party-friends h3,.party-friends p{margin:0}
+.party-friends form{display:grid;gap:6px}
+.party-friend-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.party-friends input{flex:1;min-width:0;max-width:100%;min-height:44px;border:1px solid #70466d;border-radius:10px;background:#100d17;color:inherit;padding:8px}
+.party-friends button:disabled{opacity:.55;cursor:default}
+.party-friend-section{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.party-friend-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.party-friend-row small{display:block;color:var(--muted);margin-top:4px}

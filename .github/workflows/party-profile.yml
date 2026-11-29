@@ -5,12 +5,30 @@ on:
       - 'src/App.jsx'
       - 'src/profiles/**'
       - 'test/party-profile.test.js'
+      - 'test/party-friends.test.js'
+      - 'api/friends.js'
+      - 'lib/friends-db.js'
+      - 'db/007_party_friendships.sql'
       - '.github/workflows/party-profile.yml'
 permissions:
   contents: read
 jobs:
   profile-checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: party_test
+          POSTGRES_PASSWORD: party_test
+          POSTGRES_DB: party_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -18,4 +36,7 @@ jobs:
           node-version: '24'
       - run: npm install --no-audit --no-fund --no-package-lock
       - run: node --test test/party-profile.test.js test/social-ownership.test.js
+      - run: node --test test/party-friends.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build
