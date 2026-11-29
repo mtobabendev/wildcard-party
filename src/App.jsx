@@ -1,4 +1,5 @@
 import { POLL } from './comms/poll-policy.js'
+import { PostEngagement } from './profiles/PostEngagement.jsx'
 import PartyProfiles from './profiles/PartyProfiles.jsx'
 import PennyThoughtBubble from './components/PennyThoughtBubble.jsx'
 import PennyPixelAvatar from './components/PennyPixelAvatar.jsx'
@@ -190,7 +191,9 @@ function persistentPostFromApi(post) {
     badge: post.accountId ? 'PARTY MEMBER' : 'GUEST OPERATIVE',
     text: post.body,
     tags: ['PERSISTED', 'PARTY'],
-    reactions: 0,
+    reactions: post.reactionCount || 0,
+    myReaction: post.myReaction || null,
+    saved: Boolean(post.saved),
     comments: post.commentCount ?? 0,
     persisted: true,
     owned: Boolean(post.owned),
@@ -250,7 +253,9 @@ function App() {
   const [feedBusy, setFeedBusy] = useState(false)
   const [feedLoading, setFeedLoading] = useState(true)
   const [feedError, setFeedError] = useState('')
-  const [liked, setLiked] = useState(() => new Set())
+  const [feedMode, setFeedMode] = useState(()=>new URLSearchParams(window.location.search).has('post')?'shared':'feed')
+  const feedModeRef = useRef(feedMode)
+  const feedRequestRef = useRef(0)
   const [openComments, setOpenComments] = useState(() => new Set())
   const [commentsByPost, setCommentsByPost] = useState({})
   const [commentDrafts, setCommentDrafts] = useState({})
@@ -630,6 +635,7 @@ function App() {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       await socialJson(response)
       setAccount(null)
+      feedModeRef.current='feed';setFeedMode('feed');setPosts([]);setCommentsByPost({});setOpenComments(new Set())
       setAccountMode('login')
       setAccountForm({ displayName: '', handle: '', password: '', bio: '' })
       setNotice('Signed out. This browser still retains its local Stage 3A ownership token.')
@@ -642,22 +648,29 @@ function App() {
   }
 
   async function loadPersistentPosts(ownerToken = ownerTokenRef.current) {
+    const request=++feedRequestRef.current
+    const mode=feedModeRef.current
     setFeedLoading(true)
     setFeedError('')
-
+    setPosts([])
+    setCommentsByPost({})
+    setOpenComments(new Set())
     try {
-      const response = await fetch('/api/posts', {
+      const suffix=mode==='saved'?'?saved=1':mode==='shared'?'?post='+encodeURIComponent(new URLSearchParams(window.location.search).get('post')||''):''
+      const response = await fetch('/api/posts'+suffix, {
         headers: ownerToken ? { 'X-WildCard-Owner': ownerToken } : {},
       })
       const payload = await socialJson(response)
       const persistent = (payload.posts || []).map(persistentPostFromApi)
-      setPosts([...persistent, ...seedPosts])
+      if(request!==feedRequestRef.current)return
+      setPosts(mode==='feed'?[...persistent,...seedPosts]:persistent)
       setNotice('Persistent feed online. Posts now survive refreshes.')
     } catch (error) {
+      if(request!==feedRequestRef.current)return
       setFeedError(error?.message || 'Persistent feed unavailable.')
-      setPosts(seedPosts)
+      setPosts(mode==='feed'?seedPosts:[])
     } finally {
-      setFeedLoading(false)
+      if(request===feedRequestRef.current)setFeedLoading(false)
     }
   }
 
@@ -864,16 +877,30 @@ function App() {
     }
   }
 
-  function toggleLike(id) {
-    setLiked((current) => {
-      const next = new Set(current)
-      next.has(id) ? next.delete(id) : next.add(id)
-      return next
-    })
+  function selectFeedMode(mode) {
+    feedModeRef.current=mode
+    setFeedMode(mode)
+    if(mode!=='shared'){
+      const url=new URL(window.location.href)
+      url.searchParams.delete('post')
+      window.history.replaceState(null,'',url)
+    }
+    loadPersistentPosts()
+  }
+
+  async function changeEngagement(post,action,value) {
+    if(!account){openAccountPanel('login');return}
+    const request=feedRequestRef.current
+    const response=await fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:post.id,action,value})})
+    const payload=await socialJson(response)
+    if(request!==feedRequestRef.current)return
+    const updated=persistentPostFromApi(payload.post)
+    setPosts(current=>current.flatMap(p=>p.id!==post.id?[p]:feedModeRef.current==='saved'&&!updated.saved?[]:[updated]))
   }
 
   function changeSection(id) {
     setActiveNav(id)
+    if(id==='feed')loadPersistentPosts()
     const labels = {
       feed: 'Feed online. The inmates have the timeline.',
       profile: 'Your identity. Your timeline. Your rules.',
@@ -1167,7 +1194,12 @@ function App() {
           </aside>
 
           <section className="feed-column">
-            {activeNav !== 'comms' && (
+            {activeNav==='feed'&&<nav className="panel party-feed-filters" aria-label="Feed views">
+              <button type="button" aria-pressed={feedMode==='feed'} onClick={()=>selectFeedMode('feed')}>Main feed</button>
+              <button type="button" aria-pressed={feedMode==='saved'} onClick={()=>account?selectFeedMode('saved'):openAccountPanel('login')}>Saved posts</button>
+              {feedMode==='shared'&&<span>Shared post</span>}
+            </nav>}
+            {activeNav === 'feed' && feedMode==='feed' && (
               <section className="panel composer">
               <div className="composer-top">
                 <span className="composer-avatar" aria-hidden="true">♠</span>
@@ -1223,6 +1255,7 @@ function App() {
               <section className="panel feed-state feed-state-error">{feedError}</section>
             )}
 
+            {activeNav==='feed'&&!feedLoading&&!feedError&&posts.length===0&&<section className="panel feed-state">No posts here yet.</section>}
             {activeNav === 'feed' && posts.map((post) => (
               <article className="panel post-card" key={post.id}>
                 <header className="post-header">
@@ -1270,15 +1303,8 @@ function App() {
                   {post.tags.map((tag) => <span key={tag}>{tag}</span>)}
                 </div>
                 <footer className="post-footer">
-                  <button
-                    type="button"
-                    className={liked.has(post.id) ? 'reacted' : ''}
-                    onClick={() => toggleLike(post.id)}
-                  >
-                    ♠ {post.reactions + (liked.has(post.id) ? 1 : 0)} REACT
-                  </button>
-                  <button type="button" onClick={() => toggleComments(post)}>☠ {post.comments} COMMENTS</button>
-                  <button type="button" onClick={() => setNotice('Sharing arrives with real routes and identities.')}>↗ SHARE</button>
+                  {post.persisted?<PostEngagement key={post.id+'-'+(account?.id||'guest')} post={post} onChange={changeEngagement} onNotice={setNotice}/>:<span>HOUSE NOTICE</span>}
+                  {post.persisted&&<button type="button" onClick={() => toggleComments(post)}>☠ {post.comments} COMMENTS</button>}
                 </footer>
 
                 {post.persisted && openComments.has(post.id) && (

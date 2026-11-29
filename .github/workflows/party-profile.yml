@@ -13,6 +13,12 @@ on:
       - 'lib/friends-db.js'
       - 'db/007_party_friendships.sql'
       - 'db/008_party_profile_privacy.sql'
+      - 'db/009_party_post_engagement.sql'
+      - 'api/posts.js'
+      - 'api/comments.js'
+      - 'lib/social-db.js'
+      - 'lib/post-engagement.js'
+      - 'test/party-engagement.test.js'
       - '.github/workflows/party-profile.yml'
 permissions:
   contents: read
@@ -41,6 +47,9 @@ jobs:
       - run: npm install --no-audit --no-fund --no-package-lock
       - run: node --test test/party-profile.test.js test/social-ownership.test.js
       - run: node --test test/party-friends.test.js test/party-profile-artwork.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-engagement.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build

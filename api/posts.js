@@ -1,3 +1,4 @@
+import {engagementDatabase,setEngagement,validPostId,REACTIONS} from '../lib/post-engagement.js'
 import {
   createPost,
   databaseNotConfigured,
@@ -67,10 +68,16 @@ export default async function handler(req, res) {
     const account = await currentAccount(req)
 
     if (req.method === 'GET') {
+      const postId=req.query?.post
+      const saved=req.query?.saved==='1'
+      if(postId!==undefined&&!validPostId(postId))return res.status(400).json({error:'Invalid post link.'})
+      if(saved&&!account)return res.status(401).json({error:'Sign in to see saved posts.'})
       const posts = await listPosts({
+        postId:postId||null,saved,
         ownerToken: ownerFrom(req),
         accountId: account?.id || '',
       })
+      if(postId&&!posts.length)return res.status(404).json({error:'Post unavailable.'})
       return res.status(200).json({ posts })
     }
 
@@ -90,6 +97,16 @@ export default async function handler(req, res) {
     const body = bodyOf(req)
     const ownerToken = ownerFrom(req, body)
 
+    if(req.method==='POST'&&body.action!==undefined){
+      if(!account)return res.status(401).json({error:'Sign in to react or save posts.'})
+      if(!req.headers.origin)return res.status(403).json({error:'Origin required.'})
+      if(!validPostId(body.id)||!(body.action==='reaction'&&(body.value===null||REACTIONS.includes(body.value))||body.action==='saved'&&typeof body.value==='boolean'))return res.status(400).json({error:'Invalid engagement.'})
+      const changed=await setEngagement(engagementDatabase(),account.id,body.id,body.action,body.value)
+      if(!changed)return res.status(404).json({error:'Post unavailable.'})
+      const posts=await listPosts({accountId:account.id,postId:body.id})
+      if(!posts.length)return res.status(404).json({error:'Post unavailable.'})
+      return res.status(200).json({post:posts[0]})
+    }
     if (req.method === 'POST') {
       const text = textField(body.body, 2000)
       if ((!ownerToken && !account) || !text) {
