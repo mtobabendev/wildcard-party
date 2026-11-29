@@ -1,3 +1,4 @@
+import ReportButton from './ReportButton.jsx'
 import {useEffect,useRef,useState} from 'react'
 import './restricted-feed.css'
 const label=a=>a==='friends'?'Accepted friends':'Only me'
@@ -45,6 +46,6 @@ export default function RestrictedFeed({account,accountLoading,onSignIn}){
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}{busy&&<p role="status">Loading…</p>}
  </section>
  {!busy&&!error&&!posts.length&&<section className="panel party-restricted">No accessible posts yet.</section>}
- {posts.map(p=><article className="panel party-restricted" key={p.id}><header><strong>{p.author}</strong><small>@{p.handle} · {label(p.audience)} · {new Date(p.createdAt).toLocaleDateString()}</small></header><p className="restricted-body">{p.body}</p><div>{p.audience==='friends'&&<button type="button" onClick={()=>share(p.id)}>↗ Share restricted link</button>}{p.owned&&<><button type="button" disabled={busy} onClick={()=>{clearLink();setEditing(p.id);setBody(p.body);setAudience(p.audience);window.scrollTo({top:0,behavior:'auto'})}}>Edit / audience</button><button type="button" disabled={busy} onClick={()=>remove(p.id)}>Delete</button></>}</div></article>)}
+ {posts.map(p=><article className="panel party-restricted" key={p.id}><header><strong>{p.author}</strong><small>@{p.handle} · {label(p.audience)} · {new Date(p.createdAt).toLocaleDateString()}</small></header><p className="restricted-body">{p.body}</p><div>{!p.owned&&<ReportButton kind="restricted" target={p.id}/>} {p.audience==='friends'&&<button type="button" onClick={()=>share(p.id)}>↗ Share restricted link</button>}{p.owned&&<><button type="button" disabled={busy} onClick={()=>{clearLink();setEditing(p.id);setBody(p.body);setAudience(p.audience);window.scrollTo({top:0,behavior:'auto'})}}>Edit / audience</button><button type="button" disabled={busy} onClick={()=>remove(p.id)}>Delete</button></>}</div></article>)}
  </section>
 }

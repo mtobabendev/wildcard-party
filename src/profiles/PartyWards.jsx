@@ -1,3 +1,4 @@
+import ReportButton from './ReportButton.jsx'
 import {useEffect,useRef,useState} from 'react'
 import './wards.css'
 const themes={spade:'♠',flame:'🔥',moon:'☾',circuit:'◇'}
@@ -47,7 +48,7 @@ export default function PartyWards({account,accountLoading,onSignIn}){
  {form&&!creating&&<WardForm value={form} onChange={setForm} busy={busy} label="Save Ward" onSubmit={()=>action('edit',form)} onCancel={()=>setForm(null)}/>}
  </section>
  {detail.canRead?<><section className="panel ward-panel"><h3>Community feed</h3>{detail.managed&&detail.role&&detail.role!=='pending'?<form className="ward-form" onSubmit={e=>{e.preventDefault();action('post',{body})}}><textarea maxLength={2000} rows={3} value={body} onChange={e=>setBody(e.target.value)} placeholder="Post to this Ward…"/><button disabled={busy||!body.trim()}>Post</button></form>:<p>Approved members can post when the Ward is managed.</p>}<small>Latest 50 posts. Text-only in this release.</small></section>
- {detail.posts.map(p=><article key={p.id} className="panel ward-panel"><header><strong>{p.author}</strong><small>@{p.handle} · {new Date(p.createdAt).toLocaleDateString()}</small></header><p className="ward-body">{p.body}</p>{p.canDelete&&<button disabled={busy} onClick={()=>{if(window.confirm('Delete this Ward post?'))action('deletePost',{postId:p.id})}}>Delete post</button>}</article>)}
+ {detail.posts.map(p=><article key={p.id} className="panel ward-panel"><header><strong>{p.author}</strong><small>@{p.handle} · {new Date(p.createdAt).toLocaleDateString()}</small></header><p className="ward-body">{p.body}</p>{!p.owned&&<ReportButton kind="ward" target={p.id}/>} {p.canDelete&&<button disabled={busy} onClick={()=>{if(window.confirm('Delete this Ward post?'))action('deletePost',{postId:p.id})}}>Delete post</button>}</article>)}
  {!detail.posts.length&&<section className="panel ward-panel">No posts yet.</section>}</>:<section className="panel ward-panel">This feed is private. Approved members only.</section>}
  {staff(detail.role)&&<section className="panel ward-panel"><h3>Membership & moderation</h3><small>Latest 100 member records, pending requests first.</small>{detail.members.map(m=><div key={m.id} className="ward-member"><div><strong>{m.displayName}</strong><small>@{m.handle} · {m.role}</small></div>{m.id!==account.id&&m.role!=='owner'&&<div>
  {m.role==='pending'&&<><button disabled={busy} onClick={()=>action('approve',{targetId:m.id})}>Approve</button><button disabled={busy} onClick={()=>action('decline',{targetId:m.id})}>Decline</button></>}

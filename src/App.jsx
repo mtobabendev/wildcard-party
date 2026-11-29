@@ -1,3 +1,5 @@
+import PartyControl,{OwnerControlLink} from './profiles/PartyControl.jsx'
+import ReportButton from './profiles/ReportButton.jsx'
 import PartyPhotos from './profiles/PartyPhotos.jsx'
 import PartyWards from './profiles/PartyWards.jsx'
 import NotificationInbox from './profiles/NotificationInbox.jsx'
@@ -297,7 +299,7 @@ function App() {
   const [notice, setNotice] = useState('Penny has seized the administrator console.')
 
   const currentTitle = useMemo(
-    () => navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
+    () => activeNav==='owner'?'OWNER CONTROL':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
     [activeNav],
   )
 
@@ -1141,7 +1143,7 @@ function App() {
           <span className="status-live">LIVE SHELL</span>
         </div>
 
-        {activeNav === 'profile' ? (
+        {activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
           <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
@@ -1293,7 +1295,7 @@ function App() {
                       <button type="button" onClick={() => removePost(post.id)}>DELETE</button>
                     </div>
                   ) : (
-                    <button type="button" aria-label="Post menu">•••</button>
+                    account&&post.persisted?<ReportButton kind="post" target={post.id}/>:null
                   )}
                 </header>
                 {editingPostId === post.id ? (
@@ -1539,6 +1541,7 @@ function App() {
                 <strong>@{account.handle}</strong>
                 <span>{account.bio || 'Profile online. Bio optional.'}</span>
               </div>
+              <OwnerControlLink account={account} onOpen={()=>{setAccountOpen(false);setActiveNav('owner')}}/>
               <button type="button" onClick={signOut} disabled={accountBusy}>SIGN OUT</button>
             </footer>
           )}

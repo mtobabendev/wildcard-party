@@ -18,6 +18,10 @@ on:
       - 'db/011_party_notifications.sql'
       - 'db/012_party_wards.sql'
       - 'db/013_party_photos.sql'
+      - 'db/014_party_control.sql'
+      - 'api/party-control.js'
+      - 'lib/party-control*.js'
+      - 'test/party-control.test.js'
       - 'api/photos.js'
       - 'lib/photos.js'
       - 'lib/photo-storage.js'
@@ -81,6 +85,9 @@ jobs:
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: node --test test/party-photos.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-control.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build

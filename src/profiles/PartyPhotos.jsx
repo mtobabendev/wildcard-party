@@ -1,3 +1,4 @@
+import ReportButton from './ReportButton.jsx'
 import {useEffect,useRef,useState} from 'react'
 import {compressImage} from './MemberArtwork.jsx'
 import {PHOTO} from './photo-policy.js'
@@ -50,7 +51,7 @@ export default function PartyPhotos({account,memberId,onSignIn,accountLoading,mi
  {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}{busy&&<p role="status">Working…</p>}
  </section>
  {!busy&&!error&&!photos.length&&<section className="panel photo-panel">No accessible photos yet.</section>}
- {groups.map(([key,items])=><section key={key} className="panel photo-panel"><h3>{items[0].album}</h3><small>{items[0].author}</small><div className="photo-grid">{items.map(p=><article key={p.id}><img src={'/api/photos?image='+p.id+(memberId?'&member='+memberId:'')} loading="lazy" decoding="async" width="960" height="720" alt={p.caption||'Album photo'}/><p>{p.caption}</p><small>{p.audience==='private'?'Only me':p.audience==='friends'?'Friends':'Signed-in members'}</small>{p.owned&&mine&&<div><button disabled={busy} onClick={()=>{setEdit(p.id);setForm({album:p.album,caption:p.caption,audience:p.audience});window.scrollTo({top:0,behavior:'auto'})}}>Edit</button><button disabled={busy} onClick={()=>remove(p.id)}>Delete</button></div>}</article>)}</div></section>)}
+ {groups.map(([key,items])=><section key={key} className="panel photo-panel"><h3>{items[0].album}</h3><small>{items[0].author}</small><div className="photo-grid">{items.map(p=><article key={p.id}><img src={'/api/photos?image='+p.id+(memberId?'&member='+memberId:'')} loading="lazy" decoding="async" width="960" height="720" alt={p.caption||'Album photo'}/><p>{p.caption}</p><small>{p.audience==='private'?'Only me':p.audience==='friends'?'Friends':'Signed-in members'}</small>{!p.owned&&<ReportButton kind="photo" target={p.id}/>} {p.owned&&mine&&<div><button disabled={busy} onClick={()=>{setEdit(p.id);setForm({album:p.album,caption:p.caption,audience:p.audience});window.scrollTo({top:0,behavior:'auto'})}}>Edit</button><button disabled={busy} onClick={()=>remove(p.id)}>Delete</button></div>}</article>)}</div></section>)}
  <small>Latest 50 accessible photos. Albums are grouped by name.</small>
  </section>
 }
