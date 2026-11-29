@@ -8,6 +8,7 @@ import {
   createMessage,
   listMessages,
   normalizeUuid,
+  respondAsPennyLine,
 } from '../../lib/comms-db.js'
 import { verifyUploadedAttachment } from '../../lib/comms-storage.js'
 
@@ -145,6 +146,13 @@ export default async function handler(req, res) {
         body: text,
         attachment,
       })
+
+      try {
+        await respondAsPennyLine(result.message)
+      } catch {
+        // The human message is already persisted; never turn a bot failure into a failed send.
+        console.error('PennyLine automated reply failed')
+      }
 
       return res
         .status(result.replayed ? 200 : 201)

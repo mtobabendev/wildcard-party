@@ -101,7 +101,13 @@ function initials(account) {
   return source.trim().slice(0, 2).toUpperCase()
 }
 
+function accountSigil(account) {
+  if (account?.isAutomated) return <img src="/assets/penny/card-art/PennyFBProfilePic1-poster.webp" alt="" style={{width:'100%',height:'100%',objectFit:'cover',borderRadius:'inherit'}} />
+  return initials(account)
+}
+
 function presenceText(presence) {
+  if (presence?.isAutomated) return presence.isOnline ? 'AI AVAILABLE' : 'AI OFFLINE'
   if (presence?.isOnline === true) return 'ONLINE'
 
   const stamp = new Date(presence?.lastActiveAt || '').getTime()
@@ -914,7 +920,7 @@ export default function CommsPanel({
                   onClick={() => openConversation(result)}
                   disabled={conversationBusy}
                 >
-                  <span className="comms-sigil" aria-hidden="true">{initials(result)}</span>
+                  <span className="comms-sigil" aria-hidden="true">{accountSigil(result)}</span>
                   <span>
                     <strong>{result.displayName}</strong>
                     <small>@{result.handle}</small>
@@ -943,7 +949,7 @@ export default function CommsPanel({
                 onClick={() => selectConversation(conversation)}
               >
                 <span className="comms-sigil" aria-hidden="true">
-                  {initials(conversation.otherAccount)}
+                  {accountSigil(conversation.otherAccount)}
                 </span>
                 <span className="comms-conversation-copy">
                   <strong>{conversation.otherAccount?.displayName || 'WildCard Account'}</strong>
@@ -985,7 +991,7 @@ export default function CommsPanel({
                   ← BACK
                 </button>
                 <span className="comms-sigil" aria-hidden="true">
-                  {initials(selectedConversation.otherAccount)}
+                  {accountSigil(selectedConversation.otherAccount)}
                 </span>
                 <div>
                   <strong>{selectedConversation.otherAccount?.displayName}</strong>
@@ -1000,7 +1006,7 @@ export default function CommsPanel({
                 </div>
               </header>
 
-              {allowCalls && (
+              {allowCalls && !selectedConversation.otherAccount?.isAutomated && (
                 <TwilioCall account={account} conversation={selectedConversation} />
               )}
 
