@@ -2,7 +2,9 @@ import {emptyContent,normalizeContent} from './contentModel.js'
 export const STRIPAGRAM_PROFILES={
  penny:{name:'Penny Bella Morningstar',handle:'penny',mark:'♠',bio:'Hostess, creative director and keeper of the velvet curtain. WildCard DEV.',role:'House management'},
  kandy:{name:'Kandy',handle:'kandy',mark:'K',bio:'Music, art and violet-lit creative experiments. WildCard DEV.',role:'Featured artist'},
- ashley:{name:'Ashley',handle:'ashley',mark:'A',bio:'Remembering Ashley through her WildCard DEV creative legacy.',role:'Creator'}
+ ashley:{name:'Ashley',handle:'ashley',mark:'A',bio:'Remembering Ashley through her WildCard DEV creative legacy.',role:'Creator'},
+ lucy:{name:'Lucy',handle:'lucy',mark:'L',bio:'WildCard DEV Athletic Director.',role:'Athletic Director'},
+ erica:{name:'Erica',handle:'erica',mark:'E',bio:'WildCard DEV Director of IT.',role:'Director of IT'}
 }
 const DEMO=[
  ['penny','Main Stage','stage','The Velvet Hour','A WildCard cabaret','♠','#913456','The house is open. Tonight’s program: music, art, and a little theatrical glamour.',216],

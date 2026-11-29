@@ -40,7 +40,7 @@ test('Penny-only grant does not unlock Kandy or Ashley', async () => {
   const yes = await check(deps, 'penny')
   assert.equal(yes.statusCode, 200)
   assert.equal(yes.body.allowed, true)
-  for (const area of ['kandy', 'ashley']) {
+  for (const area of ['kandy', 'ashley', 'lucy', 'erica']) {
     const no = await check(deps, area)
     assert.equal(no.statusCode, 403, area)
   }
@@ -52,7 +52,7 @@ test('owner permission is based on server-side identity and bypasses grants', as
   const deps = { getAccount: async () => owner,
     hasGrant: async () => { grantCalled = true; return false },
     ownerCheck: (account, cfg) => account.id === cfg.PENNYCORE_OWNER_ACCOUNT_ID, env }
-  for (const area of ['penny', 'kandy', 'ashley']) {
+  for (const area of ['penny', 'kandy', 'ashley', 'lucy', 'erica']) {
     const res = await check(deps, area)
     assert.equal(res.statusCode, 200)
   }

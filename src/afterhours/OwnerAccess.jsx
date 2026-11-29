@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import OwnerMedia from './OwnerMedia.jsx'
 
-const AREAS = ['penny', 'kandy', 'ashley']
+const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica']
 const styles = {
   page: { minHeight: '100dvh', background: '#110b1c', color: '#fbeaf5', padding: 'clamp(16px, 5vw, 48px)', font: '16px/1.6 system-ui,sans-serif' },
   panel: { maxWidth: 920, margin: '16px auto', padding: 20, border: '1px solid #99688f', borderRadius: 16, background: '#22152c' },

@@ -45,6 +45,8 @@ export const BUILTIN_POSTS = {
       "title": "Meet Ashley",
       "body": "Visit Ashley’s Time Capsule and memorial collection. Her story remains an important part of WildCard DEV."
     }
-  ]
+  ],
+  "lucy": [{"id":"spotlight","title":"Meet Lucy","body":"Meet Lucy, WildCard DEV’s Athletic Director. Explore her creative projects and member collections."}],
+  "erica": [{"id":"spotlight","title":"Meet Erica","body":"Meet Erica, WildCard DEV’s Director of IT. Explore her creative projects and member collections."}]
 }
 export const builtinPostIds = area => (BUILTIN_POSTS[area] || []).map(p=>p.id)

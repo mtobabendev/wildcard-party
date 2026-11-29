@@ -19,7 +19,7 @@ export function parseArgs(argv) {
     args[flag.slice(2)] = value
   }
   if (!['check','upload'].includes(args.mode)) throw new Error('Mode must be check or upload.')
-  if (!['penny','kandy','ashley'].includes(args.area)) throw new Error('Invalid area.')
+  if (!['penny','kandy','ashley','lucy','erica'].includes(args.area)) throw new Error('Invalid area.')
   if (args.file && !isAbsolute(args.file)) throw new Error('File path must be absolute.')
   if (args.mode === 'upload' && !args.file) throw new Error('File required for upload.')
   if (args.newVersion && args.mode !== 'upload') throw new Error('New version requires upload.')
