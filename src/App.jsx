@@ -1,3 +1,4 @@
+import PartyEvents from './profiles/PartyEvents.jsx'
 import LinkedText from './profiles/LinkedText.jsx'
 import {threadComments} from './profiles/discovery-model.js'
 import PartySearch from './profiles/PartySearch.jsx'
@@ -305,7 +306,7 @@ function App() {
   const [notice, setNotice] = useState('Penny has seized the administrator console.')
 
   const currentTitle = useMemo(
-    () => activeNav==='owner'?'OWNER CONTROL':activeNav==='search'?'SEARCH':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
+    () => activeNav==='owner'?'OWNER CONTROL':activeNav==='events'?'EVENTS':activeNav==='search'?'SEARCH':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
     [activeNav],
   )
 
@@ -941,6 +942,7 @@ function App() {
       profile: 'Your identity. Your timeline. Your rules.',
       wards: 'Wards online. Find your community.',
       search: 'Search the Party. Your privacy rules still apply.',
+      events: 'Events online. Make plans on your own terms.',
       comms: 'Comms online. Account-backed direct messaging is active.',
       rooms: 'Rooms are staged for live sessions and The Spade.',
     }
@@ -1165,7 +1167,7 @@ function App() {
           <span className="status-live">LIVE SHELL</span>
         </div>
 
-        {activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
+        {activeNav==='events'?<PartyEvents key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')}/>:activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
           <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} initialMember={searchDestination?.kind==='member'?searchDestination.id:null} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
@@ -1227,6 +1229,7 @@ function App() {
               <button type="button" onClick={() => changeSection('feed')}><b>♠</b> Main Feed <small>ONLINE</small></button>
               <button type="button" onClick={() => changeSection('profile')}><b>♟</b> Profiles <small>VIEW</small></button>
               <button type="button" onClick={() => changeSection('wards')}><b>◇</b> Wards <small>ONLINE</small></button>
+              <button type="button" onClick={()=>changeSection('events')}><b>▦</b> Events <small>ONLINE</small></button>
               <button type="button" onClick={() => changeSection('rooms')}><b>◉</b> The Spade <small>LOCKED</small></button>
               <button type="button" onClick={() => setPennyOpen(true)}><b>✦</b> Ask Penny <small>NEXT</small></button>
             </section>
@@ -1238,6 +1241,7 @@ function App() {
               <button type="button" aria-pressed={feedMode==='saved'} onClick={()=>account?selectFeedMode('saved'):openAccountPanel('login')}>Saved posts</button>
               <button type="button" aria-pressed={feedMode==='restricted'} onClick={()=>selectFeedMode('restricted')}>🔒 Restricted posts</button>
               <button type="button" aria-pressed={feedMode==='photos'} onClick={()=>selectFeedMode('photos')}>▧ Photos</button>
+              <button type="button" onClick={()=>changeSection('events')}>▦ Events</button>
               {feedMode==='shared'&&<span>Shared post</span>}
             </nav>}
             {activeNav==='feed'&&feedMode==='photos'&&<PartyPhotos key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}

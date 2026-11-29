@@ -1,0 +1,35 @@
+import {useEffect,useRef,useState} from 'react'
+import {localInput,validEvent,RSVP} from './event-model.js'
+import './party-events.css'
+const blank=()=>({title:'',description:'',location:'',audience:'private',wardId:'',startsAt:'',endsAt:''})
+const scopes={private:'Only me',friends:'Accepted friends',public:'All signed-in members',ward:'Approved Ward members'}
+async function json(url,opts){const r=await fetch(url,opts),p=await r.json();if(!r.ok)throw Error(p.error||'Events unavailable.');return p}
+export default function PartyEvents({account,accountLoading,onSignIn,onBack}){
+ const [mode,setMode]=useState('all'),[items,setItems]=useState([]),[wards,setWards]=useState([]),[form,setForm]=useState(null),[edit,setEdit]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[invite,setInvite]=useState(null),[handle,setHandle]=useState('')
+ const ctrl=useRef(null),alive=useRef(false)
+ async function load(view=mode){
+  ctrl.current?.abort();const c=new AbortController();ctrl.current=c;setBusy(true);setError('');setItems([])
+  try{const p=await json('/api/events?mode='+view,{signal:c.signal});if(!c.signal.aborted){setItems(p.events);setWards(p.wards)}}
+  catch(e){if(!c.signal.aborted)setError(e.message)}finally{if(!c.signal.aborted)setBusy(false)}
+ }
+ useEffect(()=>{alive.current=true;if(account)load();return()=>{alive.current=false;ctrl.current?.abort()}},[account?.id,mode])
+ async function action(action,payload){
+  if(busy)return;setBusy(true);setError('');setNotice('')
+  try{await json('/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...payload})});if(alive.current){setForm(null);setEdit(null);setInvite(null);setHandle('');setNotice('Event action saved.');await load()}}
+  catch(e){if(alive.current){setError(e.message);setBusy(false)}}
+ }
+ function save(e){
+  e.preventDefault();let v
+  try{v={...form,wardId:form.audience==='ward'?form.wardId:null,startsAt:new Date(form.startsAt).toISOString(),endsAt:new Date(form.endsAt).toISOString()}}catch{setError('Choose valid start and end times.');return}
+  if(!validEvent(v)){setError('Check the title, future start and end (up to seven days).');return}
+  action(edit?'edit':'create',{...v,id:edit})
+ }
+ if(!account)return <section className="panel event-panel"><h2>Events</h2><p>{accountLoading?'Checking your account…':'Sign in to discover or create events.'}</p>{!accountLoading&&<button onClick={onSignIn}>Sign in</button>}<button onClick={onBack}>Back to feed</button></section>
+ return <section className="event-shell"><section className="panel event-panel"><h2>♠ Events & calendar</h2><div className="event-actions"><button onClick={onBack}>← Feed</button><button disabled={busy} onClick={()=>{setEdit(null);setForm(blank())}}>+ Create event</button><button disabled={busy} onClick={()=>load()}>Refresh</button></div><div className="event-actions">{[['all','Upcoming events'],['mine','My calendar'],['invited','Invitations']].map(([k,label])=><button key={k} aria-pressed={mode===k} disabled={busy} onClick={()=>{setMode(k);setForm(null);setInvite(null)}}>{label}</button>)}</div><small>Times shown in your device timezone. Events ending within the past week and upcoming events, up to 50. RSVP responses are private to each member.</small>
+ {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}{busy&&<p role="status">Working…</p>}
+ {form&&<form className="event-form" onSubmit={save}><label>Title<input maxLength={100} minLength={3} required value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Description<textarea maxLength={1000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label><label>Location (optional)<input maxLength={150} value={form.location} onChange={e=>setForm({...form,location:e.target.value})}/></label><label>Audience<select disabled={!!edit} value={form.audience} onChange={e=>setForm({...form,audience:e.target.value})}>{Object.entries(scopes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>{form.audience==='ward'&&<label>Ward<select disabled={!!edit} required value={form.wardId} onChange={e=>setForm({...form,wardId:e.target.value})}><option value="">Choose Ward</option>{wards.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}<small>Audience cannot be changed after creation. Avoid sharing sensitive addresses in public events.</small><label>Starts (local time)<input type="datetime-local" required value={form.startsAt} onChange={e=>setForm({...form,startsAt:e.target.value})}/></label><label>Ends (local time)<input type="datetime-local" required value={form.endsAt} onChange={e=>setForm({...form,endsAt:e.target.value})}/></label><div className="event-actions"><button disabled={busy}>{edit?'Save changes':'Create event'}</button><button type="button" disabled={busy} onClick={()=>{setForm(null);setEdit(null)}}>Cancel form</button></div></form>}
+ </section>
+ {!busy&&!error&&!items.length&&<section className="panel event-panel">No accessible events in this view yet.</section>}
+ {items.map(e=><article className="panel event-panel" key={e.id}><small>{e.cancelled?'Cancelled · ':''}{e.invited?'Invited · ':''}{scopes[e.audience]}{e.wardName?' · '+e.wardName:''}</small><h3>{e.title}</h3><strong>{new Date(e.startsAt).toLocaleString()} – {new Date(e.endsAt).toLocaleString()}</strong><small>Hosted by {e.host}</small><p>{e.description}</p>{e.location&&<p>Location: {e.location}</p>}{!e.cancelled&&new Date(e.endsAt)>new Date()&&<div className="event-actions">{RSVP.map(s=><button key={s} disabled={busy} aria-pressed={e.rsvp===s} onClick={()=>action('rsvp',{id:e.id,status:s})}>{s[0].toUpperCase()+s.slice(1)}</button>)}</div>}<div className="event-actions"><a href={'/api/events?calendar='+encodeURIComponent(e.id)} download="wildcard-event.ics">Download calendar entry</a>{e.owned&&!e.cancelled&&new Date(e.startsAt)>new Date()&&<><button disabled={busy} onClick={()=>{setEdit(e.id);setForm({...e,wardId:e.wardId||'',startsAt:localInput(e.startsAt),endsAt:localInput(e.endsAt)});window.scrollTo({top:0,behavior:'auto'})}}>Edit</button>{e.audience!=='private'&&<button disabled={busy} onClick={()=>{setInvite(invite===e.id?null:e.id);setHandle('')}}>Invite friend</button>}<button disabled={busy} onClick={()=>{if(window.confirm('Cancel this event? The cancellation will be visible in Party.'))action('cancel',{id:e.id})}}>Cancel event</button></>}</div>{invite===e.id&&<form className="event-form" onSubmit={x=>{x.preventDefault();action('invite',{id:e.id,handle})}}><label>Friend's exact username<input required maxLength={40} value={handle} onChange={x=>setHandle(x.target.value)}/></label><small>Only accepted friends who already have access can be invited. Invitations appear inside Party; no email is sent.</small><button disabled={busy||!handle.trim()}>Send invitation</button></form>}</article>)}
+ <small>Downloaded calendar files are independent copies. Edits and cancellations in Party do not automatically synchronize.</small></section>
+}
