@@ -6,7 +6,7 @@ param(
   [switch]$PairFromClipboard,
   [switch]$Unpair,
   [ValidateSet('check','upload')][string]$Mode='check',
-  [ValidateSet('penny','kandy','ashley')][string]$Area='penny',
+  [ValidateSet('penny','kandy','ashley','lucy','erica')][string]$Area='penny',
   [string]$File='',
   [string]$Name='',
   [switch]$NewVersion

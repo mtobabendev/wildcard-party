@@ -3,7 +3,7 @@ const params = new URLSearchParams(location.search)
 const parentOrigin = params.get('parent')
 const area = params.get('area')
 
-if (!permittedParents.has(parentOrigin) || !['penny', 'kandy', 'ashley'].includes(area)) {
+if (!permittedParents.has(parentOrigin) || !['penny', 'kandy', 'ashley', 'lucy', 'erica'].includes(area)) {
   document.body.textContent = 'Access bridge unavailable.'
 } else {
   let running = false

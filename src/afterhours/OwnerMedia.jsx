@@ -3,7 +3,7 @@ import OwnerContentEditor from './OwnerContentEditor.jsx'
 import { browserMediaType } from './ownerEditorRecovery.js'
 import { createCollectionName } from './mediaCollections.js'
 
-const AREAS = ['penny', 'kandy', 'ashley']
+const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica']
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'audio/mpeg'])
 const MAX_BYTES = 150 * 1024 * 1024
 const RELAY_MAX_BYTES = 2 * 1024 * 1024
@@ -38,7 +38,7 @@ async function importApi(body) {
   return data
 }
 
-export default function OwnerMedia() {
+export default function OwnerMedia({ owner = true }) {
   const [area, setArea] = useState('penny')
   const [mediaRevision, setMediaRevision] = useState(0)
   const [files, setFiles] = useState([])
@@ -191,7 +191,7 @@ export default function OwnerMedia() {
       <ul>{results.map((item, i) => <li key={i}>{item.name}: {item.status}</li>)}</ul>
     </details>}
     <p style={{ marginTop: 20 }}>Member view: <a href={'/afterhours-members.html?area=' + area} target="_blank" rel="noopener noreferrer" style={{ color: '#ffb8e4' }}>Open {area}'s private galleries and reels</a></p>
-    <details style={{ marginTop: 20 }}>
+    {owner && <><details style={{ marginTop: 20 }}>
       <summary>Advanced: optional workstation pairing</summary>
       <p>Only needed for automated laptop uploads. Browser uploads above require no pairing key.</p>
       <button type="button" disabled={pairingBusy} onClick={pairWorkstation}>Create workstation pairing key</button>{' '}
@@ -205,6 +205,6 @@ export default function OwnerMedia() {
       <summary>Advanced: import 39 existing Penny media files</summary>
       <p>Owner only. Verifies the private bucket, then imports missing approved media. Existing public URLs are unchanged.</p>
       <button type="button" disabled={busy} onClick={importExistingPennyMedia}>Verify bucket and import 39 Penny files</button>
-    </details>
+    </details></>}
   </section><OwnerContentEditor mediaRevision={mediaRevision} /></>
 }

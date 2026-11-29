@@ -5,7 +5,7 @@ import {Script} from 'node:vm'
 import {emptyStripagram,normalizeStripagram} from '../src/afterhours/stripagramModel.js'
 import {createContentHandler} from '../api/afterhours/creator-content.js'
 test('three separate creator defaults and existing demo fields are editable',()=>{
- for(const area of ['penny','kandy','ashley']){const c=emptyStripagram(area);assert.equal(c.profile.handle,area);assert.deepEqual(normalizeStripagram(c),c)}
+ for(const area of ['penny','kandy','ashley','lucy','erica']){const c=emptyStripagram(area);assert.equal(c.profile.handle,area);assert.deepEqual(normalizeStripagram(c),c)}
  assert.equal(emptyStripagram('penny').posts.length,3)
  assert.equal(emptyStripagram('kandy').posts.length,3)
  assert.equal(emptyStripagram('ashley').posts.length,0)

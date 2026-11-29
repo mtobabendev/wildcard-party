@@ -5,7 +5,7 @@ import { emptyContent, emptyOrbitCards } from './contentModel.js'
 import { STRIPAGRAM_POST_DEFAULTS } from './stripagramModel.js'
 import { BUILTIN_POSTS } from './builtinPosts.js'
 import { CATALOG_AREAS, CATALOG_SURFACES, createCatalog, parseCatalog, restoreDraft } from './catalogBackup.js'
-const AREAS=['penny','kandy','ashley']
+const AREAS=['penny','kandy','ashley','lucy','erica']
 const api=(area,surface)=>'/api/afterhours/creator-content?area='+area+'&surface='+surface
 export default function OwnerContentEditor({ mediaRevision = 0 }) {
   const [area,setArea]=useState('penny')
@@ -87,7 +87,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
       const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}))
       try{const link=document.createElement('a');link.href=url;link.download='wildcard-catalog-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(link);link.click();link.remove()}
       finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
-      setCatalogStatus('Six saved layouts exported. Store this file privately with your original media.')
+      setCatalogStatus('All saved layouts exported. Store this file privately with your original media.')
     }catch(e){setCatalogStatus('Export failed: '+e.message)}finally{setCatalogBusy(false)}
   }
   async function readCatalog(event){
@@ -98,7 +98,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
     try{
       if(file.size>2*1024*1024)throw Error('Catalog exceeds 2 MB.')
       setCatalog(parseCatalog(JSON.parse(await file.text())))
-      setCatalogStatus('Six layouts loaded locally. Choose a page, then load it as an unsaved draft.')
+      setCatalogStatus('Catalog layouts loaded locally. Choose a page, then load it as an unsaved draft.')
     }catch(e){setCatalogStatus('Import failed: '+e.message)}finally{setCatalogBusy(false)}
   }
   function loadCatalogDraft(){
@@ -125,8 +125,8 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
     <p><a href={'/afterhours-members.html?area='+area} target="_blank" rel="noopener noreferrer">Manage collections (move or remove)</a>{' · '}<a href={strip?'/stripagram/?profile='+area:'https://www.wildcarddev.com/'+area+'/after-hours'} target="_blank" rel="noopener noreferrer">Open creator page</a></p>
     <details style={{margin:'12px 0'}}>
       <summary>Portable catalog backup / restore</summary>
-      <p>Export all six saved layouts and filename references to a local JSON file. Media bytes and account credentials are not included. This is not an atomic database snapshot. Import never saves automatically.</p>
-      <button type="button" disabled={catalogBusy||busy||!ready} onClick={exportCatalog}>Export six saved layouts</button>{' '}
+      <p>Export all ten saved layouts and filename references to a local JSON file. Media bytes and account credentials are not included. This is not an atomic database snapshot. Import never saves automatically.</p>
+      <button type="button" disabled={catalogBusy||busy||!ready} onClick={exportCatalog}>Export ten saved layouts</button>{' '}
       <label>Load catalog file <input type="file" accept=".json,application/json" disabled={catalogBusy||busy} onChange={readCatalog}/></label>{' '}
       <button type="button" disabled={!catalog||!ready||catalogBusy||busy} onClick={loadCatalogDraft}>Load selected page as draft</button>
       <p role="status" style={{overflowWrap:'anywhere'}}>{catalogStatus}</p>

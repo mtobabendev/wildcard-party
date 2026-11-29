@@ -3,7 +3,7 @@ import { groupPrivateMedia, validCollectionLabel } from './mediaCollections.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
 import './MemberArea.css'
 
-const AREAS = ['penny', 'kandy', 'ashley']
+const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica']
 const VIEWS = ['galleries', 'reels', 'music']
 // Page assets remain available by filename, but are not vault content.
 const PENNY_FRIEND_ASSETS = new Set(["KandyOnlyFans2.jpg","mia-slides.webp","brooke-slides.webp","aisha-moon-slides.webp","angel-jessy-slides.webp","lacie-heart-slides.webp","snow-bird-slides.webp","evemarie-slides.webp","karley-stokes-slides.webp"])
@@ -79,7 +79,7 @@ export default function MemberArea() {
           return
         }
         const membership = await access.json()
-        if (!cancelled) setOwner(membership.owner === true)
+        if (!cancelled) setOwner(membership.creatorAdmin === true || membership.owner === true)
         const items = await fetchPrivateMediaPages(area, { signal: controller.signal })
         if (!cancelled) {
           setMedia(items.filter(item => area !== 'penny' || !PENNY_FRIEND_ASSETS.has(item?.name)))

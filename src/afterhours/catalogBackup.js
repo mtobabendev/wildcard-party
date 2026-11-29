@@ -1,6 +1,6 @@
 import {normalizeContent,contentMediaValid} from './contentModel.js'
 import {normalizeStripagram} from './stripagramModel.js'
-export const CATALOG_AREAS=['penny','kandy','ashley']
+export const CATALOG_AREAS=['penny','kandy','ashley','lucy','erica']
 export const CATALOG_SURFACES=['afterhours','stripagram']
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const normalize=(surface,content,area)=>surface==='stripagram'?normalizeStripagram(content):normalizeContent(content,area)
@@ -14,10 +14,11 @@ function mediaList(value){
  })
 }
 export function parseCatalog(value){
- if(!value||value.format!=='wildcard-catalog'||value.version!==1||!Array.isArray(value.pages)||value.pages.length!==6)throw Error('Expected a version 1 catalog containing six pages.')
+ if(!value||value.format!=='wildcard-catalog'||value.version!==1||!Array.isArray(value.pages)||![6,10].includes(value.pages.length))throw Error('Expected a version 1 catalog containing six legacy or ten current pages.')
+ const expectedAreas=value.pages.length===6?CATALOG_AREAS.slice(0,3):CATALOG_AREAS
  const seen=new Set()
  const pages=value.pages.map(page=>{
-  if(!page||!CATALOG_AREAS.includes(page.area)||!CATALOG_SURFACES.includes(page.surface))throw Error('Invalid catalog page.')
+  if(!page||!expectedAreas.includes(page.area)||!CATALOG_SURFACES.includes(page.surface))throw Error('Invalid catalog page.')
   const key=page.area+'/'+page.surface
   if(seen.has(key))throw Error('Duplicate catalog page.')
   seen.add(key)

@@ -3,7 +3,7 @@
 import { MAX_MEDIA_PAGES } from '../../lib/media-paging.js'
 
 export async function fetchPrivateMediaPages(area, { signal, fetcher = fetch } = {}) {
-  if (!['penny', 'kandy', 'ashley'].includes(area)) throw new Error('Invalid private media area.')
+  if (!['penny', 'kandy', 'ashley', 'lucy', 'erica'].includes(area)) throw new Error('Invalid private media area.')
   const result = []
   const seen = new Set()
   let page = 0
