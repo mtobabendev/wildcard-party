@@ -15,7 +15,7 @@ test('isolated PostgreSQL: Ward roles, privacy and moderation',{skip:!process.en
  try{
  await pool.query('CREATE TABLE public.wildcard_accounts(id uuid PRIMARY KEY,handle text UNIQUE,display_name text,bio text);CREATE TABLE public.wildcard_posts(id uuid PRIMARY KEY)')
  await pool.query("INSERT INTO public.wildcard_accounts VALUES($1,'alpha','Alpha',''),($2,'beta','Beta',''),($3,'gamma','Gamma','')",[a,b,c])
- for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','012_party_wards.sql'])await pool.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
+ for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','012_party_wards.sql','016_party_ward_engagement.sql'])await pool.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
  const sql=postgresTag((q,v)=>pool.query(q,v))
  assert.equal((await listWards(sql,a))[0].id,HQ_ID)
  assert.equal(await changeMembership(sql,b,HQ_ID,'join'),true)

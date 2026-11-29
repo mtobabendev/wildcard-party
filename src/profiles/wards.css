@@ -14,3 +14,5 @@
 .ward-moon{background:linear-gradient(135deg,#151c37,#342d5f)!important}
 .ward-circuit{background:linear-gradient(135deg,#152b32,#244b43)!important}
 .ward-panel small{display:block;color:#b9a9c4}.ward-body{white-space:pre-wrap}.ward-member{border-top:1px solid #70466d;padding-top:8px}
+
+.ward-discussion,.ward-thread{display:grid;gap:8px;min-width:0}.ward-reactions{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.ward-reactions button[aria-pressed=true]{outline:2px solid #e4a0ec}.ward-thread-comment{border-inline-start:2px solid #70466d;padding-inline-start:10px;overflow-wrap:anywhere}.ward-thread-comment p{white-space:pre-wrap}
