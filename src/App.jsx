@@ -1,4 +1,5 @@
 import { POLL } from './comms/poll-policy.js'
+import PartyProfiles from './profiles/PartyProfiles.jsx'
 import PennyThoughtBubble from './components/PennyThoughtBubble.jsx'
 import PennyPixelAvatar from './components/PennyPixelAvatar.jsx'
 import PennyActiveAvatar from './components/PennyActiveAvatar.jsx'
@@ -6,6 +7,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 
 const navItems = [
   { id: 'feed', label: 'FEED', icon: '♠' },
+  { id: 'profile', label: 'PROFILE', icon: '♟' },
   { id: 'wards', label: 'WARDS', icon: '◇' },
   { id: 'comms', label: 'COMMS', icon: '✉' },
   { id: 'rooms', label: 'ROOMS', icon: '◉' },
@@ -180,6 +182,7 @@ function relativeTime(value) {
 function persistentPostFromApi(post) {
   return {
     id: post.id,
+    accountId: post.accountId || null,
     author: post.authorName,
     handle: post.authorHandle,
     time: relativeTime(post.createdAt),
@@ -873,6 +876,7 @@ function App() {
     setActiveNav(id)
     const labels = {
       feed: 'Feed online. The inmates have the timeline.',
+      profile: 'Your identity. Your timeline. Your rules.',
       wards: 'Wards are staged for groups and communities.',
       comms: 'Comms online. Account-backed direct messaging is active.',
       rooms: 'Rooms are staged for live sessions and The Spade.',
@@ -1059,7 +1063,7 @@ function App() {
         </aside>
       )}
       <main id="top" className="page-shell">
-        <section className="takeover-banner" aria-label="Penny takeover banner">
+        {activeNav !== 'profile' && <section className="takeover-banner" aria-label="Penny takeover banner">
           <div className="banner-grid" aria-hidden="true" />
           <div className="banner-scan" aria-hidden="true" />
           <div className="floating-suit suit-one" aria-hidden="true">♠</div>
@@ -1087,7 +1091,7 @@ function App() {
             </div>
           </div>
           <div className="admin-stamp">ADMIN<br />OVERRIDE</div>
-        </section>
+        </section>}
 
         <div className="status-strip" role="status">
           <span>◈ {currentTitle}</span>
@@ -1095,7 +1099,15 @@ function App() {
           <span className="status-live">LIVE SHELL</span>
         </div>
 
-        <div className="social-grid">
+        {activeNav === 'profile' ? (
+          <PartyProfiles account={account} posts={posts}
+            accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
+            onEdit={() => openAccountPanel('profile')}
+            onSignIn={() => openAccountPanel('login')}
+            onFeed={() => changeSection('feed')}
+            onMessage={() => changeSection('comms')}
+            onAskPenny={() => { setAccountOpen(false); setPennyOpen(true) }} />
+        ) : <div className="social-grid">
           <aside className="left-rail">
             <section className="panel profile-card">
               <div className="profile-cover" />
@@ -1147,6 +1159,7 @@ function App() {
             <section className="panel quick-links">
               <span className="panel-label">KNOWN LOCATIONS</span>
               <button type="button" onClick={() => changeSection('feed')}><b>♠</b> Main Feed <small>ONLINE</small></button>
+              <button type="button" onClick={() => changeSection('profile')}><b>♟</b> Profiles <small>VIEW</small></button>
               <button type="button" onClick={() => changeSection('wards')}><b>◇</b> Wards <small>STAGED</small></button>
               <button type="button" onClick={() => changeSection('rooms')}><b>◉</b> The Spade <small>LOCKED</small></button>
               <button type="button" onClick={() => setPennyOpen(true)}><b>✦</b> Ask Penny <small>NEXT</small></button>
@@ -1349,7 +1362,7 @@ function App() {
               <p>Recognizable controls. Predictable behavior. The weirdness belongs in the world, not in making people fight the interface.</p>
             </section>
           </aside>
-        </div>
+        </div>}
       </main>
 
       <button
