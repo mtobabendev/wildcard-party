@@ -15,7 +15,7 @@ export default async function handler(req,res) {
     }
     let body
     try {body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Invalid request.'})}
-    if(!validFriendTarget(account.id,body?.targetId)||!['request','accept','decline','cancel','remove'].includes(body?.action)) return res.status(400).json({error:'Invalid friendship action.'})
+    if(!validFriendTarget(account.id,body?.targetId)||!['request','accept','decline','cancel','remove','block','unblock'].includes(body?.action)) return res.status(400).json({error:'Invalid friendship action.'})
     const changed=await changeFriend(sql,account.id,body.targetId,body.action)
     if(!changed)return res.status(409).json({error:'Relationship changed, member unavailable, or pending-request limit reached. Refresh and try again.'})
     return res.status(200).json({ok:true})

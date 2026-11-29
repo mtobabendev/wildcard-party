@@ -12,6 +12,7 @@ on:
       - 'test/party-profile-artwork.test.js'
       - 'lib/friends-db.js'
       - 'db/007_party_friendships.sql'
+      - 'db/008_party_profile_privacy.sql'
       - '.github/workflows/party-profile.yml'
 permissions:
   contents: read

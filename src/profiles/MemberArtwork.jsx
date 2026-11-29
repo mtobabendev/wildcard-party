@@ -26,7 +26,7 @@ async function compress(file,kind){
 }
 export function MemberArtwork({kind,artwork}){
  const [loaded,setLoaded]=useState(false)
- const version=artwork.versions[kind]||0,src='/api/profile?image='+kind+'&v='+version
+ const version=artwork.versions[kind]||0,src='/api/profile?image='+kind+'&v='+version+(artwork.memberId?'&member='+encodeURIComponent(artwork.memberId):'')
  useEffect(()=>setLoaded(false),[src,artwork.accountId])
  return <img key={artwork.accountId+src} className={'party-member-artwork '+(loaded?'is-loaded':'')} src={src} alt="" decoding="async" onLoad={()=>setLoaded(true)} onError={()=>setLoaded(false)} />
 }
@@ -51,7 +51,7 @@ export function useMemberArtwork(accountId){
   finally{if(current.current===actor)setBusy(false)}
  }
  return {accountId,versions,editor:<section className="panel party-artwork-editor">
-  <div><strong>Customize your profile</strong><p className="party-profile-muted">Images are center-cropped and compressed. Your artwork is visible only on your own profile for now.</p></div>
+  <div><strong>Customize your profile</strong><p className="party-profile-muted">Images are center-cropped and compressed. Profile visibility controls who can view your artwork.</p></div>
   {['avatar','cover'].map(kind=><div key={kind} className="party-artwork-control"><label>{kind==='avatar'?'Profile picture':'Cover photo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';change(kind,file)}}/></label><button type="button" disabled={busy} onClick={()=>change(kind,null,true)}>Remove</button></div>)}
   {busy&&<p role="status">Saving artwork…</p>}{message&&<p role="status">{message}</p>}
  </section>}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PartyFriends from './PartyFriends.jsx'
+import { ProfilePrivacy,ConnectedProfile } from './ConnectedProfile.jsx'
 import { profileInitial } from './profile-model.js'
 import { MemberArtwork, useMemberArtwork } from './MemberArtwork.jsx'
 import MemberTimeline from './MemberTimeline.jsx'
@@ -33,10 +34,12 @@ function ProfileHeader({ profile, house, actions, artwork }) {
 export default function PartyProfiles({ account, posts, accountLoading, feedLoading, feedError, onEdit, onSignIn, onFeed, onMessage, onAskPenny }) {
   const [view, setView] = useState('penny')
   const [tab, setTab] = useState('timeline')
+  const [visitor,setVisitor]=useState(null)
   const house = view === 'penny'
   const profile = house ? penny : account
   const artwork = useMemberArtwork(account?.id)
-  function select(next) { setView(next); setTab('timeline') }
+  function select(next) { setVisitor(null);setView(next); setTab('timeline') }
+  if(visitor?.actor===account?.id&&account?.id)return <ConnectedProfile key={visitor.id} memberId={visitor.id} Header={ProfileHeader} onBack={()=>setVisitor(null)}/>
   return <div className="party-profiles">
     <nav className="party-profile-switch" aria-label="Profiles">
       <button type="button" aria-pressed={house} onClick={() => select('penny')}>♠ Penny</button>
@@ -48,7 +51,7 @@ export default function PartyProfiles({ account, posts, accountLoading, feedLoad
       {!accountLoading && <><p>Sign in with your existing WildCard account to view your personal timeline.</p><button type="button" onClick={onSignIn}>Sign in</button></>}
     </section> : <>
       <ProfileHeader profile={profile} house={house} artwork={artwork} actions={house ? <button type="button" onClick={onAskPenny}>✦ Ask Penny</button> : <><button type="button" onClick={onEdit}>Edit profile</button><button type="button" onClick={onMessage}>Messenger</button></>} />
-      {!house && artwork.editor}
+      {!house && <><ProfilePrivacy key={account.id}/>{artwork.editor}</>}
       <nav className="party-profile-tabs" aria-label="Profile sections">
         {(house ? ['timeline', 'about'] : ['timeline', 'about', 'friends']).map(name => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name === 'timeline' ? 'Timeline' : name === 'about' ? 'About' : 'Friends'}</button>)}
         <span className="party-profile-planned">{house ? 'Member friendships only · Photos planned' : 'Photos · planned'}</span>
@@ -61,7 +64,7 @@ export default function PartyProfiles({ account, posts, accountLoading, feedLoad
           {house ? <a href="https://www.wildcarddev.com/">WildCard DEV ↗</a> : <button type="button" onClick={onEdit}>Edit bio</button>}
         </aside>
         <section className="party-profile-timeline" aria-label={tab === 'timeline' ? 'Timeline' : 'About this profile'}>
-          {tab === 'friends' && !house ? <PartyFriends key={account.id} /> : tab === 'about' ? <article className="panel party-profile-entry"><h2>About {profile.displayName}</h2><p>{profile.bio || 'No bio added yet.'}</p><p className="party-profile-muted">@{profile.handle}</p></article>
+          {tab === 'friends' && !house ? <PartyFriends key={account.id} onVisit={id=>setVisitor({id,actor:account.id})} /> : tab === 'about' ? <article className="panel party-profile-entry"><h2>About {profile.displayName}</h2><p>{profile.bio || 'No bio added yet.'}</p><p className="party-profile-muted">@{profile.handle}</p></article>
           : house ? <article className="panel party-profile-entry"><span className="panel-label">HOUSE NOTICE</span><h2>Welcome to WildCard Party</h2><p>Our community has a new home. Personal profiles are the first step toward a more connected Party.</p><button type="button" onClick={onFeed}>Explore the feed</button><small className="party-profile-muted">Site introduction · not a member-authored post</small></article>
           : <MemberTimeline key={account.id} account={account} onFeed={onFeed} />}
         </section>

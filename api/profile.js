@@ -1,3 +1,4 @@
+import { profileAccess,setProfileAudience,validAudience } from '../lib/profile-privacy.js'
 import { currentAccount,sameOrigin } from '../lib/auth-db.js'
 import { artworkSpec } from '../src/profiles/artwork-policy.js'
 import { decodeArtwork,putArtwork,getArtwork,deleteArtwork } from '../lib/profile-artwork.js'
@@ -11,14 +12,29 @@ export default async function handler(req,res){
   const account=await currentAccount(req)
   if(!account)return res.status(401).json({error:'Sign in required.'})
   const kind=req.query?.image
+  const member=req.query?.member
+  if(member!==undefined&&(req.method!=='GET'||typeof member!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(member)))return res.status(400).json({error:'Invalid member.'})
+  const target=member?.toLowerCase()||account.id
+  if(req.query?.view==='visibility'&&req.method==='POST'){
+   let body
+   try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Invalid request.'})}
+   if(!validAudience(body?.audience))return res.status(400).json({error:'Invalid audience.'})
+   await setProfileAudience(timelineDatabase(),account.id,body.audience)
+   return res.status(200).json({audience:body.audience})
+  }
+  if(req.query?.view==='info'||target!==account.id){
+   const profile=await profileAccess(timelineDatabase(),account.id,target)
+   if(!profile)return res.status(404).json({error:'Profile unavailable or private.'})
+   if(req.query?.view==='info'&&req.method==='GET')return res.status(200).json({profile})
+  }
   if(kind===undefined&&req.method==='GET'){
    const raw=req.query?.cursor,cursor=raw===undefined?null:parseTimelineCursor(raw)
    if(raw!==undefined&&!cursor)return res.status(400).json({error:'Invalid timeline cursor.'})
-   return res.status(200).json(await listMemberTimeline(timelineDatabase(),account.id,cursor))
+   return res.status(200).json(await listMemberTimeline(timelineDatabase(),target,cursor))
   }
   if(!artworkSpec(kind))return res.status(400).json({error:'Invalid artwork type.'})
   if(req.method==='GET'){
-   const bytes=await getArtwork(account.id,kind)
+   const bytes=await getArtwork(target,kind)
    res.setHeader('Content-Type','image/jpeg')
    return res.status(200).send(bytes)
   }
