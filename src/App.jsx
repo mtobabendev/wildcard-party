@@ -1,3 +1,4 @@
+import AccountSettings from './profiles/AccountSettings.jsx'
 import PartyEvents from './profiles/PartyEvents.jsx'
 import LinkedText from './profiles/LinkedText.jsx'
 import {threadComments} from './profiles/discovery-model.js'
@@ -306,7 +307,7 @@ function App() {
   const [notice, setNotice] = useState('Penny has seized the administrator console.')
 
   const currentTitle = useMemo(
-    () => activeNav==='owner'?'OWNER CONTROL':activeNav==='events'?'EVENTS':activeNav==='search'?'SEARCH':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
+    () => activeNav==='owner'?'OWNER CONTROL':activeNav==='settings'?'ACCOUNT SETTINGS':activeNav==='events'?'EVENTS':activeNav==='search'?'SEARCH':navItems.find((item) => item.id === activeNav)?.label ?? 'FEED',
     [activeNav],
   )
 
@@ -654,6 +655,7 @@ function App() {
       const response = await fetch('/api/auth/logout', { method: 'POST' })
       await socialJson(response)
       setAccount(null)
+      setActiveNav('feed');setNotificationOpen(false)
       feedModeRef.current='feed';setFeedMode('feed');setPosts([]);setCommentsByPost({});setOpenComments(new Set());setReplyTargets({});setCommentDrafts({});setSearchPreset(null)
       setAccountMode('login')
       setAccountForm({ displayName: '', handle: '', password: '', bio: '' })
@@ -943,6 +945,7 @@ function App() {
       wards: 'Wards online. Find your community.',
       search: 'Search the Party. Your privacy rules still apply.',
       events: 'Events online. Make plans on your own terms.',
+      settings: 'Account settings. Your identity, your control.',
       comms: 'Comms online. Account-backed direct messaging is active.',
       rooms: 'Rooms are staged for live sessions and The Spade.',
     }
@@ -1167,7 +1170,7 @@ function App() {
           <span className="status-live">LIVE SHELL</span>
         </div>
 
-        {activeNav==='events'?<PartyEvents key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')}/>:activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
+        {activeNav==='settings'?<AccountSettings key={account?.id||'guest'} account={account} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')} onProfile={()=>openAccountPanel('profile')}/>:activeNav==='events'?<PartyEvents key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')}/>:activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
           <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} initialMember={searchDestination?.kind==='member'?searchDestination.id:null} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
@@ -1570,6 +1573,7 @@ function App() {
                 <strong>@{account.handle}</strong>
                 <span>{account.bio || 'Profile online. Bio optional.'}</span>
               </div>
+              <button type="button" onClick={()=>{setAccountOpen(false);changeSection('settings')}}>ACCOUNT SETTINGS</button>
               <OwnerControlLink account={account} onOpen={()=>{setAccountOpen(false);setActiveNav('owner')}}/>
               <button type="button" onClick={signOut} disabled={accountBusy}>SIGN OUT</button>
             </footer>
