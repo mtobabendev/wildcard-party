@@ -80,6 +80,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
           {account && <>
             <button type="button" aria-pressed={view === 'comms'} onClick={() => setView('comms')}>Messages</button>
             {!embedded && <button type="button" aria-pressed={view === 'penny'} onClick={() => setView('penny')}>Penny Core</button>}
+            <a href="/?app=afterhours-admin" target={embedded ? "_blank" : undefined} rel={embedded ? "noopener noreferrer" : undefined}>Manage Members</a>
             <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
           </>}
         </nav>
