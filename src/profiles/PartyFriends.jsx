@@ -31,7 +31,7 @@ export default function PartyFriends({onVisit}){
   async function change(member,action){
     if(busy)return
     if(action==='remove'&&!window.confirm('Remove '+member.displayName+' from your friends?'))return
-    if(action==='block'&&!window.confirm('Block '+member.displayName+' from profiles and friendships? This removes any friendship or request. Public feed and Messenger are not covered yet.'))return
+    if(action==='block'&&!window.confirm('Block '+member.displayName+' from profiles and friendships? This removes any friendship or request. Signed-in feed interactions and new messages are also blocked. Public posts remain public to signed-out visitors; existing message history remains accessible.'))return
     setBusy(true);setError('')
     try{
       await json('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetId:member.id,action})})

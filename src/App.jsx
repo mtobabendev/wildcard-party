@@ -1,3 +1,4 @@
+import NotificationInbox from './profiles/NotificationInbox.jsx'
 import RestrictedFeed from './profiles/RestrictedFeed.jsx'
 import { POLL } from './comms/poll-policy.js'
 import { PostEngagement } from './profiles/PostEngagement.jsx'
@@ -271,6 +272,11 @@ function App() {
   const [accountBusy, setAccountBusy] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [commsUnreadCount, setCommsUnreadCount] = useState(0)
+  const [socialUnread,setSocialUnread]=useState(0)
+  const [notificationOpen,setNotificationOpen]=useState(false)
+  const [friendsJump,setFriendsJump]=useState(0)
+  const [friendsDestination,setFriendsDestination]=useState(false)
+  useEffect(()=>{setSocialUnread(0);setNotificationOpen(false);setFriendsDestination(false)},[account?.id])
   const [commsToast, setCommsToast] = useState(false)
   const lastUnreadRef = useRef({ accountId: null, count: 0 })
   const [accountForm, setAccountForm] = useState({
@@ -337,7 +343,7 @@ function App() {
       unreadController = controller
 
       try {
-        const response = await fetch('/api/comms/unread', {
+        const response = await fetch('/api/comms/unread?social=1', {
           cache: 'no-store',
           signal: controller.signal,
         })
@@ -350,6 +356,7 @@ function App() {
         if (!response.ok) return
 
         const payload = await response.json().catch(() => ({}))
+        if(Number.isFinite(payload.socialUnreadCount))setSocialUnread(Math.max(0,Math.trunc(payload.socialUnreadCount)))
         const count = Number(payload.unreadCount)
         setCommsUnreadCount(Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0)
       } catch (error) {
@@ -902,6 +909,7 @@ function App() {
   }
 
   function changeSection(id) {
+    setFriendsDestination(false)
     setActiveNav(id)
     if(id==='feed')loadPersistentPosts()
     const labels = {
@@ -1066,6 +1074,7 @@ function App() {
         </nav>
 
         <div className="top-actions">
+          {account&&<button className="party-notification-bell" type="button" aria-label={'Notifications, '+socialUnread+' unread'} aria-expanded={notificationOpen} onClick={()=>setNotificationOpen(v=>!v)}>🔔{socialUnread>0&&<b>{socialUnread>99?'99+':socialUnread}</b>}</button>}
           <a
             className="donate-link"
             href="https://square.link/u/YnAVr8ht"
@@ -1085,6 +1094,7 @@ function App() {
         </div>
       </header>
 
+      {notificationOpen&&account&&<NotificationInbox key={account.id} onCount={setSocialUnread} onClose={()=>setNotificationOpen(false)} onNavigate={n=>{setNotificationOpen(false);if(n.postId){const url=new URL(window.location.href);url.searchParams.delete('restricted');url.searchParams.set('post',n.postId);window.history.replaceState(null,'',url);setActiveNav('feed');selectFeedMode('shared')}else{setFriendsDestination(true);setFriendsJump(v=>v+1);setActiveNav('profile')}}}/>}
       {commsToast && account?.id && commsUnreadCount > 0 && activeNav !== 'comms' && (
         <aside className="comms-notice" aria-label="Unread messages">
           <p role="status">You have {commsUnreadCount} unread message{commsUnreadCount === 1 ? '' : 's'}.</p>
@@ -1130,7 +1140,7 @@ function App() {
         </div>
 
         {activeNav === 'profile' ? (
-          <PartyProfiles account={account} posts={posts}
+          <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
             onSignIn={() => openAccountPanel('login')}

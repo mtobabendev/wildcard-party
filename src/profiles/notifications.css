@@ -1,0 +1,14 @@
+.party-notification-bell{position:relative;min-width:40px;min-height:40px;border:1px solid #70466d;border-radius:10px;background:#201524;color:inherit;cursor:pointer}
+.party-notification-bell b{position:absolute;right:-5px;top:-5px;background:#db3c9d;color:white;border-radius:12px;padding:2px 5px;font-size:11px}
+.party-notification-inbox{position:fixed;z-index:90;top:72px;right:12px;width:min(420px,calc(100vw - 24px));max-height:75dvh;overflow:auto;padding:14px;display:grid;gap:10px;background:#17111e;box-shadow:0 10px 36px #0008}
+.party-notification-inbox header,.party-notification-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.party-notification-inbox h2{margin:0;font-size:1.2rem}
+.party-notification-inbox button{border:1px solid #70466d;border-radius:8px;padding:8px;background:#201524;color:inherit;min-height:40px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.party-notification-inbox button:disabled{opacity:.65}
+.party-notification-items{display:grid;gap:6px}
+.party-notification-items article{display:flex;gap:6px;align-items:center;border-left:3px solid transparent;padding-left:4px}
+.party-notification-items article.party-notification-new{border-left-color:#ff83d6}
+.party-notification-items article>button:first-child{flex:1}
+.party-notification-inbox small{display:block;color:var(--muted);margin-top:5px;font-size:.75rem}
+.party-notification-inbox details label{display:block;margin:10px 0}
+@media(max-width:650px){.party-notification-inbox{top:60px;max-height:70dvh}}

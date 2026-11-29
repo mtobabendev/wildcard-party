@@ -1,3 +1,4 @@
+import {notificationDatabase,notificationCount} from '../../lib/notifications.js'
 import {
   currentAccount,
   databaseNotConfigured,
@@ -19,7 +20,12 @@ export default async function handler(req, res) {
     }
 
     const unreadCount = await totalUnreadCount(account.id)
-    return res.status(200).json({ unreadCount })
+    // Opt-in on the existing Party shell poll; keep Messenger clients unchanged.
+    let socialUnreadCount
+    if(req.query?.social==='1'){
+      try{socialUnreadCount=await notificationCount(notificationDatabase(),account.id)}catch{/* Do not break existing Messenger unread state. */}
+    }
+    return res.status(200).json({ unreadCount,...(socialUnreadCount===undefined?{}:{socialUnreadCount}) })
   } catch (error) {
     if (databaseNotConfigured(error)) {
       return res.status(503).json({ error: 'COMMS persistence is not connected yet.' })

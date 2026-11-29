@@ -31,9 +31,9 @@ function ProfileHeader({ profile, house, actions, artwork }) {
   </section>
 }
 
-export default function PartyProfiles({ account, posts, accountLoading, feedLoading, feedError, onEdit, onSignIn, onFeed, onMessage, onAskPenny }) {
-  const [view, setView] = useState('penny')
-  const [tab, setTab] = useState('timeline')
+export default function PartyProfiles({ initialFriends=false, account, posts, accountLoading, feedLoading, feedError, onEdit, onSignIn, onFeed, onMessage, onAskPenny }) {
+  const [view, setView] = useState(initialFriends&&account?'member':'penny')
+  const [tab, setTab] = useState(initialFriends&&account?'friends':'timeline')
   const [visitor,setVisitor]=useState(null)
   const house = view === 'penny'
   const profile = house ? penny : account
