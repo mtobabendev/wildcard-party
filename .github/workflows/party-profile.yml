@@ -22,6 +22,8 @@ on:
       - 'db/015_party_conversations.sql'
       - 'db/016_party_ward_engagement.sql'
       - 'db/017_party_events.sql'
+      - 'db/018_party_profile_details.sql'
+      - 'test/party-profile-details.test.js'
       - 'api/events.js'
       - 'lib/party-events.js'
       - 'lib/event-calendar.js'
@@ -113,6 +115,9 @@ jobs:
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: node --test test/party-events.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-profile-details.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build

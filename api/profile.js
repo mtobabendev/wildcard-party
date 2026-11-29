@@ -1,3 +1,4 @@
+import {getProfileDetails,ownPhotoChoices,saveProfileDetails} from '../lib/profile-details.js'
 import {getPin,setPin} from '../lib/profile-pins.js'
 import { profileAccess,setProfileAudience,validAudience } from '../lib/profile-privacy.js'
 import { currentAccount,sameOrigin } from '../lib/auth-db.js'
@@ -16,6 +17,18 @@ export default async function handler(req,res){
   const member=req.query?.member
   if(member!==undefined&&(req.method!=='GET'||typeof member!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(member)))return res.status(400).json({error:'Invalid member.'})
   const target=member?.toLowerCase()||account.id
+  if(req.query?.view==='details'&&req.method==='POST'){
+   let body
+   try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Invalid request.'})}
+   const sql=timelineDatabase()
+   if(!await saveProfileDetails(sql,account.id,body))return res.status(400).json({error:'Invalid details, website or featured photo.'})
+   return res.status(200).json({details:await getProfileDetails(sql,account.id,account.id)})
+  }
+  if(req.query?.view==='details'&&req.method==='GET'){
+   const sql=timelineDatabase(),details=await getProfileDetails(sql,account.id,target)
+   if(!details)return res.status(404).json({error:'Profile unavailable or private.'})
+   return res.status(200).json({details,...(target===account.id?{photos:await ownPhotoChoices(sql,account.id)}:{})})
+  }
   if(req.query?.view==='pin'&&req.method==='POST'){
    let body
    try{body=typeof req.body==='string'?JSON.parse(req.body):req.body}catch{return res.status(400).json({error:'Invalid request.'})}
@@ -32,7 +45,7 @@ export default async function handler(req,res){
   if(req.query?.view==='info'||target!==account.id){
    const profile=await profileAccess(timelineDatabase(),account.id,target)
    if(!profile)return res.status(404).json({error:'Profile unavailable or private.'})
-   if(req.query?.view==='info'&&req.method==='GET')return res.status(200).json({profile})
+   if(req.query?.view==='info'&&req.method==='GET')return res.status(200).json({profile:{...profile,details:await getProfileDetails(timelineDatabase(),account.id,target)}})
   }
   if(kind===undefined&&req.method==='GET'){
    const raw=req.query?.cursor,cursor=raw===undefined?null:parseTimelineCursor(raw)
