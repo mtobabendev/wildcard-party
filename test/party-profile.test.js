@@ -12,5 +12,5 @@ test('profile preview uses existing data and does not add network requests or in
  const src=readFileSync(new URL('../src/profiles/PartyProfiles.jsx',import.meta.url),'utf8')
  assert.doesNotMatch(src,/fetch\(|setInterval\(|\/api\//)
  assert.match(src,/Photos · planned/)
- assert.match(src,/Full timeline history is planned/)
+ assert.match(src,/<MemberTimeline key=\{account.id\}/)
 })

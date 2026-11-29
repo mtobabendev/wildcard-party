@@ -24,3 +24,14 @@
 .party-profile-entry header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
 .party-profile-entry small { display:block; margin-top:8px; }
 @media(max-width:650px) { .party-profile-body { grid-template-columns:minmax(0,1fr); } .party-profile-identity { padding-inline:14px; gap:12px; } .party-profile-avatar { width:80px;height:80px; } .party-profile-actions { padding:0; width:100%; } }
+
+.party-profile-avatar{position:relative}
+.party-member-artwork{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}
+.party-member-artwork.is-loaded{visibility:visible}
+.party-profile-cover small{z-index:1;text-shadow:0 1px 5px #000}
+.party-artwork-editor{display:grid;gap:10px;padding:16px;overflow-wrap:anywhere;min-width:0}
+.party-artwork-editor p{margin:5px 0}
+.party-artwork-control{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.party-artwork-control label{display:grid;gap:6px;flex:1;min-width:0}
+.party-artwork-control input{max-width:100%;font:inherit;font-size:.85rem}
+.party-artwork-control input::file-selector-button{padding:8px;border:1px solid #70466d;border-radius:6px;background:#201524;color:inherit}
