@@ -11,6 +11,6 @@ test('timeline uses authenticated account ID, not matching display names or gues
 test('profile preview uses existing data and does not add network requests or invented friend counts', () => {
  const src=readFileSync(new URL('../src/profiles/PartyProfiles.jsx',import.meta.url),'utf8')
  assert.doesNotMatch(src,/fetch\(|setInterval\(|\/api\//)
- assert.match(src,/Photos · planned/)
+ assert.match(src,/Member albums/)
  assert.match(src,/<MemberTimeline key=\{account.id\}/)
 })

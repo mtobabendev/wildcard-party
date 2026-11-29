@@ -1,3 +1,4 @@
+import PartyPhotos from './profiles/PartyPhotos.jsx'
 import PartyWards from './profiles/PartyWards.jsx'
 import NotificationInbox from './profiles/NotificationInbox.jsx'
 import RestrictedFeed from './profiles/RestrictedFeed.jsx'
@@ -664,7 +665,7 @@ function App() {
     setPosts([])
     setCommentsByPost({})
     setOpenComments(new Set())
-    if(mode==='restricted'){setFeedLoading(false);return}
+    if(['restricted','photos'].includes(mode)){setFeedLoading(false);return}
     try {
       const suffix=mode==='saved'?'?saved=1':mode==='shared'?'?post='+encodeURIComponent(new URLSearchParams(window.location.search).get('post')||''):''
       const response = await fetch('/api/posts'+suffix, {
@@ -1212,8 +1213,10 @@ function App() {
               <button type="button" aria-pressed={feedMode==='feed'} onClick={()=>selectFeedMode('feed')}>Main feed</button>
               <button type="button" aria-pressed={feedMode==='saved'} onClick={()=>account?selectFeedMode('saved'):openAccountPanel('login')}>Saved posts</button>
               <button type="button" aria-pressed={feedMode==='restricted'} onClick={()=>selectFeedMode('restricted')}>🔒 Restricted posts</button>
+              <button type="button" aria-pressed={feedMode==='photos'} onClick={()=>selectFeedMode('photos')}>▧ Photos</button>
               {feedMode==='shared'&&<span>Shared post</span>}
             </nav>}
+            {activeNav==='feed'&&feedMode==='photos'&&<PartyPhotos key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
             {activeNav==='feed'&&feedMode==='restricted'&&<RestrictedFeed key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
             {activeNav === 'feed' && feedMode==='feed' && (
               <section className="panel composer">
@@ -1228,7 +1231,7 @@ function App() {
               </div>
               <div className="composer-actions">
                 <button type="button" onClick={() => setNotice('Live video arrives with the WebRTC layer.')}>◉ LIVE ROOM</button>
-                <button type="button" onClick={() => setNotice('Media upload is staged for the persistence layer.')}>▧ PHOTO / VIDEO</button>
+                <button type="button" onClick={() => selectFeedMode('photos')}>▧ PHOTOS</button>
                 <button
                   className="publish"
                   type="button"
@@ -1272,8 +1275,8 @@ function App() {
               <section className="panel feed-state feed-state-error">{feedError}</section>
             )}
 
-            {activeNav==='feed'&&feedMode!=='restricted'&&!feedLoading&&!feedError&&posts.length===0&&<section className="panel feed-state">No posts here yet.</section>}
-            {activeNav === 'feed' && feedMode!=='restricted' && posts.map((post) => (
+            {activeNav==='feed'&&!['restricted','photos'].includes(feedMode)&&!feedLoading&&!feedError&&posts.length===0&&<section className="panel feed-state">No posts here yet.</section>}
+            {activeNav === 'feed' && !['restricted','photos'].includes(feedMode) && posts.map((post) => (
               <article className="panel post-card" key={post.id}>
                 <header className="post-header">
                   <span className="post-avatar" aria-hidden="true">{post.sigil}</span>

@@ -1,7 +1,7 @@
 import { useEffect,useState,useRef } from 'react'
 import { artworkSpec } from './artwork-policy.js'
-async function compress(file,kind){
- const spec=artworkSpec(kind)
+async function compress(file,kind){return compressImage(file,artworkSpec(kind))}
+export async function compressImage(file,spec,contain=false){
  if(!file||file.size>15*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose a JPEG, PNG or WebP under 15 MB.')
  const url=URL.createObjectURL(file)
  try{
@@ -10,7 +10,7 @@ async function compress(file,kind){
   const canvas=document.createElement('canvas');canvas.width=spec.width;canvas.height=spec.height
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Image processing unavailable.')
   ctx.fillStyle='#16111e';ctx.fillRect(0,0,spec.width,spec.height)
-  const ratio=Math.max(spec.width/img.naturalWidth,spec.height/img.naturalHeight)
+  const ratio=(contain?Math.min:Math.max)(spec.width/img.naturalWidth,spec.height/img.naturalHeight)
   const w=img.naturalWidth*ratio,h=img.naturalHeight*ratio
   ctx.drawImage(img,(spec.width-w)/2,(spec.height-h)/2,w,h)
   for(const quality of [.86,.76,.66,.55,.4,.25]){

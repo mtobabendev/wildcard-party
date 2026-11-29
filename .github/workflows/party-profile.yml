@@ -17,6 +17,11 @@ on:
       - 'db/010_party_restricted_posts.sql'
       - 'db/011_party_notifications.sql'
       - 'db/012_party_wards.sql'
+      - 'db/013_party_photos.sql'
+      - 'api/photos.js'
+      - 'lib/photos.js'
+      - 'lib/photo-storage.js'
+      - 'test/party-photos.test.js'
       - 'api/wards.js'
       - 'lib/wards.js'
       - 'test/party-wards.test.js'
@@ -73,6 +78,9 @@ jobs:
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: node --test test/party-wards.test.js
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-photos.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build

@@ -1,3 +1,4 @@
+import PartyPhotos from './PartyPhotos.jsx'
 import {useEffect,useState} from 'react'
 import MemberTimeline from './MemberTimeline.jsx'
 async function json(url,options){const r=await fetch(url,options),p=await r.json();if(!r.ok)throw new Error(p.error||'Profile unavailable.');return p}
@@ -10,5 +11,7 @@ export function ProfilePrivacy(){
 export function ConnectedProfile({memberId,Header,onBack}){
  const [profile,setProfile]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(true)
  useEffect(()=>{const c=new AbortController();json('/api/profile?view=info&member='+encodeURIComponent(memberId),{signal:c.signal}).then(p=>{if(!c.signal.aborted)setProfile(p.profile)}).catch(e=>{if(!c.signal.aborted)setError(e.message)}).finally(()=>{if(!c.signal.aborted)setBusy(false)});return()=>c.abort()},[memberId])
- return <div className="party-profiles"><nav className="party-profile-switch"><button type="button" onClick={onBack}>← My friends</button></nav>{busy?<p role="status">Opening profile…</p>:error?<section className="panel party-profile-entry" role="status">{error}</section>:profile&&<><Header profile={profile} house={false} artwork={{accountId:profile.id,memberId,versions:{}}}/><div className="party-profile-body"><aside className="panel party-profile-about"><h2>About</h2><p>{profile.bio||'No bio added yet.'}</p></aside><section className="party-profile-timeline"><MemberTimeline key={memberId} account={profile} memberId={memberId}/></section></div></>}</div>
+ return <div className="party-profiles"><nav className="party-profile-switch"><button type="button" onClick={onBack}>← My friends</button></nav>{busy?<p role="status">Opening profile…</p>:error?<section className="panel party-profile-entry" role="status">{error}</section>:profile&&<><Header profile={profile} house={false} artwork={{accountId:profile.id,memberId,versions:{}}}/><div className="party-profile-body"><aside className="panel party-profile-about"><h2>About</h2><p>{profile.bio||'No bio added yet.'}</p></aside><section className="party-profile-timeline"><MemberTimeline key={memberId} account={profile} memberId={memberId}/><LazyAlbums memberId={memberId}/></section></div></>}</div>
 }
+
+function LazyAlbums({memberId}){const [open,setOpen]=useState(false);return <section className="panel party-profile-entry"><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close photo albums':'View photo albums'}</button>{open&&<PartyPhotos key={memberId} memberId={memberId}/>}</section>}
