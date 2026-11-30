@@ -49,3 +49,31 @@ test('every Stripagram view retains a visible same-tab main-site return link',()
  assert.match(html,/\.dev-return\{width:100%;min-height:44px\}/)
  assert.doesNotMatch(html,/\.dev-return\s*\{[^}]*display\s*:\s*none/)
 })
+
+
+test('Stripagram saves mixed audio and image posts with profile assets in one revision',async()=>{
+ const audio='00000000-0000-4000-8000-000000000101',image='00000000-0000-4000-8000-000000000102',video='00000000-0000-4000-8000-000000000103'
+ const media=[{id:audio,type:'audio/mpeg'},{id:image,type:'image/png'},{id:video,type:'video/mp4'}]
+ const content=emptyStripagram('kandy')
+ content.bannerId=image;content.avatarId=video;content.posts[0].mediaId=audio;content.posts[1].mediaId=image;content.posts[2].mediaId=audio
+ let written
+ const handler=createContentHandler({account:async()=>({id:'owner'}),owner:()=>true,list:async()=>media,stripSave:async(area,revision,value)=>{written=value;return {revision:revision+1,content:value}}})
+ const req={method:'POST',headers:{host:'party.wildcarddev.com',origin:'https://party.wildcarddev.com'},query:{area:'kandy',surface:'stripagram'},body:{revision:0,content}}
+ const res={setHeader(){},status(n){this.code=n;return this},json(d){this.data=d;return this}}
+ await handler(req,res);assert.equal(res.code,200);assert.equal(written.bannerId,image);assert.equal(written.avatarId,video);assert.equal(written.posts[0].mediaId,audio);assert.equal(written.posts[1].mediaId,image)
+ req.body.content.bannerId=audio
+ await handler(req,res);assert.equal(res.code,400)
+ req.body.content.bannerId=image;req.query.surface='afterhours'
+ await handler(req,res);assert.equal(res.code,400)
+})
+test('Stripagram audio post has controls, keeps its poster, and never autoplays',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
+ const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
+ const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v}})
+ const render=new Function('node','getAsset','mediaUrl',source+art+';return art')(node,()=>({type:'audio/mpeg'}),id=>'/api/afterhours/media?id='+id)
+ const result=render({who:'kandy',mediaId:'song',title:'Song',subtitle:'Music',mark:'♫',spot:'#123456'})
+ assert.equal(result.children[0].className,'art')
+ const audio=result.children[1];assert.equal(audio.tagName,'AUDIO');assert.equal(audio.controls,true);assert.equal(audio.preload,'none');assert.notEqual(audio.autoplay,true);assert.equal(audio.src,'/api/afterhours/media?id=song')
+})
