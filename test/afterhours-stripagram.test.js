@@ -84,11 +84,15 @@ test('Penny selfie fallback is scoped to the matching post and preserves databas
  const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
  const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
  const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v}})
- const render=new Function('node','getAsset','mediaUrl',source+art+';return art')(node,(_who,id)=>id==='assigned'?{type:'image/png'}:null,id=>'/api/afterhours/media?id='+id)
+ const render=new Function('node','getAsset','mediaUrl',source+art+';return art')(node,(_who,id)=>['assigned','c3b0b63d-c7b6-4e4b-85c1-8572985d8812'].includes(id)?{type:'image/png'}:null,id=>'/api/afterhours/media?id='+id)
  const post={who:'penny',id:'00000000-0000-4000-8000-000000000003',title:'Selfie',spot:'#123456'}
  for(const id of [post.id,'lights']){
   const video=render({...post,id});assert.equal(video.tagName,'VIDEO');assert.equal(video.src,'/assets/penny/5479-panel.mp4');assert.equal(video.autoplay,true);assert.equal(video.muted,true);assert.equal(video.loop,true);assert.equal(video.playsInline,true);assert.notEqual(video.controls,true)
  }
+ const retired='c3b0b63d-c7b6-4e4b-85c1-8572985d8812'
+ assert.equal(render({...post,mediaId:retired}).src,'/assets/penny/5479-panel.mp4')
+ assert.equal(render({...post,id:'other',mediaId:retired}).src,'/api/afterhours/media?id='+retired)
+ assert.equal(render({...post,who:'kandy',mediaId:retired}).src,'/api/afterhours/media?id='+retired)
  assert.equal(render({...post,mediaId:'assigned'}).src,'/api/afterhours/media?id=assigned')
  assert.equal(render({...post,who:'kandy'}).tagName,'DIV')
  assert.equal(render({...post,id:'other'}).tagName,'DIV')
