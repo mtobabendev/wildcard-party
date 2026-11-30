@@ -38,3 +38,14 @@ test('stripagram owner writes use only the separate revisioned store',async()=>{
  const res={setHeader(){},status(n){this.code=n;return this},json(d){this.data=d;return this}}
  await handler(req,res);assert.equal(res.code,200);assert.equal(written.area,'ashley');assert.equal(written.content.profile.bio,content.profile.bio);assert.equal(res.data.revision,1)
 })
+
+
+test('every Stripagram view retains a visible same-tab main-site return link',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ const header=html.match(/<header class="top">[\s\S]*?<\/header>/)[0]
+ assert.match(header,/<a class="dev-return" href="https:\/\/www\.wildcarddev\.com\/">← WildCard DEV<\/a>/)
+ assert.match(header,/<a class="top-link" href="\/">← WildCard Party<\/a>/)
+ assert.ok(html.indexOf(header)<html.indexOf('<section id="profile"'))
+ assert.match(html,/\.dev-return\{width:100%;min-height:44px\}/)
+ assert.doesNotMatch(html,/\.dev-return\s*\{[^}]*display\s*:\s*none/)
+})
