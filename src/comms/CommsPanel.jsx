@@ -1,4 +1,5 @@
 import { POLL } from './poll-policy.js'
+import {startVisiblePoll} from './visible-poll.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import './comms.css'
 import TwilioCall from './TwilioCall.jsx'
@@ -291,13 +292,14 @@ export default function CommsPanel({
     }
   }
 
-  async function loadConversations({ quiet = false, controller = null } = {}) {
+  async function loadConversations({ quiet = false, controller = null, polling = false } = {}) {
     if (!account?.id) return []
 
     if (!quiet) setConversationBusy(true)
 
     try {
       const payload = await requestJson('/api/comms/conversations', {}, controller)
+      if(controller?.signal.aborted)return []
       const next = Array.isArray(payload.conversations) ? payload.conversations : []
       setConversations(next)
       onUnreadCountChange?.(
@@ -312,6 +314,7 @@ export default function CommsPanel({
       if (requestError?.name !== 'AbortError' && !quiet) {
         setError(requestError?.message || 'Conversations could not be loaded.')
       }
+      if(polling)throw requestError
       return []
     } finally {
       if (!quiet) setConversationBusy(false)
@@ -414,10 +417,11 @@ export default function CommsPanel({
         {},
         controller,
       )
+      if(controller?.signal.aborted||selectedConversationRef.current?.id!==conversationId)return 200
       setOtherReadThrough(payload.otherReadThrough || null)
 
       const incoming = Array.isArray(payload.messages) ? payload.messages : []
-      if (!incoming.length) return
+      if (!incoming.length) return 200
 
       shouldScrollRef.current = true
       setMessages((existing) => dedupeMessages([...existing, ...incoming]))
@@ -425,108 +429,35 @@ export default function CommsPanel({
       if (!document.hidden) {
         queueConversationRead(conversationId, incoming[incoming.length - 1])
       }
+      return 200
     } catch (requestError) {
       if (requestError?.name !== 'AbortError') {
         setError(requestError?.message || 'New messages could not be checked.')
       }
+      return requestError?.status||0
     }
   }
 
   useEffect(() => {
     if (!account?.id) return undefined
 
-    let conversationTimer = null
-    let messageTimer = null
-    let conversationController = null
-    let messageController = null
-
-    const clearTimers = () => {
-      if (conversationTimer) window.clearInterval(conversationTimer)
-      if (messageTimer) window.clearInterval(messageTimer)
-      conversationTimer = null
-      messageTimer = null
-
-      conversationController?.abort()
-      messageController?.abort()
-      conversationController = null
-      messageController = null
-    }
-
-    const pollConversationList = async () => {
-      if (document.hidden || conversationController) return
-
-      const controller = new AbortController()
-      conversationController = controller
+    return startVisiblePoll(async controller=>{
       pollControllersRef.current.add(controller)
+      await loadConversations({quiet:true,controller,polling:true})
+      return 200
+    },{interval:POLL.conversations})
+  }, [account?.id])
 
-      try {
-        await loadConversations({ quiet: true, controller })
-      } finally {
-        if (conversationController === controller) {
-          conversationController = null
-        }
-      }
-    }
-
-    const pollActiveConversation = async () => {
-      if (document.hidden || !selectedConversation?.id || messageController) return
-
-      const controller = new AbortController()
-      messageController = controller
+  useEffect(()=>{
+    if(!account?.id||!selectedConversation?.id)return undefined
+    const id=selectedConversation.id
+    return startVisiblePoll(async controller=>{
+      // Initial history fetch owns the first page; never merge a different chat's messages.
+      if(historyControllerRef.current||selectedConversationRef.current?.id!==id)return 200
       pollControllersRef.current.add(controller)
-
-      try {
-        await pollMessages(selectedConversation.id, controller)
-      } finally {
-        if (messageController === controller) {
-          messageController = null
-        }
-      }
-    }
-
-    const startTimers = ({ refreshMessages = false } = {}) => {
-      if (document.hidden) return
-
-      pollConversationList()
-      if (refreshMessages) pollActiveConversation()
-
-      conversationTimer = window.setInterval(pollConversationList, POLL.conversations)
-      if (selectedConversation?.id) {
-        messageTimer = window.setInterval(pollActiveConversation, POLL.activeConversation)
-      }
-    }
-
-    const restartTimers = () => {
-      clearTimers()
-      if (!document.hidden) {
-        startTimers({ refreshMessages: true })
-      }
-    }
-
-    const handleVisibility = () => {
-      restartTimers()
-    }
-
-    const handleRecovery = () => {
-      if (!document.hidden) {
-        restartTimers()
-      }
-    }
-
-    startTimers()
-    document.addEventListener('visibilitychange', handleVisibility)
-    window.addEventListener('focus', handleRecovery)
-    window.addEventListener('pageshow', handleRecovery)
-    window.addEventListener('online', handleRecovery)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility)
-      window.removeEventListener('focus', handleRecovery)
-      window.removeEventListener('pageshow', handleRecovery)
-      window.removeEventListener('online', handleRecovery)
-      clearTimers()
-    }
-  }, [account?.id, selectedConversation?.id])
+      return await pollMessages(id,controller)
+    },{interval:POLL.activeConversation,immediate:false})
+  },[account?.id,selectedConversation?.id])
 
   async function selectConversation(conversation) {
     if (!conversation?.id) return
@@ -552,6 +483,7 @@ export default function CommsPanel({
         {},
         controller,
       )
+      if(controller.signal.aborted||selectedConversationRef.current?.id!==conversation.id)return
       const initialMessages = dedupeMessages(
         Array.isArray(payload.messages) ? payload.messages : [],
       )

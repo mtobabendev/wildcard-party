@@ -21,6 +21,6 @@ test('repeated parent state is not a new polling trigger',()=>{
  assert.equal(bridgeStateChanged(state,{...state,open:true}),true)
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
  assert.match(read('src/comms/messenger-embed.jsx'),/if \(!bridgeStateChanged\(state, next\)\) return/)
- assert.match(read('src/App.jsx'),/setInterval\(refreshUnread, POLL.unread\)/)
- assert.match(read('src/comms/CommsPanel.jsx'),/setInterval\(pollActiveConversation, POLL.activeConversation\)/)
+ assert.match(read('src/App.jsx'),/interval:POLL.unread/)
+ assert.match(read('src/comms/CommsPanel.jsx'),/interval:POLL.activeConversation/)
 })

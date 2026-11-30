@@ -4,6 +4,7 @@ import OwnerControlLink from './profiles/OwnerControlLink.jsx'
 import {StillMediaContext,useStillMedia,initialStillMedia} from './components/party-media-policy.jsx'
 import ReportButton from './profiles/ReportButton.jsx'
 import { POLL } from './comms/poll-policy.js'
+import {startVisiblePoll} from './comms/visible-poll.js'
 import { PostEngagement } from './profiles/PostEngagement.jsx'
 import PennyThoughtBubble from './components/PennyThoughtBubble.jsx'
 import PennyPixelAvatar from './components/PennyPixelAvatar.jsx'
@@ -350,160 +351,26 @@ function App() {
 
     if (activeNav === 'comms') return undefined
 
-    let unreadTimer = null
-    let unreadController = null
-
-    const clearUnreadPolling = () => {
-      if (unreadTimer) window.clearInterval(unreadTimer)
-      unreadTimer = null
-      unreadController?.abort()
-      unreadController = null
-    }
-
-    const refreshUnread = async () => {
-      if (document.hidden || unreadController) return
-
-      const controller = new AbortController()
-      unreadController = controller
-
-      try {
-        const response = await fetch('/api/comms/unread?social=1', {
-          cache: 'no-store',
-          signal: controller.signal,
-        })
-
-        if (response.status === 401) {
-          setCommsUnreadCount(0)
-          return
-        }
-
-        if (!response.ok) return
-
-        const payload = await response.json().catch(() => ({}))
-        if(Number.isFinite(payload.socialUnreadCount))setSocialUnread(Math.max(0,Math.trunc(payload.socialUnreadCount)))
-        const count = Number(payload.unreadCount)
-        setCommsUnreadCount(Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0)
-      } catch (error) {
-        if (error?.name !== 'AbortError') {
-          console.error('COMMS unread poll failed', error)
-        }
-      } finally {
-        if (unreadController === controller) {
-          unreadController = null
-        }
-      }
-    }
-
-    const startUnreadPolling = () => {
-      if (document.hidden || unreadTimer !== null) return
-      refreshUnread()
-      unreadTimer = window.setInterval(refreshUnread, POLL.unread)
-    }
-
-    const restartUnreadPolling = () => {
-      clearUnreadPolling()
-      if (!document.hidden) startUnreadPolling()
-    }
-
-    const handleVisibility = () => {
-      if (document.hidden) {
-        clearUnreadPolling()
-      } else {
-        startUnreadPolling()
-      }
-    }
-
-    const handleRecovery = () => {
-      restartUnreadPolling()
-    }
-
-    startUnreadPolling()
-    document.addEventListener('visibilitychange', handleVisibility)
-    window.addEventListener('focus', handleRecovery)
-    window.addEventListener('pageshow', handleRecovery)
-    window.addEventListener('online', handleRecovery)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility)
-      window.removeEventListener('focus', handleRecovery)
-      window.removeEventListener('pageshow', handleRecovery)
-      window.removeEventListener('online', handleRecovery)
-      clearUnreadPolling()
-    }
-  }, [account?.id, activeNav])
+    return startVisiblePoll(async controller=>{
+      const response=await fetch('/api/comms/unread?social=1',{cache:'no-store',signal:controller.signal})
+      if(controller.signal.aborted)return 0
+      if(response.status===401){setCommsUnreadCount(0);setSocialUnread(0);return 401}
+      if(!response.ok)return response.status
+      const payload=await response.json()
+      if(controller.signal.aborted)return 0
+      if(Number.isFinite(payload.socialUnreadCount))setSocialUnread(Math.max(0,Math.trunc(payload.socialUnreadCount)))
+      const count=Number(payload.unreadCount)
+      setCommsUnreadCount(Number.isFinite(count)?Math.max(0,Math.trunc(count)):0)
+      return response.status
+    },{interval:POLL.unread})
+  }, [account?.id, activeNav==='comms'])
 
   useEffect(() => {
     if (!account?.id) return undefined
-
-    let presenceTimer = null
-    let presenceController = null
-
-    const clearPresenceHeartbeat = () => {
-      if (presenceTimer) window.clearInterval(presenceTimer)
-      presenceTimer = null
-      presenceController?.abort()
-      presenceController = null
-    }
-
-    const sendPresenceHeartbeat = async () => {
-      if (document.hidden || presenceController) return
-
-      const controller = new AbortController()
-      presenceController = controller
-
-      try {
-        await fetch('/api/comms/presence', {
-          method: 'POST',
-          cache: 'no-store',
-          signal: controller.signal,
-        })
-      } catch (error) {
-        if (error?.name !== 'AbortError') {
-          console.error('COMMS presence heartbeat failed', error)
-        }
-      } finally {
-        if (presenceController === controller) {
-          presenceController = null
-        }
-      }
-    }
-
-    const startPresenceHeartbeat = () => {
-      if (document.hidden || presenceTimer !== null) return
-      sendPresenceHeartbeat()
-      presenceTimer = window.setInterval(sendPresenceHeartbeat, POLL.presence)
-    }
-
-    const restartPresenceHeartbeat = () => {
-      clearPresenceHeartbeat()
-      if (!document.hidden) startPresenceHeartbeat()
-    }
-
-    const handleVisibility = () => {
-      if (document.hidden) {
-        clearPresenceHeartbeat()
-      } else {
-        restartPresenceHeartbeat()
-      }
-    }
-
-    const handleRecovery = () => {
-      if (!document.hidden) restartPresenceHeartbeat()
-    }
-
-    startPresenceHeartbeat()
-    document.addEventListener('visibilitychange', handleVisibility)
-    window.addEventListener('focus', handleRecovery)
-    window.addEventListener('pageshow', handleRecovery)
-    window.addEventListener('online', handleRecovery)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility)
-      window.removeEventListener('focus', handleRecovery)
-      window.removeEventListener('pageshow', handleRecovery)
-      window.removeEventListener('online', handleRecovery)
-      clearPresenceHeartbeat()
-    }
+    return startVisiblePoll(async controller=>{
+      const response=await fetch('/api/comms/presence',{method:'POST',cache:'no-store',signal:controller.signal})
+      return response.status
+    },{interval:POLL.presence})
   }, [account?.id])
 
   useEffect(() => {
