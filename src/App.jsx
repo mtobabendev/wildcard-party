@@ -1,17 +1,10 @@
-import AccountSettings from './profiles/AccountSettings.jsx'
-import PartyEvents from './profiles/PartyEvents.jsx'
 import LinkedText from './profiles/LinkedText.jsx'
 import {threadComments} from './profiles/discovery-model.js'
-import PartySearch from './profiles/PartySearch.jsx'
-import PartyControl,{OwnerControlLink} from './profiles/PartyControl.jsx'
+import OwnerControlLink from './profiles/OwnerControlLink.jsx'
+import {StillMediaContext,useStillMedia,initialStillMedia} from './components/party-media-policy.jsx'
 import ReportButton from './profiles/ReportButton.jsx'
-import PartyPhotos from './profiles/PartyPhotos.jsx'
-import PartyWards from './profiles/PartyWards.jsx'
-import NotificationInbox from './profiles/NotificationInbox.jsx'
-import RestrictedFeed from './profiles/RestrictedFeed.jsx'
 import { POLL } from './comms/poll-policy.js'
 import { PostEngagement } from './profiles/PostEngagement.jsx'
-import PartyProfiles from './profiles/PartyProfiles.jsx'
 import PennyThoughtBubble from './components/PennyThoughtBubble.jsx'
 import PennyPixelAvatar from './components/PennyPixelAvatar.jsx'
 import PennyActiveAvatar from './components/PennyActiveAvatar.jsx'
@@ -26,6 +19,16 @@ const navItems = [
 ]
 
 const CommsPanel = lazy(() => import('./comms/CommsPanel.jsx'))
+const AccountSettings=lazy(()=>import('./profiles/AccountSettings.jsx'))
+const PartyEvents=lazy(()=>import('./profiles/PartyEvents.jsx'))
+const PartySearch=lazy(()=>import('./profiles/PartySearch.jsx'))
+const PartyPhotos=lazy(()=>import('./profiles/PartyPhotos.jsx'))
+const PartyWards=lazy(()=>import('./profiles/PartyWards.jsx'))
+const NotificationInbox=lazy(()=>import('./profiles/NotificationInbox.jsx'))
+const RestrictedFeed=lazy(()=>import('./profiles/RestrictedFeed.jsx'))
+const PartyProfiles=lazy(()=>import('./profiles/PartyProfiles.jsx'))
+const PartyControl=lazy(()=>import('./profiles/PartyControl.jsx'))
+function DeferredSection({children}){return <Suspense fallback={<section className="panel feed-state" role="status">Opening section…</section>}>{children}</Suspense>}
 
 function pennySmsHref() {
   const appleMobile = typeof navigator !== 'undefined' && (
@@ -46,6 +49,7 @@ function SmartVideo({
   decorative = false,
   label = 'Animated media',
 }) {
+  const stillMedia=useStillMedia()
   const shellRef = useRef(null)
   const videoRef = useRef(null)
   const [mediaAllowed, setMediaAllowed] = useState(false)
@@ -57,21 +61,25 @@ function SmartVideo({
 
     const syncMediaPolicy = () => {
       const saveData = Boolean(navigator.connection?.saveData)
-      setMediaAllowed(!reducedMotion.matches && !watchLike.matches && !saveData)
+      setMediaAllowed(!stillMedia && !document.hidden && !reducedMotion.matches && !watchLike.matches && !saveData)
     }
 
     syncMediaPolicy()
+    document.addEventListener('visibilitychange',syncMediaPolicy)
+    navigator.connection?.addEventListener?.('change',syncMediaPolicy)
     reducedMotion.addEventListener?.('change', syncMediaPolicy)
     watchLike.addEventListener?.('change', syncMediaPolicy)
 
     return () => {
+      document.removeEventListener('visibilitychange',syncMediaPolicy)
+      navigator.connection?.removeEventListener?.('change',syncMediaPolicy)
       reducedMotion.removeEventListener?.('change', syncMediaPolicy)
       watchLike.removeEventListener?.('change', syncMediaPolicy)
     }
-  }, [])
+  }, [stillMedia])
 
   useEffect(() => {
-    if (!mediaAllowed) {
+    if (!mediaAllowed || stillMedia) {
       setShouldLoad(false)
       return undefined
     }
@@ -84,6 +92,7 @@ function SmartVideo({
     const node = shellRef.current
     if (!node) return undefined
 
+    if(typeof IntersectionObserver==='undefined')return undefined
     let timer
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -100,14 +109,14 @@ function SmartVideo({
       observer.disconnect()
       if (timer) window.clearTimeout(timer)
     }
-  }, [deferMs, mediaAllowed, priority])
+  }, [deferMs, mediaAllowed, priority,stillMedia])
 
   useEffect(() => {
     if (!shouldLoad || !mediaAllowed) return undefined
 
     const node = shellRef.current
     const video = videoRef.current
-    if (!node || !video) return undefined
+    if (!node || !video || typeof IntersectionObserver==='undefined') return undefined
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -121,18 +130,19 @@ function SmartVideo({
     )
 
     observer.observe(node)
-    return () => observer.disconnect()
+    return () => {observer.disconnect();video.pause()}
   }, [mediaAllowed, shouldLoad])
 
   return (
     <div ref={shellRef} className={`smart-video-shell ${className}`}>
-      {mediaAllowed && shouldLoad ? (
+      {!stillMedia && mediaAllowed && shouldLoad ? (
         <video
           ref={videoRef}
           autoPlay
           muted
           loop
           playsInline
+          poster={poster}
           preload={priority ? 'metadata' : 'none'}
           disablePictureInPicture
           disableRemotePlayback
@@ -259,6 +269,8 @@ const seedPosts = [
 
 function App() {
   const [activeNav, setActiveNav] = useState('feed')
+  const [stillMedia,setStillMedia]=useState(initialStillMedia)
+  function toggleStillMedia(){const next=!stillMedia;setStillMedia(next);try{localStorage.setItem('wildcard-party:still-media',next?'1':'0')}catch{}}
   const [posts, setPosts] = useState(seedPosts)
   const [draft, setDraft] = useState('')
   const [feedBusy, setFeedBusy] = useState(false)
@@ -1068,7 +1080,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <StillMediaContext.Provider value={stillMedia}><div className={stillMedia?"app-shell party-still-media":"app-shell"}>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="WildCard Party home">
           <span className="brand-suit">♠</span>
@@ -1125,7 +1137,7 @@ function App() {
         </div>
       </header>
 
-      {notificationOpen&&account&&<NotificationInbox key={account.id} onCount={setSocialUnread} onClose={()=>setNotificationOpen(false)} onNavigate={n=>{setNotificationOpen(false);if(n.postId){const url=new URL(window.location.href);url.searchParams.delete('restricted');url.searchParams.set('post',n.postId);window.history.replaceState(null,'',url);setActiveNav('feed');selectFeedMode('shared')}else{setSearchDestination(null);setFriendsDestination(true);setFriendsJump(v=>v+1);setActiveNav('profile')}}}/>}
+      {notificationOpen&&account&&<DeferredSection><NotificationInbox key={account.id} onCount={setSocialUnread} onClose={()=>setNotificationOpen(false)} onNavigate={n=>{setNotificationOpen(false);if(n.postId){const url=new URL(window.location.href);url.searchParams.delete('restricted');url.searchParams.set('post',n.postId);window.history.replaceState(null,'',url);setActiveNav('feed');selectFeedMode('shared')}else{setSearchDestination(null);setFriendsDestination(true);setFriendsJump(v=>v+1);setActiveNav('profile')}}}/></DeferredSection>}
       {commsToast && account?.id && commsUnreadCount > 0 && activeNav !== 'comms' && (
         <aside className="comms-notice" aria-label="Unread messages">
           <p role="status">You have {commsUnreadCount} unread message{commsUnreadCount === 1 ? '' : 's'}.</p>
@@ -1167,10 +1179,10 @@ function App() {
         <div className="status-strip" role="status">
           <span>◈ {currentTitle}</span>
           <p>{notice}</p>
-          <span className="status-live">LIVE SHELL</span>
+          <button type="button" className="party-media-toggle" aria-pressed={stillMedia} title="Toggle still-image mode" onClick={toggleStillMedia}>{stillMedia?"Still images":"Animations"}</button>
         </div>
 
-        {activeNav==='settings'?<AccountSettings key={account?.id||'guest'} account={account} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')} onProfile={()=>openAccountPanel('profile')}/>:activeNav==='events'?<PartyEvents key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')}/>:activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
+        <DeferredSection>{activeNav==='settings'?<AccountSettings key={account?.id||'guest'} account={account} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')} onProfile={()=>openAccountPanel('profile')}/>:activeNav==='events'?<PartyEvents key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')}/>:activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
           <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} initialMember={searchDestination?.kind==='member'?searchDestination.id:null} account={account} posts={posts}
             accountLoading={accountLoading} feedLoading={feedLoading} feedError={feedError}
             onEdit={() => openAccountPanel('profile')}
@@ -1247,8 +1259,8 @@ function App() {
               <button type="button" onClick={()=>changeSection('events')}>▦ Events</button>
               {feedMode==='shared'&&<span>Shared post</span>}
             </nav>}
-            {activeNav==='feed'&&feedMode==='photos'&&<PartyPhotos key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
-            {activeNav==='feed'&&feedMode==='restricted'&&<RestrictedFeed key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
+            {activeNav==='feed'&&feedMode==='photos'&&<DeferredSection><PartyPhotos key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/></DeferredSection>}
+            {activeNav==='feed'&&feedMode==='restricted'&&<DeferredSection><RestrictedFeed key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/></DeferredSection>}
             {activeNav === 'feed' && feedMode==='feed' && (
               <section className="panel composer">
               <div className="composer-top">
@@ -1286,7 +1298,7 @@ function App() {
               </Suspense>
             )}
 
-            {activeNav==='wards'&&<PartyWards key={(account?.id||'guest')+'-'+(searchDestination?.kind==='ward'?searchDestination.id:'all')} initialWard={searchDestination?.kind==='ward'?searchDestination.id:null} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/>}
+            {activeNav==='wards'&&<DeferredSection><PartyWards key={(account?.id||'guest')+'-'+(searchDestination?.kind==='ward'?searchDestination.id:'all')} initialWard={searchDestination?.kind==='ward'?searchDestination.id:null} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/></DeferredSection>}
             {activeNav !== 'feed' && activeNav !== 'comms' && activeNav !== 'wards' && (
               <section className="panel staging-card">
                 <span className="panel-label">{currentTitle} // STAGING AREA</span>
@@ -1442,7 +1454,7 @@ function App() {
               <p>Recognizable controls. Predictable behavior. The weirdness belongs in the world, not in making people fight the interface.</p>
             </section>
           </aside>
-        </div>}
+        </div>}</DeferredSection>
       </main>
 
       <button
@@ -1453,7 +1465,7 @@ function App() {
           setPennyOpen((open) => !open)
         }}
       >
-        <span className="dock-sigil" aria-hidden="true">{pennyOpen ? "♠" : <PennyPixelAvatar />}</span>
+        <span className="dock-sigil" aria-hidden="true">{pennyOpen ? "♠" : (stillMedia ? "♠" : <PennyPixelAvatar />)}</span>
         <span><b>ASK PENNY</b><small>CONCIERGE ONLINE</small></span>
         <i />
       </button>
@@ -1658,7 +1670,7 @@ function App() {
         <p>Stage 3B identities • Persistent ownership online</p>
         <a href="https://www.wildcarddev.com" target="_blank" rel="noopener noreferrer">WILDCARD DEV</a>
       </footer>
-    </div>
+    </div></StillMediaContext.Provider>
   )
 }
 

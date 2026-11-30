@@ -34,7 +34,7 @@ export default function PartyPhotos({account,memberId,onSignIn,accountLoading,mi
   catch(e){if(alive.current){setError(e.message);setBusy(false)}}
  }
  if(!account&&!memberId)return <section className="panel photo-panel"><h2>Photos & albums</h2><p>{accountLoading?'Checking your account…':'Sign in to upload or view member photos.'}</p>{!accountLoading&&<button onClick={onSignIn}>Sign in</button>}</section>
- const groups=Object.entries(photos.reduce((a,p)=>{const key=JSON.stringify([p.author,p.album]);(a[key] ||= []).push(p);return a},Object.create(null)))
+ const groups=Object.entries(photos.reduce((a,p)=>{const key=JSON.stringify([p.accountId||p.id,p.album]);(a[key] ||= []).push(p);return a},Object.create(null)))
  return <section className="photo-shell">
  <section className="panel photo-panel"><h2>{memberId?'Photo albums':'Photos & albums'}</h2>
  {!mineOnly&&!memberId&&<div><button aria-pressed={!mine} disabled={busy} onClick={()=>{reset();setMine(false)}}>Community photos</button><button aria-pressed={mine} disabled={busy} onClick={()=>{reset();setMine(true)}}>My albums</button></div>}
@@ -52,6 +52,6 @@ export default function PartyPhotos({account,memberId,onSignIn,accountLoading,mi
  </section>
  {!busy&&!error&&!photos.length&&<section className="panel photo-panel">No accessible photos yet.</section>}
  {groups.map(([key,items])=><section key={key} className="panel photo-panel"><h3>{items[0].album}</h3><small>{items[0].author}</small><div className="photo-grid">{items.map(p=><article key={p.id}><img src={'/api/photos?image='+p.id+(memberId?'&member='+memberId:'')} loading="lazy" decoding="async" width="960" height="720" alt={p.caption||'Album photo'}/><p>{p.caption}</p><small>{p.audience==='private'?'Only me':p.audience==='friends'?'Friends':'Signed-in members'}</small>{!p.owned&&<ReportButton kind="photo" target={p.id}/>} {p.owned&&mine&&<div><button disabled={busy} onClick={()=>{setEdit(p.id);setForm({album:p.album,caption:p.caption,audience:p.audience});window.scrollTo({top:0,behavior:'auto'})}}>Edit</button><button disabled={busy} onClick={()=>remove(p.id)}>Delete</button></div>}</article>)}</div></section>)}
- <small>Latest 50 accessible photos. Albums are grouped by name.</small>
+ <small>Latest 50 accessible photos. Albums are grouped by member and album name.</small>
  </section>
 }

@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'src/App.jsx'
+      - 'src/styles.css'
+      - 'src/components/party-media-policy.jsx'
+      - 'src/components/PennyActiveAvatar.jsx'
+      - 'test/penny-avatar.test.js'
+      - 'test/party-performance.test.js'
       - 'src/profiles/**'
       - 'test/party-profile.test.js'
       - 'test/party-friends.test.js'
@@ -127,4 +132,5 @@ jobs:
       - run: node --test test/party-account-settings.test.js
         env:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+      - run: node --test test/party-performance.test.js test/penny-avatar.test.js
       - run: npm run build

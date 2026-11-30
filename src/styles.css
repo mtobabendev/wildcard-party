@@ -973,3 +973,5 @@ body::before {
 .comms-notice p { margin: 0 0 10px; }
 .comms-notice button { min-height: 44px; margin-right: 6px; padding: 6px 10px; border: 1px solid #87668f; border-radius: 8px; background: #251733; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .comms-nav-unread .comms-nav-badge { animation: none; } }
+
+.party-media-toggle{font:inherit;font-size:.75rem;min-height:44px;padding:6px 8px;border:1px solid #70466d;border-radius:8px;background:#201524;color:inherit;cursor:pointer}.party-media-toggle[aria-pressed=true]{outline:2px solid #e4a0ec}.party-still-media .banner-scan,.party-still-media .floating-suit,.party-still-media .banner-grid,.party-still-media .penny-dock,.party-still-media .penny-thought__bubble,.party-still-media .penny-dock i{animation:none!important;transition:none!important}

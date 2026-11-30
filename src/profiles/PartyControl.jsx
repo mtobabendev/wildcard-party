@@ -1,11 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import './party-control.css'
 async function json(url,opts){const r=await fetch(url,opts),p=await r.json();if(!r.ok)throw new Error(p.error||'Owner Control unavailable.');return p}
-export function OwnerControlLink({account,onOpen}){
- const [ready,setReady]=useState(false)
- useEffect(()=>{const c=new AbortController();setReady(false);if(account?.id)json('/api/party-control?view=status',{signal:c.signal}).then(p=>{if(!c.signal.aborted)setReady(p.owner===true&&p.ready===true)}).catch(()=>{});return()=>c.abort()},[account?.id])
- return ready?<button type="button" onClick={onOpen}>♠ Owner Control</button>:null
-}
 export default function PartyControl({account,onBack}){
  const [data,setData]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[query,setQuery]=useState(''),[activeQuery,setActiveQuery]=useState(''),[decision,setDecision]=useState(null),[reason,setReason]=useState('')
  const controller=useRef(null),alive=useRef(false)
@@ -20,6 +15,7 @@ export default function PartyControl({account,onBack}){
   try{await json('/api/party-control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...decision,reason})});if(alive.current){setDecision(null);setReason('');await load()}}
   catch(e){if(alive.current){setError(e.message);setBusy(false)}}
  }
+ if(!account)return <section className="panel control-panel"><p>Sign in to access Owner Control.</p><button onClick={onBack}>← Feed</button></section>
  return <section className="party-control">
  <section className="panel control-panel"><h2>♠ Owner Control Center</h2><p>Moderation, member publishing permissions, Wards and storage oversight.</p><div><button onClick={onBack}>← Feed</button><button disabled={busy} onClick={()=>load()}>Refresh</button></div>{error&&<p role="alert">{error}</p>}{busy&&<p role="status">Working…</p>}
  {decision&&<form onSubmit={apply}><strong>{decision.label}</strong><label>Required audit reason<textarea rows={2} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} required/></label><button disabled={busy||!reason.trim()}>Confirm action</button><button type="button" disabled={busy} onClick={()=>setDecision(null)}>Cancel</button></form>}

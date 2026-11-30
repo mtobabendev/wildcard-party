@@ -6,7 +6,7 @@ import {postgresTag} from '../lib/database-sql.js'
 import {createControlHandler} from '../lib/party-control-handler.js'
 import {submitReport,ownerAction,dashboard} from '../lib/party-control.js'
 import {HQ_ID} from '../lib/wards.js'
-const a='10000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000000002',p='20000000-0000-4000-8000-000000000001'
+const a='a0000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000000002',p='20000000-0000-4000-8000-000000000001'
 test('Owner gate rejects spoofed owner, missing origin and preview mutations',async()=>{
  let calls=0
  async function request(session,method='GET',body=null,env='production',origin=true){
@@ -36,6 +36,7 @@ test('isolated PostgreSQL: report access, audit and reversible publishing restri
  const d=await dashboard(sql);assert.equal(d.reports.length,1)
  assert.equal(await ownerAction(sql,a,'resolve',d.reports[0].id,'reviewed'),true)
  assert.equal(await ownerAction(sql,a,'restrict',a,'self'),false)
+ assert.equal(await ownerAction(sql,a,'restrict',a.toUpperCase(),'self uppercase'),false)
  assert.equal(await ownerAction(sql,a,'restrict',b,'review'),true)
  await assert.rejects(pool.query("INSERT INTO public.wildcard_posts VALUES(gen_random_uuid(),$1,'blocked')",[b]),e=>e.code==='P0001')
  await assert.rejects(pool.query("INSERT INTO party_social.restricted_posts(id,account_id,body,audience) VALUES(gen_random_uuid(),$1,'blocked','private')",[b]),e=>e.code==='P0001')
