@@ -45,13 +45,13 @@ export function normalizeContent(value, area) {
   }
   return {bannerId:value.bannerId,coverVideoId,avatarId,profileVideoId,orbitCards:[...orbitCards],posts,postOverrides}
 }
-export function contentMediaValid(content, media) {
+export function contentMediaValid(content, media, {allowAudio=false}={}) {
   const items = new Map(media.map(item => [item.id,item.type]))
   return (!content.bannerId || Boolean(items.get(content.bannerId)?.startsWith('image/'))) &&
     (!content.coverVideoId || ['video/mp4', 'video/webm'].includes(items.get(content.coverVideoId))) &&
     (!content.avatarId || /^(image\/|video\/(mp4|webm)$)/.test(items.get(content.avatarId)||'')) &&
     (!content.profileVideoId || ['video/mp4', 'video/webm'].includes(items.get(content.profileVideoId))) &&
     (content.orbitCards ?? emptyOrbitCards()).every(id => id === null || id === 'blank' || Boolean(items.get(id)?.startsWith('image/'))) &&
-    content.posts.every(p => !p.mediaId || /^(image|video)\//.test(items.get(p.mediaId) || '')) &&
+    content.posts.every(p => !p.mediaId || /^(image|video)\//.test(items.get(p.mediaId) || '') || (allowAudio && items.get(p.mediaId)==='audio/mpeg')) &&
     Object.values(content.postOverrides ?? {}).every(p=>p.mediaMode!=='replace'||/^(image|video)\//.test(items.get(p.mediaId)||''))
 }
