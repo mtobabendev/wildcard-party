@@ -135,4 +135,11 @@ test('Kandy Encore keeps independent audio and uses its catalog title',()=>{
  assert.equal(audio.src,'/api/afterhours/media?id=song')
  assert.equal(render({...p,who:'penny'}).children[0].className,'art')
  assert.equal(render({...p,id:'other'}).children[0].className,'art')
+ for(const id of ['violet','00000000-0000-4000-8000-000000000002']){
+  const [video,title,player]=render({...p,id,title:'Violet Frequency'}).children
+  assert.equal(video.src,'/assets/kandy-violet-frequency.mp4')
+  assert.equal(video.autoplay,true);assert.equal(video.muted,true);assert.equal(video.loop,true);assert.equal(video.playsInline,true);assert.notEqual(video.controls,true)
+  assert.equal(title.textContent,'Example Song');assert.equal(player.tagName,'AUDIO');assert.equal(player.controls,true);assert.notEqual(player.autoplay,true)
+  assert.equal(player.src,'/api/afterhours/media?id=song')
+ }
 })
