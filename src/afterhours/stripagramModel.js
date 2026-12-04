@@ -14,10 +14,17 @@ const DEMO=[
  ['penny','VIP Lounge','vip','Lucky You','An invitation to the arts','♠','#9b5438','Tonight’s house special: a front-row seat to the creative showcase.',144],
  ['kandy','Main Stage','stage','Encore','The final number','♬','#742c82','One more track before the lights go down.',108]
 ]
+const KANDY_MIRROR_ID='00000000-0000-4000-8000-000000000007'
+export function withKandyMirrorPost(content){
+ if(content.kandyMirrorInitialized===true||content.posts.length>=30)return content
+ const post={id:KANDY_MIRROR_ID,place:'Backstage',type:'backstage',title:'Just for Fun',subtitle:'Mirror moment',mark:'K',spot:'#b64583',body:'A little pink, a little personality, and a break from the studio.',likes:0,mediaId:null,link:''}
+ return {...content,kandyMirrorInitialized:true,posts:content.posts.some(p=>p.id===KANDY_MIRROR_ID)?content.posts:[post,...content.posts]}
+}
 export const STRIPAGRAM_POST_DEFAULTS={place:'Main Stage',type:'stage',subtitle:'',mark:'♠',spot:'#913456',likes:0}
 export function emptyStripagram(area){
  const posts=DEMO.map(([who,place,type,title,subtitle,mark,spot,body,likes],i)=>({who,id:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),place,type,title,subtitle,mark,spot,body,likes,mediaId:null,link:''})).filter(p=>p.who===area).map(({who,...p})=>p)
- return {...emptyContent(),profile:{...STRIPAGRAM_PROFILES[area]},posts}
+ const content={...emptyContent(),profile:{...STRIPAGRAM_PROFILES[area]},posts}
+ return area==='kandy'?withKandyMirrorPost(content):content
 }
 export function normalizeStripagram(value){
  const base=normalizeContent(value)
@@ -31,5 +38,6 @@ export function normalizeStripagram(value){
   if(!text(raw.place,100)||!['stage','vip','backstage'].includes(raw.type)||!text(raw.subtitle,160)||!text(raw.mark,12)||!text(raw.spot,7)||!/^#[0-9a-f]{6}$/i.test(raw.spot)||!Number.isSafeInteger(raw.likes)||raw.likes<0||raw.likes>1000000)return null
   posts.push({...base.posts[i],place:raw.place,type:raw.type,subtitle:raw.subtitle,mark:raw.mark,spot:raw.spot,likes:raw.likes})
  }
- return {...base,orbitCards:emptyContent().orbitCards,profile:{name:p.name.trim(),handle:p.handle,mark:p.mark,bio:p.bio,role:p.role},posts}
+ if(value.kandyMirrorInitialized!==undefined&&value.kandyMirrorInitialized!==true)return null
+ return {...base,...(value.kandyMirrorInitialized===true?{kandyMirrorInitialized:true}:{}),orbitCards:emptyContent().orbitCards,profile:{name:p.name.trim(),handle:p.handle,mark:p.mark,bio:p.bio,role:p.role},posts}
 }

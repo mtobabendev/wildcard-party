@@ -2,12 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Script} from 'node:vm'
-import {emptyStripagram,normalizeStripagram} from '../src/afterhours/stripagramModel.js'
+import {emptyStripagram,normalizeStripagram,withKandyMirrorPost} from '../src/afterhours/stripagramModel.js'
 import {createContentHandler} from '../api/afterhours/creator-content.js'
 test('three separate creator defaults and existing demo fields are editable',()=>{
  for(const area of ['penny','kandy','ashley','lucy','erica']){const c=emptyStripagram(area);assert.equal(c.profile.handle,area);assert.deepEqual(normalizeStripagram(c),c)}
  assert.equal(emptyStripagram('penny').posts.length,3)
- assert.equal(emptyStripagram('kandy').posts.length,3)
+ assert.equal(emptyStripagram('kandy').posts.length,4)
  assert.equal(emptyStripagram('ashley').posts.length,0)
  const c=emptyStripagram('penny');c.posts[0].spot='url(bad)';assert.equal(normalizeStripagram(c),null)
 })
@@ -142,4 +142,35 @@ test('Kandy Encore keeps independent audio and uses its catalog title',()=>{
   assert.equal(title.textContent,'Example Song');assert.equal(player.tagName,'AUDIO');assert.equal(player.controls,true);assert.notEqual(player.autoplay,true)
   assert.equal(player.src,'/api/afterhours/media?id=song')
  }
+})
+
+test('Kandy mirror post is added once without overwriting saved posts and is removable',()=>{
+ const base=emptyStripagram('kandy')
+ const legacy={...base,posts:base.posts.slice(1)}
+ delete legacy.kandyMirrorInitialized
+ const next=withKandyMirrorPost(legacy)
+ assert.equal(next.posts.length,4)
+ assert.deepEqual(next.posts.slice(1),legacy.posts)
+ assert.equal(next.posts[0].id,'00000000-0000-4000-8000-000000000007')
+ assert.deepEqual(normalizeStripagram(next),next)
+ const removed={...next,posts:next.posts.slice(1)}
+ assert.deepEqual(withKandyMirrorPost(normalizeStripagram(removed)),removed)
+})
+test('Kandy mirror plays a silent loop with or without an independently chosen song',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
+ const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
+ const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})
+ let reduced=false
+ const render=new Function('node','getAsset','mediaUrl','window',source+art+';return art')(node,(_who,id)=>id==='song'?{type:'audio/mpeg',name:'Example Song.mp3'}:null,id=>'/api/afterhours/media?id='+id,{matchMedia:()=>({matches:reduced})})
+ const p={who:'kandy',id:'00000000-0000-4000-8000-000000000007',title:'Just for Fun',subtitle:'Mirror moment',mark:'K',spot:'#123456'}
+ const v=render(p)
+ assert.equal(v.src,'/assets/kandy-fun-mirror.mp4')
+ for(const k of ['muted','loop','autoplay','playsInline'])assert.equal(v[k],true)
+ const [video,title,audio]=render({...p,mediaId:'song'}).children
+ assert.equal(video.src,v.src);assert.equal(title.textContent,'Example Song');assert.equal(audio.controls,true);assert.notEqual(audio.autoplay,true)
+ reduced=true
+ assert.equal(render(p).className,'art')
+ assert.equal(render({...p,mediaId:'song'}).children[0].className,'art')
 })
