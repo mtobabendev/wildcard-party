@@ -29,6 +29,7 @@ export default function OwnerAccess() {
   const [search, setSearch] = useState('')
   const [form, setForm] = useState({ handle: '', displayName: '', password: '' })
   const [reset, setReset] = useState({ id: '', password: '' })
+  const [grant, setGrant] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -71,6 +72,21 @@ export default function OwnerAccess() {
     } finally { setBusy(false) }
   }
 
+  async function issuePny(member){
+    if(busy||!grant||grant.id!==member.id)return
+    const amount=Number(grant.amount)
+    if(!Number.isSafeInteger(amount)||amount<1||amount>100000)return
+    if(!grant.requestId&&!window.confirm('Grant '+amount+' fictional PNY to @'+member.handle+'?'))return
+    const requestId=grant.requestId||crypto.randomUUID()
+    setGrant({...grant,requestId})
+    setBusy(true);setError('');setNotice('')
+    try{
+      const data=await request('POST',{action:'grant-pny',accountId:member.id,amount,requestId})
+      setNotice('PNY grant recorded for @'+member.handle+'; balance '+data.result.balance+' PNY.')
+      setGrant(null)
+    }catch(err){setError(err.message+' Retry this same request to avoid duplicate issuance.')}
+    finally{setBusy(false)}
+  }
   return <main style={styles.page}>
     <header style={{ maxWidth: 920, margin: 'auto' }}>
       <a href="/?app=messenger" style={{ color: '#ffb8e4' }}>← WildCard Messenger</a>
@@ -119,8 +135,14 @@ export default function OwnerAccess() {
                 {area.toUpperCase()} {allowed ? '✓ Approved' : '🔒 Locked'}
               </button>
             })}
+            <button type="button" style={styles.button} disabled={busy||!!grant?.requestId} onClick={()=>setGrant({id:member.id,amount:'666',requestId:null})}>Grant fictional PNY</button>
             <button type="button" style={{ ...styles.button, background: '#d0a8d0' }} onClick={() => setReset({ id: member.id, password: '' })}>Reset password</button>
           </div>
+          {grant?.id===member.id&&<form onSubmit={e=>{e.preventDefault();void issuePny(member)}} style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}}>
+            <label>Fictional PNY <input style={styles.input} aria-label={'PNY grant for '+member.handle} type="number" min={1} max={100000} step={1} required value={grant.amount} disabled={busy||!!grant.requestId} onChange={e=>setGrant({...grant,amount:e.target.value})}/></label>
+            <button type="submit" style={styles.button} disabled={busy}>{grant.requestId?'Retry same grant':'Confirm grant'}</button>
+            <button type="button" style={styles.button} disabled={busy} onClick={()=>{if(!grant.requestId||window.confirm('The previous request may already have succeeded. Check the member ledger before starting another grant. Close this form?'))setGrant(null)}}>Cancel</button>
+          </form>}
           {reset.id === member.id && <form onSubmit={async e => {
             e.preventDefault()
             if (await perform({ action: 'reset-password', accountId: member.id, password: reset.password }, 'Password reset; all existing sessions revoked. Share the new password privately.')) setReset({ id: '', password: '' })

@@ -6,6 +6,8 @@ import { isOwner } from '../../lib/penny-owner.js'
 import { canManageCreators, getCreatorAdminId, assignCreatorAdmin, revokeCreatorAdmin } from '../../lib/creator-admin.js'
 import { changeAreaGrant, listMemberAccess, recordAccessAudit, validAccountId, validArea } from '../../lib/afterhours-access.js'
 import { resetMemberPassword } from '../../lib/afterhours-password.js'
+import {openWalletStore} from '../../lib/pny-wallet-store.js'
+import {grantCredits,validGrant} from '../../lib/pny-grants.js'
 
 function bodyOf(req) {
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) return req.body
@@ -37,6 +39,13 @@ export default async function handler(req, res) {
 
     const body = bodyOf(req)
     if (!body) return res.status(400).json({ error: 'Invalid JSON body.' })
+
+    if(body.action==='grant-pny'){
+      if(!req.headers.origin||!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json'))return res.status(403).json({error:'Owner browser JSON request required.'})
+      if(!validGrant(body))return res.status(400).json({error:'Invalid PNY grant.'})
+      const {status,...data}=await grantCredits(await openWalletStore(),operator.id,body)
+      return res.status(status).json(data)
+    }
 
     if (body.action === 'assign-creator-admin' || body.action === 'revoke-creator-admin') {
       if (!req.headers.origin) return res.status(403).json({ error: 'Owner browser origin required.' })
