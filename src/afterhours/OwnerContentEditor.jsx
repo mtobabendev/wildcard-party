@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
 import { mergeCreatorDraft } from './ownerEditorRecovery.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
-import { emptyContent, emptyOrbitCards, emptyMagazine, magazineSlots } from './contentModel.js'
+import { emptyContent, emptyOrbitCards, emptyMagazine, magazineSlots, magazineStaff, magazineLinkLimit, extraImageLimit, magazineHref } from './contentModel.js'
 import { STRIPAGRAM_POST_DEFAULTS } from './stripagramModel.js'
 import { BUILTIN_POSTS } from './builtinPosts.js'
 import { CATALOG_AREAS, CATALOG_SURFACES, createCatalog, parseCatalog, restoreDraft } from './catalogBackup.js'
 const AREAS=['penny','kandy','ashley','lucy','erica']
 const api=(area,surface)=>'/api/afterhours/creator-content?area='+area+'&surface='+surface
+function MagazineSection({title,children}){
+  const [open,setOpen]=useState(false)
+  return <details style={{margin:'8px 0',padding:12,border:'1px solid #785879',borderRadius:8}} onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary>{title}</summary>{open?children():null}
+  </details>
+}
 export default function OwnerContentEditor({ mediaRevision = 0 }) {
   const [area,setArea]=useState('penny')
   const [surface,setSurface]=useState('afterhours')
@@ -56,17 +62,30 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
   function resetBuiltin(id){edit(c=>{const postOverrides={...c.postOverrides};delete postOverrides[id];return {...c,postOverrides}})}
   function patch(id,change){edit(c=>({...c,posts:c.posts.map(p=>p.id===id?{...p,...change}:p)}))}
   function patchMagazine(key,change){edit(c=>{const m=c.magazine??emptyMagazine();return {...c,magazine:{...m,pages:{...m.pages,[key]:{title:'',author:'',body:'',imageId:null,link:'',...m.pages[key],...change}}}}})}
+  function patchMagazineSection(change){edit(c=>({...c,magazine:{...(c.magazine??emptyMagazine()),...change}}))}
+  function setSlot(values,index,value){const next=Array.from({length:Math.max(index+1,values?.length??0)},(_,i)=>values?.[i]??null);next[index]=value;return next}
+  function patchMagazineLink(index,change){
+    edit(c=>{const m=c.magazine??emptyMagazine();return {...c,magazine:{...m,links:setSlot(m.links,index,{label:'',url:'',...m.links?.[index],...change})}}})
+  }
+  function patchStaff(group,index,id){edit(c=>{const m=c.magazine??emptyMagazine(),staff=m.staff??{avatars:[],photos:[]};return {...c,magazine:{...m,staff:{...staff,[group]:setSlot(staff[group],index,id)}}}})}
   async function save(){
+    if(!strip&&content.magazine){
+      const invalid=Object.entries(content.magazine.pages).find(([,p])=>p.link.trim()&&!magazineHref(p.link.trim()))
+      const bad=content.magazine.links?.findIndex(p=>p&&(p.label.trim()||p.url.trim())&&!magazineHref(p.url.trim()))??-1
+      if(invalid||bad>=0){setMessage(invalid?'Invalid link on editorial page '+invalid[0]+'. Use an HTTPS URL or internal path.':'Invalid directory link '+(bad+1)+'. Use an HTTPS URL or internal path.');return}
+    }
+
     if(!strip&&Object.values(content.postOverrides??{}).some(p=>p.mediaMode==='replace'&&!p.mediaId)){setMessage('Select a replacement attachment before saving.');return}
     setBusy(true);setMessage('Saving…')
     try{
       const submit=(revision,content)=>fetch(api(area,surface),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision,content})})
-      let r=await submit(revision,content)
+      const draft=content.magazine?{...content,magazine:{...content.magazine,pages:Object.fromEntries(Object.entries(content.magazine.pages).map(([key,p])=>[key,{...p,link:p.link.trim()}])),...(content.magazine.links?{links:content.magazine.links.map(p=>p&&p.url.trim()?{label:p.label.trim(),url:p.url.trim()}:null)}:{})}}:content
+      let r=await submit(revision,draft)
       if(r.status===409 && base) {
         const fresh=await fetch(api(area,surface),{credentials:'same-origin',cache:'no-store'})
         const latest=await fresh.json()
         if(!fresh.ok)throw Error(latest.error||'Could not refresh saved content. Your edits are retained.')
-        const merged=mergeCreatorDraft(base,content,{...emptyContent(),...latest.content})
+        const merged=mergeCreatorDraft(base,draft,{...emptyContent(),...latest.content})
         if(merged.conflicts.length)throw Error('Another session changed '+merged.conflicts.join(', ')+'. Your edits are retained; review the latest saved layout in a separate tab before reloading.')
         r=await submit(latest.revision,merged.content)
         if(r.status===409)throw Error('Content changed again during save. Your edits are retained; retry Save changes.')
@@ -151,19 +170,31 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
       </section>
       {!strip&&area==='penny'&&<section id="october-magazine" style={{margin:'18px 0',scrollMarginTop:16}}>
         <h3>October magazine</h3>
-        <p>Edit editorial pages using existing catalog images. Save changes to apply; uncheck Published to show the sample issue instead.</p>
+        <p>Upload images to the Penny catalog first, then select them here. Uploading does not publish the magazine; save and publish separately.</p>
+        <p><a href="#private-media-upload">Upload magazine images</a>{' ? '}<button type="button" onClick={refreshMedia}>Refresh image choices</button></p>
         <label><input type="checkbox" checked={content.magazine?.published===true} onChange={e=>edit(c=>({...c,magazine:{...(c.magazine??emptyMagazine()),published:e.target.checked}}))}/> Published</label>
-        {magazineSlots.map(([key,label])=>{const p=content.magazine?.pages?.[key]??{};return <details key={key} style={{margin:'8px 0',padding:12,border:'1px solid #785879',borderRadius:8}}>
-          <summary>{key+1}. {label}</summary>
+        <MagazineSection title="Contents / editorial staff (3 avatars + 4 photos)">{()=><>
+          {magazineStaff.map((name,i)=><label key={name} style={{display:'block'}}>{name} avatar {pick(content.magazine?.staff?.avatars?.[i],id=>patchStaff('avatars',i,id),'image')}</label>)}
+          {Array.from({length:4},(_,i)=><label key={i} style={{display:'block'}}>Staff photo {i+1} {pick(content.magazine?.staff?.photos?.[i],id=>patchStaff('photos',i,id),'image')}</label>)}
+        </>}</MagazineSection>
+        <MagazineSection title={'Web directory ('+magazineLinkLimit+' link slots)'}>{()=><>
+          {Array.from({length:magazineLinkLimit},(_,i)=>{const link=content.magazine?.links?.[i];return <fieldset key={i} style={{minWidth:0,margin:'8px 0'}}><legend>Link {i+1}</legend>
+            <label>Label <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={link?.label??''} onChange={e=>patchMagazineLink(i,{label:e.target.value})}/></label>
+            <label>HTTPS URL or internal path <input style={{width:'100%',boxSizing:'border-box'}} maxLength={2048} value={link?.url??''} onChange={e=>patchMagazineLink(i,{url:e.target.value})}/></label>
+            <button type="button" onClick={()=>patchMagazineSection({links:setSlot(content.magazine?.links,i,null)})}>Clear link {i+1}</button>
+          </fieldset>})}
+        </>}</MagazineSection>
+        {magazineSlots.map(([key,label])=>{const p=content.magazine?.pages?.[key]??{};return <MagazineSection key={key} title={label}>{()=>
           <div style={{display:'grid',gap:8,marginTop:8}}>
             <label>Title <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.title??''} onChange={e=>patchMagazine(key,{title:e.target.value})}/></label>
             <label>Author <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.author??''} onChange={e=>patchMagazine(key,{author:e.target.value})}/></label>
             <label>Text <textarea style={{width:'100%',boxSizing:'border-box'}} rows={6} maxLength={10000} value={p.body??''} onChange={e=>patchMagazine(key,{body:e.target.value})}/></label>
             <label>Image {pick(p.imageId,id=>patchMagazine(key,{imageId:id}),'image')}</label>
-            <label>Internal page link <input style={{width:'100%',boxSizing:'border-box'}} maxLength={300} value={p.link??''} onChange={e=>patchMagazine(key,{link:e.target.value})}/></label>
+            {Array.from({length:extraImageLimit(key)},(_,i)=><label key={i}>Image {i+2} {pick(p.images?.[i],id=>patchMagazine(key,{images:setSlot(p.images,i,id)}),'image')}</label>)}
+            <label>HTTPS web link or internal path <input style={{width:'100%',boxSizing:'border-box'}} maxLength={2048} value={p.link??''} onChange={e=>patchMagazine(key,{link:e.target.value})}/></label>
             <button type="button" onClick={()=>edit(c=>{const m=c.magazine??emptyMagazine();const pages={...m.pages};delete pages[key];return {...c,magazine:{...m,pages}}})}>Reset page to preview</button>
           </div>
-        </details>})}
+        }</MagazineSection>})}
         <button type="button" disabled={!dirty} onClick={save}>Save changes</button>
         <p role="status">{message}</p>
       </section>}

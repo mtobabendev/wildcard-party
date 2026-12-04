@@ -2,21 +2,42 @@ import { BUILTIN_POSTS, builtinPostIds } from './builtinPosts.js'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const emptyOrbitCards = () => Array(8).fill(null)
 export const emptyContent = () => ({ bannerId: null, coverVideoId: null, avatarId: null, profileVideoId: null, orbitCards: emptyOrbitCards(), posts: [], postOverrides: {} })
-export const magazineSlots = [[0,'Editor'],[2,'Correspondence 1'],[3,'Correspondence 2'],[4,'Correspondence 3'],[5,'Favorites'],[6,'Photo essay 1'],[7,'Photo essay 2'],[8,'Fold-out'],[9,'Special feature'],[10,'Closing editorial'],[11,'Back cover']]
-export const emptyMagazine = () => ({published:false,pages:{}})
-export function normalizeMagazine(value) {
-  if (!value || typeof value.published !== 'boolean' || !value.pages || typeof value.pages !== 'object' || Array.isArray(value.pages)) return null
-  const pages={}
-  const allowed=new Set(magazineSlots.map(([i])=>String(i)))
-  for(const [key,page] of Object.entries(value.pages)){
-    if(!allowed.has(key)||!page||typeof page!=='object'||Array.isArray(page))return null
-    const {title='',author='',body='',imageId=null,link=''}=page
-    if(![[title,120],[author,120],[body,10000],[link,300]].every(([v,n])=>typeof v==='string'&&v.length<=n))return null
-    if(imageId!==null&&(typeof imageId!=='string'||!UUID.test(imageId)))return null
-    if(link&&!/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(link))return null
-    pages[key]={title,author,body,imageId,link}
+import {magazineSlots,magazineStaff,magazineLinkLimit,extraImageLimit,magazineHref} from './magazineLayout.js'
+export {magazineSlots,magazineStaff,magazineLinkLimit,extraImageLimit,magazineHref}
+export const emptyMagazine=()=>({published:false,pages:{}})
+const imageRef=id=>id===null||(typeof id==='string'&&UUID.test(id))
+const imageRefs=(v,max)=>Array.isArray(v)&&v.length<=max&&v.every(imageRef)
+export function normalizeMagazine(value){
+ if(!value||typeof value.published!=='boolean'||!value.pages||typeof value.pages!=='object'||Array.isArray(value.pages))return null
+ const pages={},allowed=new Set(magazineSlots.map(([i])=>String(i)))
+ for(const [key,page] of Object.entries(value.pages)){
+  if(!allowed.has(key)||!page||typeof page!=='object'||Array.isArray(page))return null
+  const {title='',author='',body='',imageId=null,link='',images}=page
+  if(![[title,120],[author,120],[body,10000],[link,2048]].every(([v,n])=>typeof v==='string'&&v.length<=n))return null
+  if(!imageRef(imageId)||(link&&!magazineHref(link)))return null
+  if(images!==undefined&&!imageRefs(images,extraImageLimit(key)))return null
+  pages[key]={title,author,body,imageId,link,...(images!==undefined?{images:[...images]}:{})}
+ }
+ const result={published:value.published,pages}
+ if(value.links!==undefined){
+  if(!Array.isArray(value.links)||value.links.length>magazineLinkLimit)return null
+  const links=[]
+  for(const item of value.links){
+   if(item===null){links.push(null);continue}
+   if(!item||typeof item.label!=='string'||item.label.length>120||typeof item.url!=='string'||!magazineHref(item.url))return null
+   links.push({label:item.label,url:item.url})
   }
-  return {published:value.published,pages}
+  result.links=links
+ }
+ if(value.staff!==undefined){
+  const staff=value.staff
+  if(!staff||!imageRefs(staff.avatars,magazineStaff.length)||!imageRefs(staff.photos,4))return null
+  result.staff={avatars:[...staff.avatars],photos:[...staff.photos]}
+ }
+ return result
+}
+export function magazineImageRefs(m){
+ return [...Object.values(m?.pages??{}).flatMap(p=>[p.imageId,...(p.images??[])]),...(m?.staff?.avatars??[]),...(m?.staff?.photos??[])].filter(Boolean)
 }
 export function normalizeContent(value, area) {
   if (!value || typeof value !== 'object' || !Array.isArray(value.posts) || value.posts.length > 30) return null
@@ -71,6 +92,6 @@ export function contentMediaValid(content, media, {allowAudio=false}={}) {
     (!content.profileVideoId || ['video/mp4', 'video/webm'].includes(items.get(content.profileVideoId))) &&
     (content.orbitCards ?? emptyOrbitCards()).every(id => id === null || id === 'blank' || Boolean(items.get(id)?.startsWith('image/'))) &&
     content.posts.every(p => !p.mediaId || /^(image|video)\//.test(items.get(p.mediaId) || '') || (allowAudio && items.get(p.mediaId)==='audio/mpeg')) &&
-    Object.values(content.magazine?.pages ?? {}).every(p=>!p.imageId||Boolean(items.get(p.imageId)?.startsWith('image/'))) &&
+    magazineImageRefs(content.magazine).every(id=>Boolean(items.get(id)?.startsWith('image/'))) &&
     Object.values(content.postOverrides ?? {}).every(p=>p.mediaMode!=='replace'||/^(image|video)\//.test(items.get(p.mediaId)||''))
 }

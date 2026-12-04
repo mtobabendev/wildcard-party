@@ -157,7 +157,7 @@ export default function OwnerMedia({ owner = true }) {
   }
 
   return <><section id="private-media-upload" style={{ maxWidth: 920, margin: '16px auto', padding: 20, border: '1px solid #99688f', borderRadius: 16, background: '#22152c' }}>
-    <h2>Private media vault</h2>
+    <h2>Private media vault</h2><p><a href="#october-magazine">Return to magazine editor</a> ? Select Penny as the upload area for magazine images.</p>
     <p>Upload private photos, videos, and MP3 songs directly from your phone or computer. Choose the area and collection once. Existing files are skipped; failed files remain selected for retry.</p>
     <form onSubmit={upload} style={{ display: 'grid', gap: 12 }}>
       <label>Area{' '}
