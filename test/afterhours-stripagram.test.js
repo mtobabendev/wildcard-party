@@ -117,3 +117,22 @@ test('Kandy cover alone loops silently and preserves managed video and motion pr
  assert.equal(cover('kandy',{}),fallback)
  reduced=true;assert.equal(cover('kandy',{bannerId:'old'}),image)
 })
+
+
+test('Kandy Encore keeps independent audio and uses its catalog title',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
+ const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
+ const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})
+ const media={type:'audio/mpeg',name:'wc-vault__Music__Example Song.mp3'}
+ const render=new Function('node','getAsset','mediaUrl','window',source+art+';return art')(node,()=>media,id=>'/api/afterhours/media?id='+id,{matchMedia:()=>({matches:false})})
+ const p={who:'kandy',id:'00000000-0000-4000-8000-000000000006',mediaId:'song',title:'Encore',subtitle:'Final number',mark:'♫',spot:'#123456'}
+ const [v,label,audio]=render(p).children
+ assert.equal(v.tagName,'VIDEO');assert.equal(v.src,'/assets/kandy-encore.mp4')
+ for(const key of ['muted','loop','autoplay','playsInline'])assert.equal(v[key],true)
+ assert.equal(label.textContent,'Example Song');assert.equal(audio.tagName,'AUDIO');assert.equal(audio.controls,true);assert.notEqual(audio.autoplay,true)
+ assert.equal(audio.src,'/api/afterhours/media?id=song')
+ assert.equal(render({...p,who:'penny'}).children[0].className,'art')
+ assert.equal(render({...p,id:'other'}).children[0].className,'art')
+})
