@@ -33,7 +33,8 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
     if (req.method==='GET') {
       const result=await (strip?stripRead:read)(area)
       const byId=new Map(media.map(x=>[x.id,x.type]))
-      const content=result.content
+      const content={...result.content}
+      if(!own && content.magazine?.published!==true)delete content.magazine
       return res.status(200).json({revision:result.revision,content,media:media.map(x=>({id:x.id,name:x.name,type:x.type})),
         bannerType:byId.get(content.bannerId)||null})
     }

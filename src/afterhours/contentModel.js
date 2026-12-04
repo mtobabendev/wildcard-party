@@ -2,6 +2,22 @@ import { BUILTIN_POSTS, builtinPostIds } from './builtinPosts.js'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const emptyOrbitCards = () => Array(8).fill(null)
 export const emptyContent = () => ({ bannerId: null, coverVideoId: null, avatarId: null, profileVideoId: null, orbitCards: emptyOrbitCards(), posts: [], postOverrides: {} })
+export const magazineSlots = [[0,'Editor'],[2,'Correspondence 1'],[3,'Correspondence 2'],[4,'Correspondence 3'],[5,'Favorites'],[6,'Photo essay 1'],[7,'Photo essay 2'],[8,'Fold-out'],[9,'Special feature'],[10,'Closing editorial'],[11,'Back cover']]
+export const emptyMagazine = () => ({published:false,pages:{}})
+export function normalizeMagazine(value) {
+  if (!value || typeof value.published !== 'boolean' || !value.pages || typeof value.pages !== 'object' || Array.isArray(value.pages)) return null
+  const pages={}
+  const allowed=new Set(magazineSlots.map(([i])=>String(i)))
+  for(const [key,page] of Object.entries(value.pages)){
+    if(!allowed.has(key)||!page||typeof page!=='object'||Array.isArray(page))return null
+    const {title='',author='',body='',imageId=null,link=''}=page
+    if(![[title,120],[author,120],[body,10000],[link,300]].every(([v,n])=>typeof v==='string'&&v.length<=n))return null
+    if(imageId!==null&&(typeof imageId!=='string'||!UUID.test(imageId)))return null
+    if(link&&!/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(link))return null
+    pages[key]={title,author,body,imageId,link}
+  }
+  return {published:value.published,pages}
+}
 export function normalizeContent(value, area) {
   if (!value || typeof value !== 'object' || !Array.isArray(value.posts) || value.posts.length > 30) return null
   const id = x => typeof x === 'string' && UUID.test(x)
@@ -43,7 +59,9 @@ export function normalizeContent(value, area) {
     }else if(Object.hasOwn(entry,'mediaId'))return null
     if(Object.keys(clean).length)postOverrides[key]=clean
   }
-  return {bannerId:value.bannerId,coverVideoId,avatarId,profileVideoId,orbitCards:[...orbitCards],posts,postOverrides}
+  const magazine=value.magazine===undefined?undefined:normalizeMagazine(value.magazine)
+  if(value.magazine!==undefined&&(!magazine||(area&&area!=='penny')))return null
+  return {bannerId:value.bannerId,coverVideoId,avatarId,profileVideoId,orbitCards:[...orbitCards],posts,postOverrides,...(magazine?{magazine}:{})}
 }
 export function contentMediaValid(content, media, {allowAudio=false}={}) {
   const items = new Map(media.map(item => [item.id,item.type]))
@@ -53,5 +71,6 @@ export function contentMediaValid(content, media, {allowAudio=false}={}) {
     (!content.profileVideoId || ['video/mp4', 'video/webm'].includes(items.get(content.profileVideoId))) &&
     (content.orbitCards ?? emptyOrbitCards()).every(id => id === null || id === 'blank' || Boolean(items.get(id)?.startsWith('image/'))) &&
     content.posts.every(p => !p.mediaId || /^(image|video)\//.test(items.get(p.mediaId) || '') || (allowAudio && items.get(p.mediaId)==='audio/mpeg')) &&
+    Object.values(content.magazine?.pages ?? {}).every(p=>!p.imageId||Boolean(items.get(p.imageId)?.startsWith('image/'))) &&
     Object.values(content.postOverrides ?? {}).every(p=>p.mediaMode!=='replace'||/^(image|video)\//.test(items.get(p.mediaId)||''))
 }

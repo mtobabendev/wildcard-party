@@ -55,6 +55,8 @@ export function restoreDraft(catalog,area,surface,currentMedia){
  if(failures.size)throw Error('Resolve media before restoring: '+[...failures].join('; '))
  draft.postOverrides=Object.fromEntries(Object.entries(draft.postOverrides??{}).map(([id,p])=>[id,p.mediaMode==='replace'?{...p,mediaId:bind(p.mediaId)}:p]))
  if(failures.size)throw Error('Resolve media before restoring: '+[...failures].join('; '))
+ if(draft.magazine)draft.magazine={...draft.magazine,pages:Object.fromEntries(Object.entries(draft.magazine.pages).map(([key,p])=>[key,{...p,imageId:bind(p.imageId)}]))}
+ if(failures.size)throw Error('Resolve media before restoring: '+[...failures].join('; '))
  const checked=normalize(surface,draft,area)
  if(!checked||!contentMediaValid(checked,current))throw Error('Restored draft failed validation.')
  return checked

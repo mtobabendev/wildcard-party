@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { mergeCreatorDraft } from './ownerEditorRecovery.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
-import { emptyContent, emptyOrbitCards } from './contentModel.js'
+import { emptyContent, emptyOrbitCards, emptyMagazine, magazineSlots } from './contentModel.js'
 import { STRIPAGRAM_POST_DEFAULTS } from './stripagramModel.js'
 import { BUILTIN_POSTS } from './builtinPosts.js'
 import { CATALOG_AREAS, CATALOG_SURFACES, createCatalog, parseCatalog, restoreDraft } from './catalogBackup.js'
@@ -55,6 +55,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
   function patchBuiltin(id,change){edit(c=>({...c,postOverrides:{...c.postOverrides,[id]:{...c.postOverrides?.[id],...change}}}))}
   function resetBuiltin(id){edit(c=>{const postOverrides={...c.postOverrides};delete postOverrides[id];return {...c,postOverrides}})}
   function patch(id,change){edit(c=>({...c,posts:c.posts.map(p=>p.id===id?{...p,...change}:p)}))}
+  function patchMagazine(key,change){edit(c=>{const m=c.magazine??emptyMagazine();return {...c,magazine:{...m,pages:{...m.pages,[key]:{title:'',author:'',body:'',imageId:null,link:'',...m.pages[key],...change}}}}})}
   async function save(){
     if(!strip&&Object.values(content.postOverrides??{}).some(p=>p.mediaMode==='replace'&&!p.mediaId)){setMessage('Select a replacement attachment before saving.');return}
     setBusy(true);setMessage('Saving…')
@@ -148,6 +149,24 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
         <p>Optional video beneath the Profile heading. Choose None / default to hide the player.</p>
         <label>Video {pick(content.profileVideoId,id=>edit(c=>({...c,profileVideoId:id})),'video')}</label>
       </section>
+      {!strip&&area==='penny'&&<section id="october-magazine" style={{margin:'18px 0',scrollMarginTop:16}}>
+        <h3>October magazine</h3>
+        <p>Edit editorial pages using existing catalog images. Save changes to apply; uncheck Published to show the sample issue instead.</p>
+        <label><input type="checkbox" checked={content.magazine?.published===true} onChange={e=>edit(c=>({...c,magazine:{...(c.magazine??emptyMagazine()),published:e.target.checked}}))}/> Published</label>
+        {magazineSlots.map(([key,label])=>{const p=content.magazine?.pages?.[key]??{};return <details key={key} style={{margin:'8px 0',padding:12,border:'1px solid #785879',borderRadius:8}}>
+          <summary>{key+1}. {label}</summary>
+          <div style={{display:'grid',gap:8,marginTop:8}}>
+            <label>Title <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.title??''} onChange={e=>patchMagazine(key,{title:e.target.value})}/></label>
+            <label>Author <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.author??''} onChange={e=>patchMagazine(key,{author:e.target.value})}/></label>
+            <label>Text <textarea style={{width:'100%',boxSizing:'border-box'}} rows={6} maxLength={10000} value={p.body??''} onChange={e=>patchMagazine(key,{body:e.target.value})}/></label>
+            <label>Image {pick(p.imageId,id=>patchMagazine(key,{imageId:id}),'image')}</label>
+            <label>Internal page link <input style={{width:'100%',boxSizing:'border-box'}} maxLength={300} value={p.link??''} onChange={e=>patchMagazine(key,{link:e.target.value})}/></label>
+            <button type="button" onClick={()=>edit(c=>{const m=c.magazine??emptyMagazine();const pages={...m.pages};delete pages[key];return {...c,magazine:{...m,pages}}})}>Reset page to preview</button>
+          </div>
+        </details>})}
+        <button type="button" disabled={!dirty} onClick={save}>Save changes</button>
+        <p role="status">{message}</p>
+      </section>}
       {!strip&&<section id="orbit-cards" aria-labelledby="orbit-cards-title" style={{margin:'18px 0',scrollMarginTop:16}}>
         <h3 id="orbit-cards-title">Spinner cards and matching tiles (01–08)</h3>
         <p>Each selection updates the card, its matching tile, and the card viewer together. The separate Photos gallery is unchanged.</p>
