@@ -2,7 +2,7 @@ import { POLL } from './poll-policy.js'
 import {startVisiblePoll} from './visible-poll.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import './comms.css'
-import TwilioCall from './TwilioCall.jsx'
+import NativeCall from './NativeCall.jsx'
 
 const MAX_ATTACHMENT_BYTES = 10485760
 const ALLOWED_ATTACHMENT_TYPES = new Set([
@@ -939,7 +939,7 @@ export default function CommsPanel({
               </header>
 
               {allowCalls && !selectedConversation.otherAccount?.isAutomated && (
-                <TwilioCall account={account} conversation={selectedConversation} />
+                <NativeCall account={account} conversation={selectedConversation} />
               )}
 
               <div className="comms-history-tools">

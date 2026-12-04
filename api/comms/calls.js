@@ -1,9 +1,12 @@
+import { rtcConfiguration } from '../../lib/rtc-signaling.js'
 import {
   currentAccount,
   databaseNotConfigured,
   sameOrigin,
 } from '../../lib/auth-db.js'
 import {
+  readRtcSignal,
+  writeRtcSignal,
   currentConversationCall,
   normalizeUuid,
   startConversationCall,
@@ -61,7 +64,16 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: 'Method not allowed.' })
     }
 
+
     if (req.method === 'GET') {
+      const rtcCallId = normalizeUuid(queryValue(req.query?.rtcCallId))
+      if (req.query?.rtcCallId !== undefined) {
+        if (!rtcCallId) return res.status(400).json({error:'Invalid call ID.'})
+        const result = await readRtcSignal(account.id, rtcCallId)
+        if (!result) return res.status(404).json({error:'Accepted call not found.'})
+        return res.status(200).json({...result,configuration:rtcConfiguration(account.id)})
+      }
+
       const conversationId = normalizeUuid(queryValue(req.query?.conversationId))
       if (!conversationId) {
         return res.status(400).json({ error: 'A valid conversationId is required.' })
@@ -90,6 +102,14 @@ export default async function handler(req, res) {
     const action = typeof body.action === 'string' ? body.action.trim().toLowerCase() : ''
 
     try {
+      if (action === 'signal') {
+        const callId = normalizeUuid(body.callId)
+        if (!callId) return res.status(400).json({error:'Invalid call ID.'})
+        const result=await writeRtcSignal(account.id,callId,body.signal)
+        if(result==='missing') return res.status(404).json({error:'Accepted call not found.'})
+        if(result==='invalid') return res.status(400).json({error:'Invalid WebRTC signal.'})
+        return res.status(200).json({ok:true})
+      }
       if (action === 'start') {
         const conversationId = normalizeUuid(body.conversationId)
         const mode = body.mode === 'audio' || body.mode === 'video' ? body.mode : ''

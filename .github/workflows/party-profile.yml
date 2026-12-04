@@ -5,6 +5,10 @@ on:
       - 'src/App.jsx'
       - 'src/comms/visible-poll.js'
       - 'src/comms/CommsPanel.jsx'
+      - 'src/comms/NativeCall.jsx'
+      - 'src/comms/native-rtc.js'
+      - 'lib/rtc-signaling.js'
+      - 'test/native-rtc.test.js'
       - 'src/comms/poll-policy.js'
       - 'test/party-visible-poll.test.js'
       - 'test/afterhours-poll-budget.test.js'
@@ -139,4 +143,7 @@ jobs:
           PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: node --test test/party-performance.test.js test/penny-avatar.test.js
       - run: node --test test/party-visible-poll.test.js test/afterhours-poll-budget.test.js
+      - run: node --test test/native-rtc.test.js
+        env:
+          PARTY_RTC_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
       - run: npm run build
