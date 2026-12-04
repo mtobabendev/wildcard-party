@@ -26,8 +26,11 @@ test('direct routing is default, optional TURN uses expiring credentials',()=>{
 })
 
 import {randomUUID} from 'node:crypto'
-import {registerAccount,createSession} from '../lib/auth-db.js'
-import {openConversation} from '../lib/comms-db.js'
+import {readFileSync} from 'node:fs'
+import pg from 'pg'
+import {ensureSocialSchema} from '../lib/social-db.js'
+import {registerAccount,createSession,ensureIdentitySchema} from '../lib/auth-db.js'
+import {openConversation,ensureCommsSchema} from '../lib/comms-db.js'
 import calls from '../api/comms/calls.js'
 
 test('isolated PostgreSQL: authenticated signal exchange, participant isolation and hangup', {
@@ -36,6 +39,15 @@ test('isolated PostgreSQL: authenticated signal exchange, participant isolation 
  const url=process.env.PARTY_RTC_TEST_URL
  assert.equal(url,'postgresql://party_test:party_test@127.0.0.1:5432/party_test')
  process.env.PARTY_DATABASE_URL=url
+ await ensureIdentitySchema()
+ await ensureSocialSchema()
+ await ensureCommsSchema()
+ const setup=new pg.Pool({connectionString:url})
+ try {
+  for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql']){
+   await setup.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
+  }
+ } finally { await setup.end() }
  function response(){
   const out={headers:{},code:0,data:null}
   const res={setHeader:(k,v)=>out.headers[k]=v,status:n=>{out.code=n;return res},json:v=>{out.data=v;return res}}
