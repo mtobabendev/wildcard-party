@@ -101,7 +101,7 @@ test('Penny selfie fallback is scoped to the matching post and preserves databas
 test('Kandy cover alone loops silently and preserves managed video and motion preference',()=>{
  const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
  const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
- const source=inline.slice(inline.indexOf('function profileCover('),inline.indexOf('function renderProfile('))
+ const source=inline.slice(inline.indexOf('function decorativeSource('),inline.indexOf('// Only the superseded'))+inline.slice(inline.indexOf('function profileCover('),inline.indexOf('function renderProfile('))
  const image={tagName:'IMG',src:'/api/afterhours/media?id=old'},assigned={tagName:'VIDEO'},fallback={tagName:'DIV'}
  const node=(tag,cls)=>({tagName:tag.toUpperCase(),className:cls,setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn},replaceWith(el){this.replacement=el}})
  let reduced=false

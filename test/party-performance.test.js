@@ -17,3 +17,14 @@ test('album grouping uses stable account identity',()=>{
  assert.ok(read('lib/photos.js').includes('accountId:r.account_id'))
  assert.ok(read('src/profiles/PartyPhotos.jsx').includes('JSON.stringify([p.accountId||p.id,p.album])'))
 })
+
+test('Party defaults to still media on constrained devices and retains the user override',()=>{
+ const source=read('src/components/party-media-policy.jsx');
+ const initialStillMedia=new Function(source.slice(source.indexOf('export function initialStillMedia')).replace('export function','function')+';return initialStillMedia')();
+ const fake=(nav={},saved=null,mode='')=>({navigator:nav,matchMedia:()=>({matches:false}),location:{href:'https://party.wildcarddev.com/?performance='+mode},localStorage:{getItem:()=>saved}});
+ assert.equal(initialStillMedia(fake({deviceMemory:2})),true);
+ assert.equal(initialStillMedia(fake({hardwareConcurrency:4},'0')),false);
+ assert.equal(initialStillMedia(fake({deviceMemory:8},'1')),true);
+ assert.equal(initialStillMedia(fake({deviceMemory:8},null,'lightweight')),true);
+ assert.equal(initialStillMedia(fake({deviceMemory:2},null,'cinematic')),false);
+});

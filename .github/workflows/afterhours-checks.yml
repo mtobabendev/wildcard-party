@@ -5,6 +5,8 @@ on:
       - 'api/afterhours/**'
       - 'lib/afterhours-*.js'
       - 'src/afterhours/**'
+      - 'public/stripagram/index.html'
+      - 'public/static/stripagram-viewport.js'
       - 'test/afterhours-*.test.js'
       - 'afterhours-bridge.html'
       - 'public/afterhours-bridge.js'
@@ -15,6 +17,8 @@ on:
       - 'api/afterhours/**'
       - 'lib/afterhours-*.js'
       - 'src/afterhours/**'
+      - 'public/stripagram/index.html'
+      - 'public/static/stripagram-viewport.js'
       - 'test/afterhours-*.test.js'
 permissions:
   contents: read
