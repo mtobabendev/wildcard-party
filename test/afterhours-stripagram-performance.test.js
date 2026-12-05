@@ -72,3 +72,13 @@ test('Party previews share the Stripagram controller; calls and deliberate viewe
  assert.match(area,/<video key=\{current.id\} controls/)
  assert.match(area,/<audio key=\{currentTrack\?\.id\} controls/)
 })
+
+test('search refreshes only the feed, detached dialog media is released, and variable-ratio media fits its frame',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ assert.match(html,/function render\(\)\{renderNav\(\);renderProfile\(\);renderFeed\(\)\}/)
+ assert.match(html,/query=e.target.value.trim\(\).toLowerCase\(\);renderFeed\(\)/)
+ assert.match(html,/modal.addEventListener\('close',\(\)=>\$\('modal-content'\).replaceChildren\(\)\)/)
+ assert.match(html,/img.decoding='async'/)
+ assert.match(html,/\.managed-cover,\.managed-post-media,\.managed-profile-video\{[^}]*width:auto;height:auto;max-width:100%;[^}]*object-fit:cover/)
+ assert.doesNotMatch(html,/backdrop-filter:blur\(14px\)/)
+})
