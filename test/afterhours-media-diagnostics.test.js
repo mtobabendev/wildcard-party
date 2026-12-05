@@ -26,3 +26,13 @@ test('browser reports failed phase and server protects diagnostic details',()=>{
  assert.match(api,/authorized\?diagnostic:/)
  assert.doesNotMatch(api,/console\.error\('after hours private upload failed', error\)/)
 })
+
+test('configuration error codes remain compatible with legacy import handlers',async()=>{
+ await assert.rejects(mediaStage('storage-config',()=>{throw Object.assign(new Error('private'),{code:'STORAGE_NOT_CONFIGURED'})}),{code:'STORAGE_NOT_CONFIGURED'})
+})
+test('current upload paths label the internal stages without changing storage routing',()=>{
+ const src=readFileSync(new URL('../lib/afterhours-media.js',import.meta.url),'utf8')
+ for(const stage of ['catalog-schema','storage-config','storage-sign','catalog-reserve','catalog-pending','storage-verify','catalog-finalize','storage-write','catalog-check'])assert.ok(src.includes("mediaStage('"+stage+"'"),stage)
+ assert.match(src,/expiresIn: 900/)
+ assert.match(src,/newObjectKey\(/)
+})

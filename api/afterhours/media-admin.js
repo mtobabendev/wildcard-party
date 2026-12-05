@@ -1,4 +1,4 @@
-import { mediaDiagnostic } from '../../lib/afterhours-media-diagnostics.js'
+import { mediaDiagnostic, mediaStage } from '../../lib/afterhours-media-diagnostics.js'
 import { currentAccount, sameOrigin } from '../../lib/auth-db.js'
 import { isOwner } from '../../lib/penny-owner.js'
 import { canManageCreators } from '../../lib/creator-admin.js'
@@ -98,7 +98,7 @@ export default async function handler(req, res) {
       if (!area || (body.name != null && !validName(body.name))) {
         return res.status(400).json({ error: 'Invalid media metadata.' })
       }
-      const existing = body.name ? await privateMediaByName(area, body.name) : null
+      const existing = body.name ? await mediaStage('catalog-check',()=>privateMediaByName(area, body.name)) : null
       return res.status(200).json({
         ok: true, area, exists: Boolean(existing), type: existing?.content_type || null,
         uploadProvider: newUploadProvider(),
