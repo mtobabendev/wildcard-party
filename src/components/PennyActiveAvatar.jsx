@@ -4,7 +4,7 @@ import { bindAvatarPlayback } from './penny-avatar-playback.js'
 import './PennyActiveAvatar.css'
 
 export const PENNY_AVATAR_POSTER = '/assets/penny/card-art/PennyFBProfilePic1-poster.webp'
-const PENNY_AVATAR_VIDEO = '/assets/penny/card-art/PennyFBProfilePic1.webm'
+const PENNY_AVATAR_VIDEO = '/assets/penny/card-art/PennyFBProfilePic1-avatar-v2.webm'
 
 export default function PennyActiveAvatar({ videoSource = PENNY_AVATAR_VIDEO, poster = PENNY_AVATAR_POSTER } = {}) {
   const still=useStillMedia()

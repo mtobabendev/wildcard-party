@@ -1004,7 +1004,7 @@ function App() {
           <div className="floating-suit suit-two" aria-hidden="true">♠</div>
           <div className="floating-suit suit-three" aria-hidden="true">♦</div>
           <SmartVideo
-            src="/assets/penny/card-art/PennyVsFacebook.webm"
+            src="/assets/penny/card-art/PennyVsFacebook-silent-v2.webm"
             poster="/assets/penny/card-art/PennyVsFacebook-poster.webp"
             className="banner-media"
             priority
@@ -1047,7 +1047,7 @@ function App() {
               <div className="profile-cover" />
               <PennyThoughtBubble provider="gemini" placement="party" />
               <SmartVideo
-                src="/assets/penny/card-art/PennyFBProfilePic1.webm"
+                src="/assets/penny/card-art/PennyFBProfilePic1-avatar-v2.webm"
                 poster="/assets/penny/card-art/PennyFBProfilePic1-poster.webp"
                 className="profile-avatar-shell"
                 deferMs={1200}
