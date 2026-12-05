@@ -62,14 +62,14 @@ test('React cleanup releases registered video and permits safe re-registration',
  dispose();assert.equal(v.paused,true);assert.equal(v.src,null)
  h.register(v,'/b.mp4');h.observers[1].see(1);assert.equal(v.src,'/b.mp4')
 })
-test('Party previews share the Stripagram controller; calls and deliberate viewer controls stay independent',()=>{
+test('Party previews share the Stripagram controller; gallery viewers use visible loops while music controls stay independent',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
  assert.match(read('index.html'),/stripagram-viewport\.js/)
  assert.match(read('src/App.jsx'),/WildCardDecorativeMedia\?\.register\(videoRef.current, src\)/)
  assert.match(read('src/components/ViewportClip.jsx'),/controls=\{false\}/)
  const area=read('src/afterhours/MemberArea.jsx')
  assert.match(area,/<ViewportClip src=\{mediaSrc\(item.id\)\} active=\{!viewer\}/)
- assert.match(area,/<video key=\{current.id\} controls/)
+ assert.match(area,/<ViewportClip key=\{current.id\} interactive src=\{mediaSrc\(current.id\)\}/)
  assert.match(area,/<audio key=\{currentTrack\?\.id\} controls/)
 })
 
@@ -81,4 +81,16 @@ test('search refreshes only the feed, detached dialog media is released, and var
  assert.match(html,/img.decoding='async'/)
  assert.match(html,/\.managed-cover,\.managed-post-media,\.managed-profile-video\{[^}]*width:auto;height:auto;max-width:100%;[^}]*object-fit:cover/)
  assert.doesNotMatch(html,/backdrop-filter:blur\(14px\)/)
+})
+
+test('standalone member page loads the viewport controller before rendering its private gallery',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+ const html=read('afterhours-members.html')
+ assert.ok(html.indexOf('/static/stripagram-viewport.js')>=0)
+ assert.ok(html.indexOf('/static/stripagram-viewport.js')<html.indexOf('/src/afterhours/members-main.jsx'))
+ const clip=read('src/components/ViewportClip.jsx')
+ assert.match(clip,/register\(ref.current, src, \{ interactive \}\)/)
+ assert.match(clip,/role:'button'/)
+ assert.match(clip,/prefers-reduced-motion/)
+ assert.match(read('src/comms/CommsPanel.jsx'),/className="comms-media-player comms-video-player"\s+controls/)
 })

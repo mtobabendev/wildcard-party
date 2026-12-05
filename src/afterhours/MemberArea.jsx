@@ -306,7 +306,7 @@ export default function MemberArea() {
         <div className="vault__viewer-stage" onTouchStart={startTouch} onTouchEnd={endTouch}
           onTouchCancel={() => { touchRef.current = null }}>
           {current.type.startsWith('video/')
-            ? <video key={current.id} controls playsInline loop preload="metadata" src={mediaSrc(current.id)} aria-label={current.title} />
+            ? <ViewportClip key={current.id} interactive src={mediaSrc(current.id)} aria-label={current.title} />
             : <img key={current.id} src={mediaSrc(current.id)} alt={current.title} />}
         </div>
         <nav className="vault__viewer-footer" aria-label="Gallery navigation">
