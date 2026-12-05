@@ -1,4 +1,4 @@
-/* Stripagram decorative media only. Native video and audio controls remain independent. */
+/* Party and Stripagram decorative media only. Intentional media and audio controls remain independent. */
 (() => {
  'use strict';
 // Only decorative autoplay participates. Revoke old grants before starting new ones.
@@ -144,12 +144,14 @@ function bindViewportPlayback(
  window.WildCardDecorativeMedia={
   register(v,src){
    if(entries.has(v)||!src)return;
+   v.controls=false;v.muted=true;v.loop=true;v.playsInline=true;
    v.autoplay=false;v.preload='none';v.dataset.wcdDecorative='true';
    v.removeAttribute('src');
    // No IntersectionObserver means no decorative autoplay; controlled media is unaffected.
    if(!window.IntersectionObserver)return;
    const dispose=bindViewportPlayback(v,src,{budget,motion:policy,releaseOffscreen:true});
    entries.set(v,dispose);
+   return ()=>{if(entries.get(v)===dispose){entries.delete(v);dispose();}};
   }
  };
 })();

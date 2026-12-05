@@ -58,7 +58,7 @@ function getAsset(who,id){return managed.get(who)?.media.find(m=>m.id===id)||nul
 function assetNode(who,id,cls,controls=false){
  const item=getAsset(who,id);if(!item)return null;
  if(item.type.startsWith('image/')){const img=node('img',cls);img.src=mediaUrl(id);img.alt='';img.loading='lazy';return img}
- if(['video/mp4','video/webm'].includes(item.type)){const video=node('video',cls);video.controls=controls;video.muted=!controls;video.loop=true;video.playsInline=true;video.preload='none';if(!controls){video.autoplay=true;decorativeSource(video,mediaUrl(id))}else video.src=mediaUrl(id);return video}
+ if(['video/mp4','video/webm'].includes(item.type)){const video=node('video',cls);video.controls=false;video.muted=true;video.loop=true;video.playsInline=true;video.preload='none';video.autoplay=true;decorativeSource(video,mediaUrl(id));return video}
  if(controls&&item.type==='audio/mpeg'){const audio=node('audio',cls);audio.src=mediaUrl(id);audio.controls=true;audio.preload='none';audio.setAttribute('aria-label','Play attached music');return audio}
  return null
 }

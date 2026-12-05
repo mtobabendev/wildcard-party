@@ -47,9 +47,28 @@ test('cinematic retains multiple visible videos but never plays offscreen',()=>{
  assert.equal(a.src,'/a.mp4');assert.equal(b.src,'/b.mp4')
  h.observers[0].see(0);assert.equal(a.src,null);assert.equal(b.src,'/b.mp4')
 })
-test('manual players are not registered by the generic asset factory',()=>{
+test('all Stripagram video posts register for visible-only playback while music stays manual',()=>{
  const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
- assert.match(html,/if\(!controls\)\{video\.autoplay=true;decorativeSource\(video,mediaUrl\(id\)\)\}else video\.src=mediaUrl\(id\)/)
+ assert.match(html,/video\.controls=false;video\.muted=true;video\.loop=true;video\.playsInline=true;video\.preload='none';video\.autoplay=true;decorativeSource\(video,mediaUrl\(id\)\)/)
  assert.match(html,/audio\.controls=true;audio\.preload='none'/)
  assert.match(html,/<script src="\/static\/stripagram-viewport\.js"><\/script>/)
+})
+
+test('React cleanup releases registered video and permits safe re-registration',()=>{
+ const h=harness(),v=h.video()
+ const dispose=h.register(v,'/a.mp4')
+ assert.equal(v.controls,false);assert.equal(v.muted,true);assert.equal(v.loop,true)
+ h.observers[0].see(1);assert.equal(v.paused,false)
+ dispose();assert.equal(v.paused,true);assert.equal(v.src,null)
+ h.register(v,'/b.mp4');h.observers[1].see(1);assert.equal(v.src,'/b.mp4')
+})
+test('Party previews share the Stripagram controller; calls and deliberate viewer controls stay independent',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+ assert.match(read('index.html'),/stripagram-viewport\.js/)
+ assert.match(read('src/App.jsx'),/WildCardDecorativeMedia\?\.register\(videoRef.current, src\)/)
+ assert.match(read('src/components/ViewportClip.jsx'),/controls=\{false\}/)
+ const area=read('src/afterhours/MemberArea.jsx')
+ assert.match(area,/<ViewportClip src=\{mediaSrc\(item.id\)\} active=\{!viewer\}/)
+ assert.match(area,/<video key=\{current.id\} controls/)
+ assert.match(area,/<audio key=\{currentTrack\?\.id\} controls/)
 })

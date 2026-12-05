@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ViewportClip from '../components/ViewportClip.jsx'
 import { groupPrivateMedia, validCollectionLabel } from './mediaCollections.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
 import './MemberArea.css'
@@ -275,8 +276,8 @@ export default function MemberArea() {
               <span className="vault__image-wrap">
                 {item.type.startsWith('image/')
                   ? <img loading="lazy" decoding="async" src={mediaSrc(item.id)} alt="" />
-                  : <video muted playsInline preload="metadata" src={mediaSrc(item.id)} aria-hidden="true" tabIndex={-1} />}
-                {item.type.startsWith('video/') && <span className="vault__play" aria-hidden="true">▶</span>}
+                  : <ViewportClip src={mediaSrc(item.id)} active={!viewer} aria-hidden="true" tabIndex={-1} />}
+
               </span>
               <span className="vault__tile-title">{item.title}</span>
             </button>)}

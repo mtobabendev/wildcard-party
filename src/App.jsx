@@ -113,45 +113,25 @@ function SmartVideo({
   }, [deferMs, mediaAllowed, priority,stillMedia])
 
   useEffect(() => {
-    if (!shouldLoad || !mediaAllowed) return undefined
-
-    const node = shellRef.current
-    const video = videoRef.current
-    if (!node || !video || typeof IntersectionObserver==='undefined') return undefined
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          video.play().catch(() => {})
-        } else {
-          video.pause()
-        }
-      },
-      { threshold: 0.05 },
-    )
-
-    observer.observe(node)
-    return () => {observer.disconnect();video.pause()}
-  }, [mediaAllowed, shouldLoad])
+    if (!shouldLoad || !mediaAllowed || !videoRef.current) return undefined
+    return window.WildCardDecorativeMedia?.register(videoRef.current, src)
+  }, [mediaAllowed, shouldLoad, src])
 
   return (
     <div ref={shellRef} className={`smart-video-shell ${className}`}>
       {!stillMedia && mediaAllowed && shouldLoad ? (
         <video
           ref={videoRef}
-          autoPlay
           muted
           loop
           playsInline
           poster={poster}
-          preload={priority ? 'metadata' : 'none'}
+          preload="none"
           disablePictureInPicture
           disableRemotePlayback
           aria-hidden={decorative ? 'true' : undefined}
           aria-label={decorative ? undefined : label}
-        >
-          <source src={src} type="video/webm" />
-        </video>
+        />
       ) : poster ? (
         <video
           muted
