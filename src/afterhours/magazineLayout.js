@@ -11,7 +11,7 @@ export const magazineSlots=magazineOrder.filter(id=>id!==1).map(id=>[id,magazine
 export const magazineStaff=['Penny','Erica','Lucy'];
 export const magazineLinkLimit=40;
 export function extraImageLimit(id){
- return [2,3,4,12,13,14].includes(Number(id))?2:[22,23,24].includes(Number(id))?7:Number(id)===25?19:[6,7].includes(Number(id))?5:0;
+ return [2,3,4,12,13,14].includes(Number(id))?2:[22,23,24].includes(Number(id))?7:Number(id)===25?19:Number(id)===6?5:Number(id)===7?8:0;
 }
 export function magazineHref(value){
  if(typeof value!=='string'||!value||value.length>2048||/[\\\s\u0000-\u001f\u007f]/u.test(value))return null;
