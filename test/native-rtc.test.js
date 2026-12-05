@@ -1,5 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {summarizeRtcStats,createNativeRtc} from '../src/comms/native-rtc.js'
+
+test('call diagnostics expose audio totals and selected route without raw addresses',()=>{
+ const stats=new Map([
+  ['out1',{type:'outbound-rtp',kind:'audio',packetsSent:12}],
+  ['out2',{type:'outbound-rtp',mediaType:'audio',packetsSent:8}],
+  ['in1',{type:'inbound-rtp',kind:'audio',packetsReceived:17}],
+  ['video',{type:'inbound-rtp',kind:'video',packetsReceived:1000}],
+  ['transport',{type:'transport',selectedCandidatePairId:'pair'}],
+  ['pair',{type:'candidate-pair',localCandidateId:'local',remoteCandidateId:'remote'}],
+  ['local',{type:'local-candidate',candidateType:'host',address:'192.0.2.1'}],
+  ['remote',{type:'remote-candidate',candidateType:'srflx',address:'192.0.2.2'}]
+ ])
+ assert.deepEqual(summarizeRtcStats(stats),{sent:20,received:17,route:'direct'})
+ stats.get('remote').candidateType='relay'
+ assert.equal(summarizeRtcStats(stats).route,'relay')
+ stats.delete('transport')
+ assert.equal(summarizeRtcStats(stats).route,'unknown')
+ assert.deepEqual(summarizeRtcStats(new Map()),{sent:null,received:null,route:'unknown'})
+})
+
+test('denied microphone remains visible in diagnostics after session failure',async()=>{
+ let failure
+ const session=createNativeRtc({caller:true,mode:'audio',Peer:class {},
+  mediaDevices:{getUserMedia:async()=>{throw Object.assign(new Error('Denied'),{name:'NotAllowedError'})}},
+  read:async()=>({configuration:{}}),onError:error=>{failure=error.message}})
+ await session.start()
+ assert.equal(failure,'Denied')
+ const snapshot=await session.getDiagnostics()
+ assert.equal(snapshot.microphone,'blocked')
+ assert.equal(snapshot.closed,true)
+ assert.equal(snapshot.statsAvailable,false)
+})
 import {normalizeRtcSignal,rtcConfiguration} from '../lib/rtc-signaling.js'
 const candidate={candidate:'candidate:1 1 UDP 2122260223 127.0.0.1 12345 typ host',sdpMid:'0',sdpMLineIndex:0}
 const offer={description:{type:'offer',sdp:'v=0\r\n'},candidates:[candidate],complete:true}

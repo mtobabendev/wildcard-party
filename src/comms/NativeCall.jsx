@@ -16,6 +16,7 @@ export default function NativeCall({account,conversation}){
   const [muted,setMuted]=useState(false)
   const [cameraEnabled,setCameraEnabled]=useState(true)
   const [playBlocked,setPlayBlocked]=useState(false)
+  const [diagnostics,setDiagnostics]=useState(null)
   const localRef=useRef(null), remoteRef=useRef(null), sessionRef=useRef(null)
   const revision=useRef(0), actionBusy=useRef(false)
   const [busy,setBusy]=useState(false)
@@ -40,10 +41,10 @@ export default function NativeCall({account,conversation}){
 
   const acceptedId=call?.status==='accepted'&&call.conversationId===conversationId?call.id:null
   useEffect(()=>{
-    setPhase('idle');setMuted(false);setCameraEnabled(true);setPlayBlocked(false)
+    setPhase('idle');setMuted(false);setCameraEnabled(true);setPlayBlocked(false);setDiagnostics(null)
     if(!acceptedId)return
     setPhase('connecting')
-    let disposed=false
+    let disposed=false,diagnosticTimer
     const attach=(ref,stream,remote=false)=>{
       if(disposed||!ref.current)return
       ref.current.srcObject=stream
@@ -64,8 +65,21 @@ export default function NativeCall({account,conversation}){
     })
     sessionRef.current=session
     session.start()
+    async function sample(){
+      if(disposed)return
+      if(!document.hidden){
+        const snapshot=await session.getDiagnostics()
+        if(disposed)return
+        const media=remoteRef.current
+        const playback=!media?.srcObject?'waiting':media.muted||media.volume===0?'muted':media.paused?'paused':media.readyState<2?'buffering':'playing'
+        setDiagnostics({...snapshot,playback})
+        if(snapshot.closed)return
+      }
+      if(!disposed)diagnosticTimer=setTimeout(sample,2000)
+    }
+    sample()
     return()=>{
-      disposed=true;session.close()
+      disposed=true;clearTimeout(diagnosticTimer);session.close()
       if(sessionRef.current===session)sessionRef.current=null
       if(localRef.current)localRef.current.srcObject=null
       if(remoteRef.current)remoteRef.current.srcObject=null
@@ -108,7 +122,7 @@ export default function NativeCall({account,conversation}){
       </>}</div>
     </div>}
     {acceptedId&&<div className="comms-call-active">
-      <div className="comms-call-state"><strong>{phase==='failed'?'CONNECTION FAILED':phase==='connected'?(video?'VIDEO':'AUDIO')+' CONNECTED':'CONNECTING '+(video?'VIDEO':'AUDIO')+'.'}</strong>
+      <div className="comms-call-state"><strong>{phase==='failed'?'CONNECTION FAILED':phase==='connected'?(video?'VIDEO':'AUDIO')+' PEER CONNECTED':'CONNECTING '+(video?'VIDEO':'AUDIO')+'.'}</strong>
         <div><button type="button" disabled={phase!=='connected'} onClick={toggleMute}>{muted?'UNMUTE':'MUTE'}</button>
           {video&&<button type="button" disabled={phase!=='connected'} onClick={toggleCamera}>{cameraEnabled?'CAMERA OFF':'CAMERA ON'}</button>}
           <button type="button" disabled={busy} onClick={()=>action('end',{callId:call.id})}>HANG UP</button>
@@ -117,6 +131,14 @@ export default function NativeCall({account,conversation}){
       {video?<div className="comms-call-video-grid"><div><small>YOU</small><video ref={localRef} autoPlay muted playsInline/></div>
         <div><small>@{otherHandle}</small><div className="comms-call-remote-media"><video ref={remoteRef} autoPlay playsInline/></div></div></div>
         :<div className="comms-call-remote-media comms-call-audio-media"><audio ref={remoteRef} autoPlay/></div>}
+      <details open aria-label="Call diagnostics" style={{fontSize:'0.78rem',overflowWrap:'anywhere'}}>
+        <summary>Call diagnostics (local only)</summary>
+        <div>Microphone: {diagnostics?.microphone||'waiting'}</div>
+        <div>Peer: {diagnostics?.connection||'new'} / ICE: {diagnostics?.ice||'new'}</div>
+        <div>Audio packets sent: {diagnostics?.sent??'—'} / received: {diagnostics?.received??'—'}{diagnostics&&!diagnostics.statsAvailable?' (last known / unavailable)':''}</div>
+        <div>Playback: {playBlocked?'blocked — tap Enable Call Audio':diagnostics?.playback||'waiting'}</div>
+        <div>Route: {diagnostics?.route||'unknown'}</div>
+      </details>
       {playBlocked&&<button type="button" onClick={()=>remoteRef.current?.play().then(()=>setPlayBlocked(false)).catch(e=>setError(e.message))}>ENABLE CALL AUDIO</button>}
     </div>}
   </section>

@@ -35,6 +35,10 @@ try{
    await p.goto(base);await p.waitForFunction(()=>!!window.createNativeRtc)
    await p.evaluate(({role,mode})=>{
     window.phase='connecting';window.err=null;window.remoteKinds=[];window.localTracks=[]
+    if(mode==='audio'){
+      const audio=document.createElement('audio');audio.id='remote';audio.autoplay=true
+      document.getElementById('remote').replaceWith(audio)
+    }
     const url='/signal?role='+role
     window.session=window.createNativeRtc({caller:role==='caller',mode,pollMs:100,timeoutMs:20000, Peer:class extends RTCPeerConnection {constructor(config){super(config);window.peer=this}},
       read:()=>fetch(url).then(r=>r.json()),write:s=>fetch(url,{method:'POST',body:JSON.stringify(s)}).then(r=>{if(!r.ok)throw new Error('Invalid signal')}),
@@ -57,10 +61,20 @@ try{
     },mode,{timeout:10000})
   }
   for(const p of pages){
+    await p.waitForFunction(async()=>{
+      const d=await window.session.getDiagnostics()
+      const media=document.getElementById('remote')
+      return d.microphone==='active'&&d.connection==='connected'&&d.sent>0&&d.received>0&&d.route==='direct'&&d.statsAvailable&&!media.paused&&media.readyState>=2
+    },{},{timeout:10000})
+    await p.evaluate(()=>window.session.local.getAudioTracks().forEach(t=>t.enabled=false))
+    assert.equal(await p.evaluate(async()=> (await window.session.getDiagnostics()).microphone),'muted')
+    await p.evaluate(()=>window.session.local.getAudioTracks().forEach(t=>t.enabled=true))
+  }
+  for(const p of pages){
     await p.evaluate(()=>window.session.close())
     assert.ok(await p.evaluate(()=>window.localTracks.every(t=>t.readyState==='ended')))
   }
-  console.log(mode+' two-way native browser media, track release: PASS')
+  console.log(mode+' two-way native browser media, audio diagnostics, mute and track release: PASS')
   await Promise.all(contexts.map(c=>c.close()))
  }
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
