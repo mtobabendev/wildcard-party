@@ -1,0 +1,18 @@
+/* Keep long media filenames and URLs from determining the editor's width. */
+.magazine-editor,.magazine-editor *{box-sizing:border-box;min-width:0}
+.magazine-editor{max-width:100%;overflow-wrap:anywhere}
+.magazine-editor__section{max-width:100%}
+.magazine-editor__section summary{cursor:pointer;min-height:32px;padding:.3rem 0}
+.magazine-editor__fields{grid-template-columns:minmax(0,1fr)}
+.magazine-editor label{display:block;max-width:100%}
+.magazine-editor select,.magazine-editor textarea,.magazine-editor input:not([type=checkbox]){display:block;width:100%;max-width:100%;min-width:0}
+.magazine-editor select{text-overflow:ellipsis}
+.magazine-editor textarea{resize:vertical}
+@media(max-width:760px){
+ .magazine-editor__section{padding:8px!important}
+ .magazine-editor input,.magazine-editor select,.magazine-editor textarea,.magazine-editor button{font-size:16px}
+ .magazine-editor input:not([type=checkbox]),.magazine-editor select,.magazine-editor button{min-height:44px}
+ .magazine-editor button{max-width:100%;white-space:normal}
+ .magazine-editor__section summary{min-height:44px}
+ .magazine-editor label{margin-bottom:.35rem}
+}

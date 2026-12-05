@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import './MagazineEditor.css'
 import { mergeCreatorDraft } from './ownerEditorRecovery.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
 import { emptyContent, emptyOrbitCards, emptyMagazine, magazineSlots, magazineStaff, magazineLinkLimit, extraImageLimit, magazineHref } from './contentModel.js'
@@ -9,7 +10,7 @@ const AREAS=['penny','kandy','ashley','lucy','erica']
 const api=(area,surface)=>'/api/afterhours/creator-content?area='+area+'&surface='+surface
 function MagazineSection({title,children}){
   const [open,setOpen]=useState(false)
-  return <details style={{margin:'8px 0',padding:12,border:'1px solid #785879',borderRadius:8}} onToggle={e=>setOpen(e.currentTarget.open)}>
+  return <details className="magazine-editor__section" style={{margin:'8px 0',padding:12,border:'1px solid #785879',borderRadius:8}} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>{title}</summary>{open?children():null}
   </details>
 }
@@ -168,7 +169,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
         <p>Optional video beneath the Profile heading. Choose None / default to hide the player.</p>
         <label>Video {pick(content.profileVideoId,id=>edit(c=>({...c,profileVideoId:id})),'video')}</label>
       </section>
-      {!strip&&area==='penny'&&<section id="october-magazine" style={{margin:'18px 0',scrollMarginTop:16}}>
+      {!strip&&area==='penny'&&<section id="october-magazine" className="magazine-editor" style={{margin:'18px 0',scrollMarginTop:16}}>
         <h3>October magazine</h3>
         <p>Upload images to the Penny catalog first, then select them here. Uploading does not publish the magazine; save and publish separately.</p>
         <p><a href="#private-media-upload">Upload magazine images</a>{' ? '}<button type="button" onClick={refreshMedia}>Refresh image choices</button></p>
@@ -185,12 +186,12 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
           </fieldset>})}
         </>}</MagazineSection>
         {magazineSlots.map(([key,label])=>{const p=content.magazine?.pages?.[key]??{};return <MagazineSection key={key} title={label}>{()=>
-          <div style={{display:'grid',gap:8,marginTop:8}}>
+          <div className="magazine-editor__fields" style={{display:'grid',gap:8,marginTop:8}}>
             <label>Title <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.title??''} onChange={e=>patchMagazine(key,{title:e.target.value})}/></label>
             <label>Author <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.author??''} onChange={e=>patchMagazine(key,{author:e.target.value})}/></label>
             <label>Text <textarea style={{width:'100%',boxSizing:'border-box'}} rows={6} maxLength={10000} value={p.body??''} onChange={e=>patchMagazine(key,{body:e.target.value})}/></label>
-            <label>Image {pick(p.imageId,id=>patchMagazine(key,{imageId:id}),'image')}</label>
-            {Array.from({length:extraImageLimit(key)},(_,i)=><label key={i}>Image {i+2} {pick(p.images?.[i],id=>patchMagazine(key,{images:setSlot(p.images,i,id)}),'image')}</label>)}
+            <label>{key===6?"Image 1 of 6":"Image"} {pick(p.imageId,id=>patchMagazine(key,{imageId:id}),'image')}</label>
+            {Array.from({length:extraImageLimit(key)},(_,i)=><label key={i}>Image {i+2}{key===6?" of 6":""} {pick(p.images?.[i],id=>patchMagazine(key,{images:setSlot(p.images,i,id)}),'image')}</label>)}
             <label>HTTPS web link or internal path <input style={{width:'100%',boxSizing:'border-box'}} maxLength={2048} value={p.link??''} onChange={e=>patchMagazine(key,{link:e.target.value})}/></label>
             <button type="button" onClick={()=>edit(c=>{const m=c.magazine??emptyMagazine();const pages={...m.pages};delete pages[key];return {...c,magazine:{...m,pages}}})}>Reset page to preview</button>
           </div>
