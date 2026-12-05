@@ -86,3 +86,17 @@ test('October pictorial retains primary image and accepts exactly five additiona
  const res=response();await handler(req,res);assert.equal(res.code,200);assert.deepEqual(saved.magazine.pages[6],pictorial);
  const bad=response();await handler({...req,body:{...req.body,content:{...content,magazine:{...content.magazine,pages:{...content.magazine.pages,6:{...pictorial,images:[...pictorial.images,id]}}}}}},bad);assert.equal(bad.code,400);
 });
+
+test('Behind the scenes saves six images and preserves October pictorial',async()=>{
+ const refs=Array.from({length:6},(_,i)=>'12345678-1234-1234-1234-123456789ab'+i);
+ const behind={...page,title:'Behind the scenes',imageId:refs[0],images:refs.slice(1)};
+ const content={...make(true),magazine:{...make(true).magazine,pages:{...make(true).magazine.pages,6:page,7:behind}}};
+ assert.equal(extraImageLimit(7),5);
+ assert.deepEqual(normalizeContent(content,'penny'),content);
+ const media=[...new Set([...refs,id])].map(id=>({id,type:'image/webp',name:id+'.webp'}));
+ let saved;
+ const handler=createContentHandler({account:async()=>({id}),owner:async()=>true,list:async()=>media,save:async(area,revision,value)=>{saved=value;return {revision:revision+1,content:value}}});
+ const req={method:'POST',headers:{origin:'https://party.wildcarddev.com',host:'party.wildcarddev.com'},query:{area:'penny'},body:{revision:7,content}};
+ const res=response();await handler(req,res);assert.equal(res.code,200);assert.deepEqual(saved.magazine.pages[7],behind);assert.deepEqual(saved.magazine.pages[6],page);
+ const bad=response();await handler({...req,body:{...req.body,content:{...content,magazine:{...content.magazine,pages:{...content.magazine.pages,7:{...behind,images:[...behind.images,id]}}}}}},bad);assert.equal(bad.code,400);
+});

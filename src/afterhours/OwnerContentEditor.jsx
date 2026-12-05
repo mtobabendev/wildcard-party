@@ -190,8 +190,8 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
             <label>Title <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.title??''} onChange={e=>patchMagazine(key,{title:e.target.value})}/></label>
             <label>Author <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={p.author??''} onChange={e=>patchMagazine(key,{author:e.target.value})}/></label>
             <label>Text <textarea style={{width:'100%',boxSizing:'border-box'}} rows={6} maxLength={10000} value={p.body??''} onChange={e=>patchMagazine(key,{body:e.target.value})}/></label>
-            <label>{key===6?"Image 1 of 6":"Image"} {pick(p.imageId,id=>patchMagazine(key,{imageId:id}),'image')}</label>
-            {Array.from({length:extraImageLimit(key)},(_,i)=><label key={i}>Image {i+2}{key===6?" of 6":""} {pick(p.images?.[i],id=>patchMagazine(key,{images:setSlot(p.images,i,id)}),'image')}</label>)}
+            <label>{extraImageLimit(key)===5?"Image 1 of 6":"Image"} {pick(p.imageId,id=>patchMagazine(key,{imageId:id}),'image')}</label>
+            {Array.from({length:extraImageLimit(key)},(_,i)=><label key={i}>Image {i+2}{extraImageLimit(key)===5?" of 6":""} {pick(p.images?.[i],id=>patchMagazine(key,{images:setSlot(p.images,i,id)}),'image')}</label>)}
             <label>HTTPS web link or internal path <input style={{width:'100%',boxSizing:'border-box'}} maxLength={2048} value={p.link??''} onChange={e=>patchMagazine(key,{link:e.target.value})}/></label>
             <button type="button" onClick={()=>edit(c=>{const m=c.magazine??emptyMagazine();const pages={...m.pages};delete pages[key];return {...c,magazine:{...m,pages}}})}>Reset page to preview</button>
           </div>
