@@ -1,6 +1,7 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import PennyContactRouter from './components/PennyContactRouter.jsx'
 import './styles.css'
 
 const Messenger = lazy(() => import('./comms/Messenger.jsx'))
@@ -28,5 +29,6 @@ createRoot(document.getElementById('root')).render(
         <OwnerAccess />
       </Suspense>
     ) : <App />}
+    {!isAccessAdmin && <PennyContactRouter videoSource="https://www.wildcarddev.com/static/PennyContactAssistVideo.webm" />}
   </StrictMode>,
 )
