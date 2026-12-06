@@ -1,15 +1,15 @@
 // One-shot creator entrance. No storage, audio, looping, or access changes.
-export function playEricaEntrance(src) {
+export function playCreatorEntrance(name, src) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
-  if (document.querySelector('[data-erica-entrance]')) return Promise.resolve();
+  if (document.querySelector('[data-creator-entrance]')) return Promise.resolve();
   return new Promise(resolve => {
     const dialog = document.createElement('dialog');
-    dialog.dataset.ericaEntrance = '';
-    dialog.setAttribute('aria-label', 'Erica entrance');
+    dialog.dataset.creatorEntrance = '';
+    dialog.setAttribute('aria-label', name + ' entrance');
     dialog.style.cssText = 'position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#000;overflow:hidden;color:white;box-sizing:border-box';
     const tap = document.createElement('button');
     tap.type = 'button';
-    tap.setAttribute('aria-label', 'Skip Erica entrance');
+    tap.setAttribute('aria-label', 'Skip ' + name + ' entrance');
     tap.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:#000;cursor:pointer';
     const video = document.createElement('video');
     video.muted = true;
