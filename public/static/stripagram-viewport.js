@@ -144,7 +144,7 @@ function bindViewportPlayback(
  window.WildCardDecorativeMedia={
   register(v,src,{interactive=false}={}){
    if(entries.has(v)||!src)return;
-   v.controls=false;v.muted=true;v.loop=true;v.playsInline=true;
+   v.controls=false;v.muted=true;v.loop=true;v.playsInline=true;v.disablePictureInPicture=true;v.setAttribute("disablepictureinpicture","");
    v.autoplay=false;v.preload='none';v.dataset.wcdDecorative='true';
    v.removeAttribute('src');
    // No IntersectionObserver means no decorative autoplay; controlled media is unaffected.

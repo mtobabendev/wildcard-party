@@ -18,7 +18,7 @@ function harness(mode='lightweight'){
  runInNewContext(source,{window,document,IntersectionObserver,MutationObserver,URL,location:{href:'https://party.wildcarddev.com/stripagram/?performance='+mode},localStorage:{getItem:()=>null}})
  const video=()=>Object.assign(new EventTarget(),{
   isConnected:true,dataset:{},src:null,paused:true,loads:0,plays:0,
-  getAttribute(){return this.src},setAttribute(_,v){this.src=v},removeAttribute(){this.src=null},
+  attrs:new Map(),getAttribute(k){return k==="src"?this.src:this.attrs.get(k)??null},setAttribute(k,v){if(k==="src")this.src=v;else this.attrs.set(k,v)},removeAttribute(k){if(k==="src")this.src=null;else this.attrs.delete(k)},
   pause(){this.paused=true},play(){this.paused=false;this.plays++;return Promise.resolve()},load(){this.loads++},
  })
  return {document,register:window.WildCardDecorativeMedia.register,observers,mutations,video}
@@ -57,7 +57,7 @@ test('all Stripagram video posts register for visible-only playback while music 
 test('React cleanup releases registered video and permits safe re-registration',()=>{
  const h=harness(),v=h.video()
  const dispose=h.register(v,'/a.mp4')
- assert.equal(v.controls,false);assert.equal(v.muted,true);assert.equal(v.loop,true)
+ assert.equal(v.controls,false);assert.equal(v.muted,true);assert.equal(v.loop,true);assert.equal(v.disablePictureInPicture,true);assert.equal(v.getAttribute('disablepictureinpicture'),'')
  h.observers[0].see(1);assert.equal(v.paused,false)
  dispose();assert.equal(v.paused,true);assert.equal(v.src,null)
  h.register(v,'/b.mp4');h.observers[1].see(1);assert.equal(v.src,'/b.mp4')
@@ -93,4 +93,25 @@ test('standalone member page loads the viewport controller before rendering its 
  assert.match(clip,/role:'button'/)
  assert.match(clip,/prefers-reduced-motion/)
  assert.match(read('src/comms/CommsPanel.jsx'),/className="comms-media-player comms-video-player"\s+controls/)
+})
+
+
+test('Stripagram reserves known clip dimensions and remembers private video geometry after unloading',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ const code=html.slice(html.indexOf('const clipDimensions='),html.indexOf('// Only the superseded Penny selfie assignment'))
+ assert.ok(code.includes('function decorativeSource'))
+ const registered=[]
+ const create=runInNewContext(code+';decorativeSource',{window:{WildCardDecorativeMedia:{register:(v,src)=>registered.push(src)}}})
+ function clip(){const props=new Map(),attrs=new Map();return Object.assign(new EventTarget(),{props,attrs,style:{setProperty:(k,v)=>props.set(k,v)},matches:()=>true,setAttribute:(k,v)=>attrs.set(k,v),videoWidth:0,videoHeight:0})}
+ const encore=clip();create(encore,'/assets/kandy-encore.mp4')
+ assert.equal(encore.props.get('--clip-width'),'480px');assert.equal(encore.props.get('--clip-ratio'),String(480/608))
+ assert.equal(encore.disablePictureInPicture,true);assert.equal(encore.attrs.get('disablepictureinpicture'),'')
+ const managed=clip();create(managed,'/api/afterhours/media?id=fixture')
+ managed.videoWidth=640;managed.videoHeight=960;managed.dispatchEvent(new Event('loadedmetadata'))
+ const stable=[...managed.props];managed.videoWidth=0;managed.videoHeight=0;managed.dispatchEvent(new Event('emptied'))
+ assert.deepEqual([...managed.props],stable);assert.equal(managed.props.get('--clip-ratio'),String(640/960))
+ assert.equal(registered.length,2)
+ assert.match(html,/aspect-ratio:var\(--clip-ratio,1\.77777778\)/)
+ assert.doesNotMatch(html,/\.managed-post-media\[data-wcd-decorative\]:not\(\[src\]\)/)
+ assert.match(html,/video\[data-wcd-decorative\]\{pointer-events:none\}/)
 })

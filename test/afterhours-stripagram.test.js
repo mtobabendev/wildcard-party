@@ -71,8 +71,8 @@ test('Stripagram audio post has controls, keeps its poster, and never autoplays'
  const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
  const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
  const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
- const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v}})
- const render=new Function('node','getAsset','mediaUrl',source+art+';return art')(node,()=>({type:'audio/mpeg'}),id=>'/api/afterhours/media?id='+id)
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,matches(){return tag==="video"},textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v}})
+ const render=new Function('node','getAsset','mediaUrl','window',source+art+';return art')(node,()=>({type:'audio/mpeg'}),id=>'/api/afterhours/media?id='+id)
  const result=render({who:'kandy',mediaId:'song',title:'Song',subtitle:'Music',mark:'♫',spot:'#123456'})
  assert.equal(result.children[0].className,'art')
  const audio=result.children[1];assert.equal(audio.tagName,'AUDIO');assert.equal(audio.controls,true);assert.equal(audio.preload,'none');assert.notEqual(audio.autoplay,true);assert.equal(audio.src,'/api/afterhours/media?id=song')
@@ -83,8 +83,8 @@ test('Penny selfie fallback is scoped to the matching post and preserves databas
  const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
  const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
  const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
- const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v}})
- const render=new Function('node','getAsset','mediaUrl',source+art+';return art')(node,(_who,id)=>['assigned','c3b0b63d-c7b6-4e4b-85c1-8572985d8812'].includes(id)?{type:'image/png'}:null,id=>'/api/afterhours/media?id='+id)
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,matches(){return tag==="video"},textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v}})
+ const render=new Function('node','getAsset','mediaUrl','window',source+art+';return art')(node,(_who,id)=>['assigned','c3b0b63d-c7b6-4e4b-85c1-8572985d8812'].includes(id)?{type:'image/png'}:null,id=>'/api/afterhours/media?id='+id,{})
  const post={who:'penny',id:'00000000-0000-4000-8000-000000000003',title:'Selfie',spot:'#123456'}
  for(const id of [post.id,'lights']){
   const video=render({...post,id});assert.equal(video.tagName,'VIDEO');assert.equal(video.src,'/assets/penny/5479-panel.mp4');assert.equal(video.autoplay,true);assert.equal(video.muted,true);assert.equal(video.loop,true);assert.equal(video.playsInline,true);assert.notEqual(video.controls,true)
@@ -101,9 +101,9 @@ test('Penny selfie fallback is scoped to the matching post and preserves databas
 test('Kandy cover alone loops silently and preserves managed video and motion preference',()=>{
  const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
  const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
- const source=inline.slice(inline.indexOf('function decorativeSource('),inline.indexOf('// Only the superseded'))+inline.slice(inline.indexOf('function profileCover('),inline.indexOf('function renderProfile('))
+ const source=inline.slice(inline.indexOf('const clipDimensions='),inline.indexOf('// Only the superseded'))+inline.slice(inline.indexOf('function profileCover('),inline.indexOf('function renderProfile('))
  const image={tagName:'IMG',src:'/api/afterhours/media?id=old'},assigned={tagName:'VIDEO'},fallback={tagName:'DIV'}
- const node=(tag,cls)=>({tagName:tag.toUpperCase(),className:cls,setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn},replaceWith(el){this.replacement=el}})
+ const node=(tag,cls)=>({tagName:tag.toUpperCase(),className:cls,matches(){return tag==="video"},style:{setProperty(){}},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn},replaceWith(el){this.replacement=el}})
  let reduced=false
  const cover=new Function('assetNode','publicDirectorMedia','node','window',source+';return profileCover')((_who,id)=>id==='video'?assigned:id==='old'?image:null,()=>fallback,node,{matchMedia:()=>({matches:reduced})})
  const v=cover('kandy',{bannerId:'old'})
@@ -124,7 +124,7 @@ test('Kandy Encore keeps independent audio and uses its catalog title',()=>{
  const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
  const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
  const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
- const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,matches(){return tag==="video"},textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})
  const media={type:'audio/mpeg',name:'wc-vault__Music__Example Song.mp3'}
  const render=new Function('node','getAsset','mediaUrl','window',source+art+';return art')(node,()=>media,id=>'/api/afterhours/media?id='+id,{matchMedia:()=>({matches:false})})
  const p={who:'kandy',id:'00000000-0000-4000-8000-000000000006',mediaId:'song',title:'Encore',subtitle:'Final number',mark:'♫',spot:'#123456'}
@@ -161,7 +161,7 @@ test('Kandy mirror plays a silent loop with or without an independently chosen s
  const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1]
  const source=inline.slice(inline.indexOf('function assetNode('),inline.indexOf('const nav='))
  const art=inline.slice(inline.indexOf('function art('),inline.indexOf('function showModal('))
- const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,matches(){return tag==="video"},textContent:txt,children:[],style:{setProperty(){}},append(...children){this.children.push(...children)},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})
  let reduced=false
  const render=new Function('node','getAsset','mediaUrl','window',source+art+';return art')(node,(_who,id)=>id==='song'?{type:'audio/mpeg',name:'Example Song.mp3'}:null,id=>'/api/afterhours/media?id='+id,{matchMedia:()=>({matches:reduced})})
  const p={who:'kandy',id:'00000000-0000-4000-8000-000000000007',title:'Just for Fun',subtitle:'Mirror moment',mark:'K',spot:'#123456'}
