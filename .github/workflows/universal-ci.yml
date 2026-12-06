@@ -1,0 +1,101 @@
+name: WildCard DEV Universal CI
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  universal-ci:
+    name: Universal CI (build, tests, exact SHA)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: party_test
+          POSTGRES_PASSWORD: party_test
+          POSTGRES_DB: party_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+
+      - name: Verify checked-out commit
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Build application
+        run: npm run build
+
+      - name: Discover and run all tests
+        shell: bash
+        env:
+          PARTY_FRIEND_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+          PARTY_RTC_TEST_URL: postgresql://party_test:party_test@127.0.0.1:5432/party_test
+        run: |
+          set -euo pipefail
+          test -d test && test -d tests
+          find test tests -type f \( -name '*.test.js' -o -name '*.test.mjs' -o -name '*.test.cjs' \) -print0 |
+            sort -z > "$RUNNER_TEMP/party-discovered"
+          git ls-files -z -- ':(glob)test/**/*.test.js' ':(glob)test/**/*.test.mjs' ':(glob)test/**/*.test.cjs' \
+            ':(glob)tests/**/*.test.js' ':(glob)tests/**/*.test.mjs' ':(glob)tests/**/*.test.cjs' |
+            sort -z > "$RUNNER_TEMP/party-tracked"
+          cmp "$RUNNER_TEMP/party-tracked" "$RUNNER_TEMP/party-discovered"
+          mapfile -d '' -t discovered < "$RUNNER_TEMP/party-discovered"
+          baseline=()
+          excluded=0
+          for file in "${discovered[@]}"; do
+            if [[ "$file" == test/pny-postgres-isolated.test.js ]]; then
+              excluded=$((excluded + 1))
+            else
+              baseline+=("$file")
+            fi
+          done
+          test "$excluded" -eq 1
+          test "${#baseline[@]}" -gt 0
+          printf 'Discovered files: %s; baseline files: %s; separate integration files: %s\n' "${#discovered[@]}" "${#baseline[@]}" "$excluded"
+          printf 'Baseline file: %s\n' "${baseline[@]}"
+          printf 'Separate integration file: test/pny-postgres-isolated.test.js\n'
+          verify_tap() {
+            awk '
+              /^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$/ {
+                count[$2]++; value[$2]=$3
+              }
+              END {
+                split("tests pass fail cancelled skipped todo", keys, " ")
+                for (i in keys) if (count[keys[i]] != 1) exit 1
+                if (value["tests"] < 1 || value["pass"] != value["tests"] ||
+                    value["fail"] || value["cancelled"] || value["skipped"] || value["todo"]) exit 1
+              }' "$1"
+          }
+          node --test --test-concurrency=1 --test-reporter=tap "${baseline[@]}" | tee "$RUNNER_TEMP/party-baseline.tap"
+          verify_tap "$RUNNER_TEMP/party-baseline.tap"
+          PARTY_DATABASE_URL=postgresql://party_test:party_test@127.0.0.1:5432/party_test \
+            node --test --test-reporter=tap test/pny-postgres-isolated.test.js | tee "$RUNNER_TEMP/party-postgres.tap"
+          verify_tap "$RUNNER_TEMP/party-postgres.tap"
