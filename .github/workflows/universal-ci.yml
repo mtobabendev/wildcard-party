@@ -1,0 +1,149 @@
+name: WildCard DEV Universal CI
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  universal-ci:
+    name: Universal CI (build, tests, exact SHA)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: party_test
+          POSTGRES_PASSWORD: party_test
+          POSTGRES_DB: party_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out exact commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+
+      - name: Verify checked-out commit
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Build application
+        run: npm run build
+
+      - name: Discover and run all tests
+        shell: bash
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test -d test && test -d tests
+          find test tests -type f -print0 | sort -z > "$RUNNER_TEMP/party-discovered"
+          git ls-files -z -- test/ tests/ | sort -z > "$RUNNER_TEMP/party-tracked"
+          cmp "$RUNNER_TEMP/party-tracked" "$RUNNER_TEMP/party-discovered"
+          mapfile -d '' -t discovered < "$RUNNER_TEMP/party-discovered"
+          # Fail closed on new test naming conventions or locations.
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              test/*|tests/*) ;;
+              *)
+                if [[ "${file##*/}" =~ ^(test[^/]*|[^/]*[.-](test|spec))\.[cm]?js$ ]]; then
+                  echo "Unexpected test outside test roots: $file" >&2
+                  exit 1
+                fi
+                ;;
+            esac
+          done < <(git ls-files -z)
+          ordinary=()
+          integration=()
+          casino=0
+          test_count=0
+          tests_count=0
+          for file in "${discovered[@]}"; do
+            case "$file" in
+              *.test.js|*.test.mjs|*.test.cjs) ;;
+              *) echo "Unclassified file in test roots: $file" >&2; exit 1 ;;
+            esac
+            case "$file" in
+              test/*) test_count=$((test_count + 1)) ;;
+              tests/*) tests_count=$((tests_count + 1)) ;;
+            esac
+            if [[ "$file" == test/pny-postgres-isolated.test.js ]]; then
+              casino=$((casino + 1))
+            elif grep -Eq 'PARTY_FRIEND_TEST_URL|PARTY_RTC_TEST_URL' "$file"; then
+              integration+=("$file")
+            else
+              ordinary+=("$file")
+            fi
+          done
+          test "$test_count" -gt 0
+          test "$tests_count" -gt 0
+          test "$casino" -eq 1
+          test "${#ordinary[@]}" -gt 0
+          test "${#integration[@]}" -gt 0
+          test "$(( ${#ordinary[@]} + ${#integration[@]} + casino ))" -eq "${#discovered[@]}"
+          printf 'Discovered files: %s; ordinary: %s; isolated integration: %s; casino: %s; exclusions: 0\n' \
+            "${#discovered[@]}" "${#ordinary[@]}" "${#integration[@]}" "$casino"
+          printf 'Ordinary file: %s\n' "${ordinary[@]}"
+          printf 'Isolated integration file: %s\n' "${integration[@]}"
+          printf 'Casino file: test/pny-postgres-isolated.test.js\n'
+
+          verify_tap() {
+            awk '
+              /^# (tests|pass|fail|cancelled|skipped|todo) [0-9]+$/ {
+                count[$2]++; value[$2]=$3
+              }
+              END {
+                split("tests pass fail cancelled skipped todo", keys, " ")
+                for (i in keys) if (count[keys[i]] != 1) exit 1
+                if (value["tests"] < 1 || value["pass"] != value["tests"] ||
+                    value["fail"] || value["cancelled"] || value["skipped"] || value["todo"]) exit 1
+                print value["tests"]
+              }' "$1"
+          }
+          total=0
+          run_tests() {
+            node --test --test-concurrency=1 --test-reporter=tap "$@" | tee "$RUNNER_TEMP/party-tests.tap"
+            local count
+            count=$(verify_tap "$RUNNER_TEMP/party-tests.tap")
+            total=$((total + count))
+          }
+          # Only the job-owned service container is addressed, never a remote database.
+          reset_fixture() {
+            test -n "$POSTGRES_CONTAINER"
+            docker exec "$POSTGRES_CONTAINER" psql -U party_test -d postgres -v ON_ERROR_STOP=1 \
+              -c 'DROP DATABASE party_test WITH (FORCE)' -c 'CREATE DATABASE party_test'
+          }
+          fixture_url=postgresql://party_test:party_test@127.0.0.1:5432/party_test
+          run_tests "${ordinary[@]}"
+          for file in "${integration[@]}"; do
+            echo "Fresh disposable fixture: $file"
+            reset_fixture
+            PARTY_FRIEND_TEST_URL="$fixture_url" PARTY_RTC_TEST_URL="$fixture_url" run_tests "$file"
+          done
+          echo "Fresh disposable fixture: test/pny-postgres-isolated.test.js"
+          reset_fixture
+          PARTY_DATABASE_URL="$fixture_url" run_tests test/pny-postgres-isolated.test.js
+          echo "Verified total passing test cases: $total"
