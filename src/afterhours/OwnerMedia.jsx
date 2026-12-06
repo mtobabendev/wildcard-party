@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import OwnerContentEditor from './OwnerContentEditor.jsx'
+import OwnerVaultManager from './OwnerVaultManager.jsx'
 import { browserMediaType } from './ownerEditorRecovery.js'
 import { createCollectionName } from './mediaCollections.js'
 
@@ -196,6 +197,7 @@ export default function OwnerMedia({ owner = true }) {
     {results.length > 0 && <details open><summary>Upload results ({results.length})</summary>
       <ul>{results.map((item, i) => <li key={i}>{item.name}: {item.status}</li>)}</ul>
     </details>}
+    <OwnerVaultManager key={area} area={area} revision={mediaRevision} busy={busy} api={api} onChanged={() => setMediaRevision(value => value + 1)} />
     <p style={{ marginTop: 20 }}>Member view: <a href={'/afterhours-members.html?area=' + area} target="_blank" rel="noopener noreferrer" style={{ color: '#ffb8e4' }}>Open {area}'s private galleries and reels</a></p>
     {owner && <><details style={{ marginTop: 20 }}>
       <summary>Advanced: optional workstation pairing</summary>
