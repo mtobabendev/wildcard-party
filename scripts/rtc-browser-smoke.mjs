@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {normalizeRtcSignal} from '../lib/rtc-signaling.js'
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright')
 const code=await readFile(new URL('../src/comms/native-rtc.js',import.meta.url))
-const html='<video id="local" muted autoplay playsinline></video><video id="remote" autoplay playsinline></video><script type="module">import {createNativeRtc} from "/rtc.js";window.createNativeRtc=createNativeRtc</script>'
+const html='<button id="enable-audio">Enable call audio</button><video id="local" muted autoplay playsinline></video><video id="remote" autoplay playsinline></video><script type="module">import {createNativeRtc} from "/rtc.js";window.createNativeRtc=createNativeRtc</script>'
 let snapshots={}
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost')
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 let browser
 try{
- browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
+ browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
  const base='http://127.0.0.1:'+server.address().port
  for(const mode of ['audio','video','video']){
   snapshots={}
@@ -45,6 +45,7 @@ try{
       onLocal:s=>{window.localTracks=s.getTracks();document.getElementById('local').srcObject=s},
       onRemote:s=>{window.remoteKinds=s.getTracks().map(t=>t.kind);document.getElementById('remote').srcObject=s},
       onState:s=>window.phase=s,onError:e=>{window.err=e.message;window.phase='failed'}})
+    document.getElementById('enable-audio').onclick=()=>document.getElementById('remote').play().catch(e=>window.err=e.message)
     window.session.start()
    },{role:i===0?'caller':'callee',mode})
   }))
@@ -53,6 +54,7 @@ try{
     const state=await p.evaluate(()=>({phase:window.phase,error:window.err,kinds:window.remoteKinds}))
     assert.equal(state.phase,'connected',JSON.stringify(state))
     await p.waitForFunction(m=>window.remoteKinds.includes('audio')&&(m==='audio'||(window.remoteKinds.includes('video')&&document.getElementById('remote').videoWidth>0)),mode,{timeout:10000})
+    if(await p.locator('#remote').evaluate(v=>v.paused))await p.locator('#enable-audio').click()
     if(mode==='video')assert.ok(await p.locator('#remote').evaluate(v=>v.currentTime>0||v.readyState>=2))
     await p.waitForFunction(async m=>{
       const stats=await window.peer.getStats()
