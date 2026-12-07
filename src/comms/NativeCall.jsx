@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createNativeRtc } from './native-rtc.js'
 
 async function requestJson(url, options={}) {
@@ -8,6 +8,17 @@ async function requestJson(url, options={}) {
   return payload
 }
 const post=(body,keepalive=false)=>requestJson('/api/comms/calls',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive})
+// An abandoned action may have succeeded on the server. End only its exact ID;
+// retry once because cleanup can race a transient network/backend failure.
+async function endAbandonedCall(callId){
+  if(!callId)return
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const result=await post({action:'end',callId},true)
+      if(['ended','declined'].includes(result.call?.status))return
+    }catch{/* Best effort: never apply an abandoned action to the current UI. */}
+  }
+}
 
 export default function NativeCall({account,conversation}){
   const [call,setCall]=useState(null)
@@ -23,7 +34,9 @@ export default function NativeCall({account,conversation}){
   const revision=useRef(0), actionBusy=useRef(false)
   const [busy,setBusy]=useState(false)
   const identity=account?.id, conversationId=conversation?.id
-  useEffect(()=>{
+  // Invalidate actions at the committed conversation boundary, before a late
+  // response can publish stale call state during passive effect cleanup.
+  useLayoutEffect(()=>{
     let disposed=false,timer
     setCall(null);setError('')
     async function poll(){
@@ -158,7 +171,7 @@ export default function NativeCall({account,conversation}){
       if(sessionRef.current===active)sessionRef.current=null
       // A conversation change/unmount must not strand an accepted server call.
       // End is participant-scoped and idempotent for this exact call ID.
-      if(!active.ended&&!active.ending)post({action:'end',callId:acceptedId},true).catch(()=>{})
+      if(!active.ended&&!active.ending)void endAbandonedCall(acceptedId)
     }
   },[acceptedId,identity,conversationId])
 
@@ -172,9 +185,12 @@ export default function NativeCall({account,conversation}){
       if(active)active.ended=['ended','declined'].includes(result.call?.status)
       if(active&&!active.ended)throw new Error('Call termination was not confirmed.')
       if(version===revision.current)setCall(['ended','declined'].includes(result.call?.status)?null:result.call||null)
+      else if(['start','accept'].includes(type)&&['ringing','accepted'].includes(result.call?.status)){
+        await endAbandonedCall(result.call.id)
+      }
     }catch(e){
       if(version===revision.current){setError(failure?failure+' Unable to end call: '+e.message:e.message);if(active)setPhase('failed')}
-      else if(active&&!active.ended)post({action:'end',callId:active.callId},true).catch(()=>{})
+      else if(active&&!active.ended)await endAbandonedCall(active.callId)
     }finally{
       if(active)active.ending=false
       actionBusy.current=false;setBusy(false)

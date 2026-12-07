@@ -9,15 +9,17 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(proc
 const entry=String.raw`
 import React from 'react'
 import {createRoot} from 'react-dom/client'
+import {flushSync} from 'react-dom'
 import NativeCall from '/src/comms/NativeCall.jsx'
 import '/src/comms/comms.css'
 const role=new URLSearchParams(location.search).get('role')
 const identity=role==='caller'?'caller':'callee'
 const root=createRoot(document.getElementById('root'))
 window.unmountCall=()=>root.unmount()
-root.render(React.createElement(React.StrictMode,null,React.createElement(NativeCall,{
-  account:{id:identity},conversation:{id:'test-conversation',otherAccount:{handle:role==='caller'?'callee':'caller'}}
-})))
+window.switchConversation=(id='test-conversation')=>flushSync(()=>root.render(React.createElement(React.StrictMode,null,React.createElement(NativeCall,{
+  account:{id:identity},conversation:{id,otherAccount:{handle:role==='caller'?'callee':'caller'}}
+}))))
+window.switchConversation()
 `
 const server=await createServer({
   server:{host:'127.0.0.1',port:0,open:false,hmr:false},
@@ -35,7 +37,23 @@ const server=await createServer({
   }]
 })
 let browser
-let call=null,sequence=0,snapshots={},ends=[]
+let call=null,sequence=0,snapshots={},ends=[],otherCall=null,heldAction=null,failEndId=null
+function holdAction(action,role){
+  let arrived,release
+  const waiting=new Promise(resolve=>{arrived=resolve})
+  const gate=new Promise(resolve=>{release=resolve})
+  heldAction={action,role,arrived,gate}
+  return {waiting,release}
+}
+async function actionResponse(route,role,action,status,record){
+  const hold=heldAction
+  if(hold?.action===action&&hold.role===role){
+    heldAction=null
+    hold.arrived(record)
+    await hold.gate
+  }
+  return response(route,status,{call:record})
+}
 const configuration={iceServers:[],iceTransportPolicy:'all'}
 const response=(route,status,data)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)})
 async function api(route,role){
@@ -45,14 +63,20 @@ async function api(route,role){
       if(call?.status!=='accepted'||url.searchParams.get('rtcCallId')!==call.id)return response(route,404,{error:'Accepted call not found.'})
       return response(route,200,{configuration,signal:snapshots[role==='caller'?'callee':'caller']??null})
     }
-    return response(route,200,{call:['ringing','accepted'].includes(call?.status)?call:null})
+    const selected=url.searchParams.get('conversationId')==='other-conversation'?otherCall:call
+    return response(route,200,{call:['ringing','accepted'].includes(selected?.status)?selected:null})
   }
   const body=request.postDataJSON()
   if(body.action==='start'){
     assert.ok(!['ringing','accepted'].includes(call?.status))
     snapshots={}
     call={id:'call-'+(++sequence),callerAccountId:role,conversationId:'test-conversation',mode:body.mode,status:'ringing'}
-    return response(route,201,{call})
+    return actionResponse(route,role,body.action,201,call)
+  }
+  if(body.action==='end'&&body.callId===otherCall?.id){
+    ends.push({role,id:body.callId})
+    otherCall={...otherCall,status:'ended'}
+    return response(route,200,{call:otherCall})
   }
   assert.equal(body.callId,call.id)
   if(body.action==='accept'){assert.notEqual(role,call.callerAccountId);call={...call,status:'accepted'}}
@@ -62,10 +86,14 @@ async function api(route,role){
     assert.ok(normalized,'invalid RTC snapshot')
     snapshots[role]=normalized
     return response(route,200,{ok:true})
-  }else if(body.action==='end'){ends.push({role,id:body.callId});call={...call,status:'ended'}}
+  }else if(body.action==='end'){
+    ends.push({role,id:body.callId})
+    if(failEndId===body.callId){failEndId=null;return response(route,503,{error:'Synthetic termination failure'})}
+    call={...call,status:'ended'}
+  }
   else if(body.action==='decline')call={...call,status:'declined'}
   else throw new Error('Unexpected action '+body.action)
-  return response(route,200,{call})
+  return actionResponse(route,role,body.action,200,call)
 }
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 async function state(page,text){await page.locator('.comms-call-state strong').filter({hasText:text}).waitFor({timeout:30000})}
@@ -142,10 +170,18 @@ try{
     assert.equal(await a.evaluate(()=>window.captured.find(t=>t.kind==='audio').enabled),false)
     await button(a,'UNMUTE').click()
     assert.equal(await a.evaluate(()=>window.captured.find(t=>t.kind==='audio').enabled),true)
+    failEndId=call.id
+    const beforeEnd=ends.length
+    await button(a,'HANG UP').click()
+    await a.getByRole('alert').filter({hasText:'Synthetic termination failure'}).waitFor({timeout:10000})
+    await state(a,'CONNECTION FAILED')
+    assert.equal(call.status,'accepted')
+    await a.waitForFunction(()=>window.captured.every(t=>t.readyState==='ended'))
     await button(a,'HANG UP').click()
     await Promise.all([idle(a),idle(b)])
     await Promise.all([released(a),released(b)])
     assert.equal(call.status,'ended')
+    assert.equal(ends.slice(beforeEnd).filter(e=>e.id===call.id&&e.role==='caller').length,2)
     await Promise.all(contexts.map(c=>c.close()))
     console.log('NativeCall audio: actual peer media, synthetic blocked playback and real click recovery, collapsed diagnostics, stale stats, mute/unmute, hangup: PASS')
   }
@@ -175,6 +211,49 @@ try{
     assert.equal(await a.evaluate(()=>window.peer),undefined)
     await Promise.all(contexts.map(c=>c.close()))
     console.log('NativeCall permission denial: visible error, no peer allocated, backend call ended: PASS')
+  }
+  // Successful actions deliberately held after the server changes state.
+  // Only the old call ID may be ended, including on retry.
+  for(const scenario of ['accept-switch','accept-unmount','start-switch','start-unmount']){
+    const {contexts,pages:[a,b]}=await pair()
+    const accepting=scenario.startsWith('accept')
+    const page=accepting?b:a, role=accepting?'callee':'caller'
+    let hold
+    if(accepting){
+      await button(a,'AUDIO CALL').click()
+      hold=holdAction('accept',role)
+      await button(b,'ACCEPT').click()
+    }else{
+      hold=holdAction('start',role)
+      await button(a,'AUDIO CALL').click()
+    }
+    const abandoned=await hold.waiting
+    const before=ends.length
+    if(scenario.endsWith('unmount')){
+      await page.evaluate(()=>window.unmountCall())
+      await page.locator('.comms-call').waitFor({state:'detached'})
+    }else{
+      otherCall={id:'other-'+abandoned.id,callerAccountId:role==='caller'?'callee':'caller',conversationId:'other-conversation',mode:'audio',status:'ringing'}
+      await page.evaluate(()=>window.switchConversation('other-conversation'))
+      await idle(page)
+    }
+    if(scenario==='start-switch')failEndId=abandoned.id
+    hold.release()
+    // Wait for the exact cleanup request(s), not a later remote timeout.
+    const until=Date.now()+10000
+    while(call.status!=='ended'&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,50))
+    assert.equal(call.status,'ended',scenario+' abandoned record remains active')
+    const attempts=ends.slice(before).filter(e=>e.role===role)
+    assert.equal(attempts.length,scenario==='start-switch'?2:1)
+    assert.ok(attempts.every(e=>e.id===abandoned.id))
+    if(otherCall){
+      assert.equal(otherCall.status,'ringing')
+      await button(page,'ACCEPT').waitFor({timeout:10000})
+      otherCall=null
+    }
+    assert.equal(await page.evaluate(()=>window.peer),undefined)
+    await Promise.all(contexts.map(c=>c.close()))
+    console.log('NativeCall '+scenario+': obsolete response, exact-ID cleanup, no stale peer: PASS')
   }
 }finally{
   await browser?.close()
