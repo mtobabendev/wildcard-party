@@ -77,6 +77,12 @@ export default function OwnerMedia({ owner = true }) {
           }
           stage='Check catalog'
           const existing = await api({ action: 'check', area, name })
+          if (!existing.exists && existing.maxBytes && file.size > existing.maxBytes) {
+            throw new Error('File exceeds '+Math.floor(existing.maxBytes/1000000)+' MB.')
+          }
+          if (existing.restore && (existing.restore.type !== contentType || existing.restore.size !== file.size)) {
+            throw new Error('Use the original backup for this filename, or choose a new stored filename for a replacement.')
+          }
           if (existing.exists) {
             next.push({ name: name || chosenName || file.name, status: 'Skipped (already exists)' })
           } else if (file.size <= RELAY_MAX_BYTES) {

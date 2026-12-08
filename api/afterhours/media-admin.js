@@ -4,9 +4,8 @@ import { isOwner } from '../../lib/penny-owner.js'
 import { canManageCreators } from '../../lib/creator-admin.js'
 import { validArea, validAccountId } from '../../lib/afterhours-access.js'
 import { validCollectionLabel } from '../../src/afterhours/mediaCollections.js'
-import { uploadLimit, newUploadProvider, storageProviderForKey } from '../../lib/media-storage-routing.js'
 import { decodeRelayBytes } from '../../lib/afterhours-upload-bytes.js'
-import { finishPrivateUpload, startPrivateUpload, privateMediaByName, validMediaSize, validMediaType } from '../../lib/afterhours-media.js'
+import { finishPrivateUpload, startPrivateUpload, privateMediaByName, validMediaSize, validMediaType, privateMediaAvailable, privateUploadProvider, privateStorageProvider, privateUploadLimit } from '../../lib/afterhours-media.js'
 import { issueUploadToken, ownerFromUploadToken, revokeOwnerUploadTokens } from '../../lib/afterhours-agent-token.js'
 
 function bodyOf(req) {
@@ -99,10 +98,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Invalid media metadata.' })
       }
       const existing = body.name ? await mediaStage('catalog-check',()=>privateMediaByName(area, body.name)) : null
+      const exists=await mediaStage('storage-verify',()=>privateMediaAvailable(existing))
       return res.status(200).json({
-        ok: true, area, exists: Boolean(existing), type: existing?.content_type || null,
-        uploadProvider: newUploadProvider(),
-        storageProvider: existing ? storageProviderForKey(existing.storage_key) : null
+        ok: true, area, exists, type: existing?.content_type || null,
+        uploadProvider: privateUploadProvider(), maxBytes: privateUploadLimit(),
+        storageProvider: existing ? privateStorageProvider(existing.storage_key) : null,
+        restore: existing && !exists ? {type:existing.content_type,size:Number(existing.byte_size)} : null
       })
     }
     if (body.action === 'relay') {
@@ -122,12 +123,13 @@ export default async function handler(req, res) {
       const contentType = validMediaType(body.contentType)
       if (!area || !contentType || !validMediaSize(body.byteSize) ||
           !validName(body.name)) {
-        return res.status(400).json({ error: 'Invalid media metadata or file exceeds the configured '+Math.floor(uploadLimit()/1000000)+' MB limit.' })
+        return res.status(400).json({ error: 'Invalid media metadata or file exceeds the configured '+Math.floor(privateUploadLimit()/1000000)+' MB limit.' })
       }
       const upload = await startPrivateUpload({
         ownerId: account.id, area, name: body.name,
-        type: contentType, size: body.byteSize,
+        type: contentType, size: body.byteSize, newVersion: body.newVersion === true,
       })
+      if(!upload)return res.status(409).json({error:'Existing file differs from the saved media record or is already present. Use the original file or a new filename.'})
       return res.status(201).json({ upload })
     }
     if (body.action === 'finish') {

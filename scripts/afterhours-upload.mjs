@@ -66,14 +66,14 @@ export async function run(argv, { token = process.env.WCD_UPLOAD_TOKEN,
   }
   const type = mimeOf(args.name)
   if (!type) throw new Error('Unsupported file type.')
-  if (type === 'audio/mpeg' && current.uploadProvider !== 'supabase') {
-    throw new Error('Owner music uploads require the Supabase storage provider.')
+  if (type === 'audio/mpeg' && !['supabase','r2'].includes(current.uploadProvider)) {
+    throw new Error('Owner music uploads require private media storage.')
   }
   const info = await stat(args.file)
   if (!info.isFile() || info.size < 1 || info.size > 150 * 1024 * 1024) throw new Error('Invalid file size.')
   const bytes = await readFile(args.file)
   const ticket = (await api({ action:'start', area:args.area, name:args.name,
-    contentType:type, byteSize:bytes.length })).upload
+    contentType:type, byteSize:bytes.length, ...(args.newVersion?{newVersion:true}:{}) })).upload
   if (!ticket?.uploadUrl || !ticket?.id || !ticket?.contentType ||
       new URL(ticket.uploadUrl).protocol !== 'https:') throw new Error('Private upload ticket invalid.')
   const response = await fetcher(ticket.uploadUrl, { method:'PUT', redirect:'error',

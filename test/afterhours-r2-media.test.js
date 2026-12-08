@@ -11,7 +11,7 @@ let calls
 function bindings(){
   calls=[]
   return {...env,PRIVATE_MEDIA:{
-    async head(k){calls.push(['head',k]);return k===row.storage_key?{size:payload.length}:null},
+    async head(k){calls.push(['head',k]);return k===row.storage_key?{size:payload.length,httpMetadata:{contentType:'video/mp4'}}:null},
     async get(k,options){calls.push(['get',k,options]);if(k!==row.storage_key)return null;
       const range=options?.range;return {size:payload.length,body:range?payload.slice(range.offset,range.offset+range.length):payload}}
   }}

@@ -1,4 +1,5 @@
 import { verifyR2ReadTicket } from '../../lib/afterhours-r2-ticket.js'
+import { verifyR2UploadTicket } from '../../lib/afterhours-r2-upload.js'
 
 const ORIGINS = new Set(['https://wildcarddev.com','https://www.wildcarddev.com','https://party.wildcarddev.com'])
 function headersFor(request) {
@@ -34,6 +35,32 @@ export function parseByteRange(value,size) {
 export default {
   async fetch(request,env) {
     const headers=headersFor(request)
+    const url=new URL(request.url)
+    if(url.pathname==='/upload'){
+      const origin=request.headers.get('Origin')
+      if(origin&&!ORIGINS.has(origin))return new Response(null,{status:403,headers})
+      if(request.method==='OPTIONS'){
+        if(!ORIGINS.has(origin)||request.headers.get('Access-Control-Request-Method')!=='PUT')return new Response(null,{status:403,headers})
+        headers.set('Access-Control-Allow-Methods','PUT, OPTIONS')
+        headers.set('Access-Control-Allow-Headers','Content-Type')
+        return new Response(null,{status:204,headers})
+      }
+      if(request.method!=='PUT')return new Response(null,{status:405,headers})
+      try{
+        const ticket=await verifyR2UploadTicket(url,env.PARTY_R2_MEDIA_SECRET)
+        if(!ticket)return new Response(null,{status:403,headers})
+        if(request.headers.get('Content-Type')!==ticket.type || request.headers.get('Content-Length')!==String(ticket.size) || !request.body)
+          return new Response(null,{status:400,headers})
+        // Native conditional creation: a replay or concurrent request cannot replace a ready object.
+        const object=await env.PRIVATE_MEDIA.put(ticket.key,request.body,{
+          onlyIf:new Headers({'If-None-Match':'*'}),
+          httpMetadata:{contentType:ticket.type,cacheControl:'private, no-store'}
+        })
+        if(!object)return new Response(null,{status:409,headers})
+        if(object.size!==ticket.size)return new Response(null,{status:503,headers})
+        return new Response(null,{status:201,headers})
+      }catch{return new Response(null,{status:503,headers})}
+    }
     if(!['GET','HEAD'].includes(request.method)) {
       headers.set('Allow','GET, HEAD')
       return new Response(null,{status:405,headers})
@@ -48,7 +75,7 @@ export default {
         const meta=await env.PRIVATE_MEDIA.head(key)
         if(!meta)return new Response(null,{status:404,headers})
         if(request.method==='HEAD'){
-          headers.set('Content-Type',type)
+          headers.set('Content-Type',meta.httpMetadata?.contentType || 'application/octet-stream')
           headers.set('Content-Length',String(meta.size))
           return new Response(null,{status:200,headers})
         }
