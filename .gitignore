@@ -1,2 +1,3 @@
 .vercel
 .env*
+workers/private-media/.wrangler/
