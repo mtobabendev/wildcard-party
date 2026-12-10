@@ -110,7 +110,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
       ) : (
         <CommsPanel key={account.id} account={account} accountLoading={false}
           onRequireSignIn={() => { setAccount(null); setUnread(0); onStatus?.(0, false) }}
-          allowCalls={!embedded} onUnreadCountChange={count => { setUnread(count); onStatus?.(count, true) }} />
+          allowCalls={true} onUnreadCountChange={count => { setUnread(count); onStatus?.(count, true) }} />
       )}
     </main>
   )
