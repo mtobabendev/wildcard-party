@@ -6,6 +6,12 @@ import './MemberArea.css'
 
 const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica']
 const VIEWS = ['galleries', 'reels', 'music']
+// Recording ID -> approved image ID; filled as Kandy supplies artwork.
+const KANDY_COVERS = Object.freeze({})
+function KandyCover({ track, media }) {
+  const art = media.find(item => item.id === KANDY_COVERS[track.id] && item.type.startsWith('image/'))
+  return <span className="vault__song-cover" data-cover-for={track.id}>{art ? <img src={mediaSrc(art.id)} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">♫<small>Cover art pending</small></span>}</span>
+}
 // Page assets remain available by filename, but are not vault content.
 const PENNY_FRIEND_ASSETS = new Set(["KandyOnlyFans2.jpg","mia-slides.webp","brooke-slides.webp","aisha-moon-slides.webp","angel-jessy-slides.webp","lacie-heart-slides.webp","snow-bird-slides.webp","evemarie-slides.webp","karley-stokes-slides.webp"])
 
@@ -53,6 +59,9 @@ export default function MemberArea() {
   const [media, setMedia] = useState([])
   const [view, setView] = useState(initialView)
   const [selectedSongId, setSelectedSongId] = useState('')
+  const covers = embedded && area === 'kandy' && new URLSearchParams(window.location.search).get('layout') === 'covers'
+  const [musicQuery, setMusicQuery] = useState('')
+  const musicRef = useRef(null)
   const [retry, setRetry] = useState(0)
   const [viewer, setViewer] = useState(null)
   const [owner, setOwner] = useState(false)
@@ -203,6 +212,7 @@ export default function MemberArea() {
   const reels = status === 'approved' ? media.filter(item => item?.type?.startsWith('video/')).length : 0
   const musicTracks = status === 'approved' && area === 'kandy' ? groupPrivateMedia(media, 'music').flatMap(group => group.items) : []
   const songs = musicTracks.length
+  const visibleTracks = covers ? musicTracks.filter(track => track.title.toLowerCase().includes(musicQuery.trim().toLowerCase())) : musicTracks
   const currentTrackIndex = Math.max(0, musicTracks.findIndex(item => item.id === selectedSongId))
   const currentTrack = musicTracks[currentTrackIndex] || null
   const nextTrack = () => setSelectedSongId(musicTracks[(currentTrackIndex + 1) % musicTracks.length]?.id || '')
@@ -247,16 +257,17 @@ export default function MemberArea() {
             ↻ Refresh collection
           </button>
         </nav>}
-        {view === 'music' && area === 'kandy' && musicTracks.length > 0 && <section className="vault__music" aria-label="Kandy's music">
+        {view === 'music' && area === 'kandy' && musicTracks.length > 0 && <section className={covers ? "vault__music vault__music--covers" : "vault__music"} aria-label="Kandy's music">
           <header><h2>♫ Kandy's Music</h2><p>Original songs · WildCard DEV private stream · No Suno required</p></header>
           <div className="vault__music-player">
             <strong>{currentTrack?.title}</strong>
-            <audio key={currentTrack?.id} controls playsInline preload="metadata" src={currentTrack ? mediaSrc(currentTrack.id) : undefined} onEnded={nextTrack} aria-label={currentTrack?.title || 'Kandy music player'} />
+            <audio key={currentTrack?.id} controls ref={musicRef} playsInline autoPlay={covers && !!selectedSongId} preload={covers ? "none" : "metadata"} src={currentTrack ? mediaSrc(currentTrack.id) : undefined} onEnded={nextTrack} aria-label={currentTrack?.title || 'Kandy music player'} />
             <nav aria-label="Music playback"><button type="button" onClick={previousTrack} disabled={musicTracks.length < 2}>← Previous</button><span>{currentTrackIndex + 1} / {musicTracks.length}</span><button type="button" onClick={nextTrack} disabled={musicTracks.length < 2}>Next →</button></nav>
           </div>
-          <ol className="vault__music-list">{musicTracks.map((track, index) => <li key={track.id}>
-            <button type="button" aria-current={currentTrack?.id === track.id ? 'true' : undefined} onClick={() => setSelectedSongId(track.id)}>
-              <span aria-hidden="true">{currentTrack?.id === track.id ? '♫' : String(index + 1).padStart(2,'0')}</span><span>{track.title}</span>
+          {covers && <label className="vault__music-search">Search songs <input type="search" value={musicQuery} onChange={event => setMusicQuery(event.target.value)} placeholder="Search Kandy’s music" /><small>{visibleTracks.length} of {songs} recordings</small></label>}
+          <ol className="vault__music-list">{visibleTracks.map((track, index) => <li key={track.id}>
+            <button type="button" aria-current={currentTrack?.id === track.id ? 'true' : undefined} onClick={() => { setSelectedSongId(track.id); if(covers && currentTrack?.id === track.id) musicRef.current?.play().catch(() => {}) }}>
+              {covers ? <KandyCover track={track} media={media} /> : <span aria-hidden="true">{currentTrack?.id === track.id ? '♫' : String(index + 1).padStart(2,'0')}</span>}<span>{track.title}</span>
             </button>
           </li>)}</ol>
         </section>}

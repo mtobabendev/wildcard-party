@@ -67,3 +67,13 @@
 .vault__music-list button:hover, .vault__music-list button[aria-current="true"] { border-color:#d8a5ff; background:#5d2e75; }
 .vault__music-list button > span:first-child { flex:0 0 2rem; text-align:center; font-weight:800; color:#f5c2ff; }
 .vault__music button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
+/* Cover layout is opt-in for PennyVideos. */
+.vault__music--covers .vault__music-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:12px}
+.vault__music--covers .vault__music-list button{display:grid;align-content:start;gap:.5rem;height:100%;padding:8px}
+.vault__music--covers .vault__song-cover{display:grid;place-items:center;aspect-ratio:1;width:100%;overflow:hidden;border-radius:7px;background:radial-gradient(circle,#60336d,#1a1026);font-size:2rem}
+.vault__song-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.vault__song-cover>span{display:grid;place-items:center;line-height:1.2}
+.vault__song-cover small{font-size:.62rem;font-weight:500}
+.vault__music--covers .vault__music-player{position:sticky;top:0;z-index:2}
+.vault__music-search{display:grid;gap:.25rem;font-size:.85rem}.vault__music-search input{min-width:0;padding:8px;color:inherit;background:#160c25;border:1px solid #b58add;border-radius:7px}.vault__music-search small{color:#e7c6ed}
