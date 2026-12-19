@@ -178,18 +178,17 @@ test('Kandy mirror plays a silent loop with or without an independently chosen s
 test('Erica’s shared reels, verified following link and clean-code CTA stay separate from managed posts',()=>{
  const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
  const source=html.slice(html.indexOf('const ericaReels='),html.indexOf('function renderProfile('))
- const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],dataset:{},append(...children){this.children.push(...children)}})
+ const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],dataset:{},append(...children){this.children.push(...children)},setAttribute(key,value){this[key]=value}})
  const showModal=(title,body)=>({title,body})
- const render=new Function('node','showModal',source+';return {reels:ericaReels,following:ericaFollowing,card:ericaReelCard,modal:showEricaFollowing}')(node,showModal)
+ const render=new Function('node','showModal','window','decorativeSource',source+';return {reels:ericaReels,following:ericaFollowing,card:ericaReelCard,modal:showEricaFollowing}')(node,showModal,{matchMedia:()=>({matches:false})},(video,src)=>{video.src=src})
  assert.deepEqual(render.reels.map(r=>r.id),['C7chci0BxcH','DffBvejhqOM','Df49Kw7tc5c'])
  assert.deepEqual(render.following.map(r=>r.handle),['its.averystrrr'])
  for(const reel of render.reels){
   const card=render.card(reel)
   assert.equal(card.dataset.reel,reel.id)
   const frame=card.children[1]
-  assert.equal(frame.tagName,'IFRAME')
-  assert.equal(frame.loading,'lazy')
-  assert.equal(frame.src,'https://www.instagram.com/reel/'+reel.id+'/embed/')
+  if(reel.fallback){assert.equal(frame.tagName,'VIDEO');assert.equal(frame.src,'/assets/erica-creative-spotlight.mp4');for(const k of ['muted','loop','playsInline','autoplay'])assert.equal(frame[k],true)}
+  else{assert.equal(frame.tagName,'IFRAME');assert.equal(frame.loading,'lazy');assert.equal(frame.src,'https://www.instagram.com/reel/'+reel.id+'/embed/')}
   assert.equal(card.children[3].children[0].href,'https://www.instagram.com/reel/'+reel.id+'/')
  }
  assert.equal(render.card(render.reels[1]).children[3].children[1].href,'https://www.instagram.com/its.averystrrr/')

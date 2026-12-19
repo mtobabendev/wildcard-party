@@ -33,6 +33,7 @@ video[data-wcd-decorative]{pointer-events:none}.kandy-mirror-video{margin:0 auto
 .erica-reel{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0 0 14px}
 .erica-reel h3{font-size:16px;margin:0 0 8px;color:var(--text)}
 .erica-reel p{margin:8px 0;white-space:normal;overflow-wrap:anywhere}
+.erica-reel .spotlight-video{display:block;width:100%;max-width:340px;height:auto;aspect-ratio:480/854;margin:10px auto;border-radius:8px;background:#140c15;object-fit:contain}
 .erica-reel iframe{display:block;width:100%;max-width:400px;height:clamp(360px,145vw,560px);margin:10px auto;border:0;border-radius:8px;background:#140c15}
 .erica-reel-links,.erica-follow-list{display:grid;gap:8px;margin-top:12px}
 .erica-reel-links a,.erica-follow-list a{display:inline-flex;align-items:center;min-height:44px;width:fit-content;max-width:100%;overflow-wrap:anywhere}
@@ -194,7 +195,7 @@ function profileCover(who,config){const existing=assetNode(who,config?.coverVide
 
 // Only verified handles receive profile links. Instagram retains control of playback.
 const ericaReels=[
- {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null},
+ {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4'},
  {id:'DffBvejhqOM',title:'Girls get things done',note:'Now THIS is why we love working with the girls at WildCard DEV. They know how to get things done! 😂💜 — Erica & Penny',handle:'its.averystrrr'},
  {id:'Df49Kw7tc5c',title:'Women who code',note:'Ladies, show me your cleanest code! I’m looking for women who build with precision, keep things simple, preserve what works, and verify every change — just like Penny’s French Maid Protocol. Send us a project or portfolio you’re proud of. — Erica, Director of IT',handle:null,cta:true}
 ];
@@ -202,7 +203,11 @@ const ericaFollowing=ericaReels.filter(r=>r.handle);
 function instagramLink(url,label,cls=''){const a=node('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 function ericaReelCard(reel){
  const card=node('article','erica-reel');card.dataset.reel=reel.id;
- const title=node('h3','',reel.title),frame=node('iframe');frame.title=reel.title+' — Instagram reel';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay; fullscreen; encrypted-media';frame.allowFullscreen=true;frame.src='https://www.instagram.com/reel/'+reel.id+'/embed/';
+ const title=node('h3','',reel.title);let frame;
+ // The original embed reports this reel unavailable. Play the supplied local copy,
+ // retaining its attribution and original link rather than guessing cross-origin status.
+ if(reel.fallback){frame=node('video','spotlight-video');frame.muted=true;frame.defaultMuted=true;frame.loop=true;frame.playsInline=true;frame.preload='none';frame.autoplay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;frame.setAttribute('aria-label',reel.title+' — supplied video copy');if(frame.autoplay)decorativeSource(frame,reel.fallback);else{frame.src=reel.fallback;frame.controls=true;frame.disablePictureInPicture=true}}
+ else{frame=node('iframe');frame.title=reel.title+' — Instagram reel';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay; fullscreen; encrypted-media';frame.allowFullscreen=true;frame.src='https://www.instagram.com/reel/'+reel.id+'/embed/';}
  const links=node('div','erica-reel-links');links.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/','Watch original on Instagram ↗'));
  if(reel.handle)links.append(instagramLink('https://www.instagram.com/'+reel.handle+'/','@'+reel.handle+' ↗'));
  if(reel.cta){const a=node('a','primary','Show us your code');a.href='mailto:penny@wildcarddev.com?subject=Clean%20code%20for%20Erica';links.append(a)}
