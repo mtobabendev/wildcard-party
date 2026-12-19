@@ -26,7 +26,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
     if(!strip)return
     let active=true;setRepostChoice('');setRepostChoices([])
     Promise.all(AREAS.filter(who=>who!==area).map(async who=>{
-      try{const r=await fetch(api(who,'stripagram'),{credentials:'same-origin',cache:'no-store'});if(!r.ok)return [];const d=await r.json();return [...(d.content?.posts??[]).map(p=>({area:who,id:p.id,title:p.title})),...(who==='erica'?[{area:who,id:'ig-DffBvejhqOM',title:'Girls get things done'},{area:who,id:'ig-Df49Kw7tc5c',title:'Women who code'}]:[])]}catch{return []}
+      try{const r=await fetch(api(who,'stripagram'),{credentials:'same-origin',cache:'no-store'});if(!r.ok)return [];const d=await r.json();const rows=[...(d.content?.posts??[]).map(p=>({area:who,id:p.id,title:p.title})),...(who==='erica'?[{area:who,id:'99bd9a80-8fab-4449-8755-ad336c1c07ac',title:'Velvet & Violet'},{area:who,id:'e5d73665-8585-4ee7-acc1-3b8073a82612',title:'After Hours Swim'},{area:who,id:'ig-DffBvejhqOM',title:'Girls get things done'},{area:who,id:'ig-Df49Kw7tc5c',title:'Women who code'}]:[])];return [...new Map(rows.map(row=>[row.id,row])).values()]}catch{return []}
     })).then(rows=>{if(active)setRepostChoices(rows.flat())})
     return ()=>{active=false}
   },[strip,area])
