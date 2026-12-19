@@ -92,6 +92,7 @@ export function contentMediaValid(content, media, {allowAudio=false}={}) {
     (!content.profileVideoId || ['video/mp4', 'video/webm'].includes(items.get(content.profileVideoId))) &&
     (content.orbitCards ?? emptyOrbitCards()).every(id => id === null || id === 'blank' || Boolean(items.get(id)?.startsWith('image/'))) &&
     content.posts.every(p => !p.mediaId || /^(image|video)\//.test(items.get(p.mediaId) || '') || (allowAudio && items.get(p.mediaId)==='audio/mpeg')) &&
+    content.posts.every(p=>(!p.posterId||Boolean(items.get(p.posterId)?.startsWith('image/')))&&(p.galleryIds??[]).every(id=>Boolean(items.get(id)?.startsWith('image/')))) &&
     magazineImageRefs(content.magazine).every(id=>Boolean(items.get(id)?.startsWith('image/'))) &&
     Object.values(content.postOverrides ?? {}).every(p=>p.mediaMode!=='replace'||/^(image|video)\//.test(items.get(p.mediaId)||''))
 }

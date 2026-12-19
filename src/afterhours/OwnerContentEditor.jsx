@@ -3,7 +3,7 @@ import './MagazineEditor.css'
 import { mergeCreatorDraft } from './ownerEditorRecovery.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
 import { emptyContent, emptyOrbitCards, emptyMagazine, magazineSlots, magazineStaff, magazineLinkLimit, extraImageLimit, magazineHref } from './contentModel.js'
-import { STRIPAGRAM_POST_DEFAULTS } from './stripagramModel.js'
+import { STRIPAGRAM_POST_DEFAULTS, STRIPAGRAM_REACTIONS } from './stripagramModel.js'
 import { BUILTIN_POSTS } from './builtinPosts.js'
 import { CATALOG_AREAS, CATALOG_SURFACES, createCatalog, parseCatalog, restoreDraft } from './catalogBackup.js'
 const AREAS=['penny','kandy','ashley','lucy','erica']
@@ -20,6 +20,16 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
   const strip=surface==='stripagram'
   const [content,setContent]=useState(emptyContent)
   const [media,setMedia]=useState([])
+  const [repostChoices,setRepostChoices]=useState([])
+  const [repostChoice,setRepostChoice]=useState('')
+  useEffect(()=>{
+    if(!strip)return
+    let active=true;setRepostChoice('');setRepostChoices([])
+    Promise.all(AREAS.filter(who=>who!==area).map(async who=>{
+      try{const r=await fetch(api(who,'stripagram'),{credentials:'same-origin',cache:'no-store'});if(!r.ok)return [];const d=await r.json();return [...(d.content?.posts??[]).map(p=>({area:who,id:p.id,title:p.title})),...(who==='erica'?[{area:who,id:'ig-DffBvejhqOM',title:'Girls get things done'},{area:who,id:'ig-Df49Kw7tc5c',title:'Women who code'}]:[])]}catch{return []}
+    })).then(rows=>{if(active)setRepostChoices(rows.flat())})
+    return ()=>{active=false}
+  },[strip,area])
   const [revision,setRevision]=useState(0)
   const [base,setBase]=useState(null)
   const [ready,setReady]=useState(false)
@@ -237,6 +247,13 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
         <button type="button" disabled={!dirty} onClick={save}>Save changes</button>
         <p role="status" aria-live="polite">{message}</p>
       </section>}
+      {strip&&<section style={{border:'1px solid #785879',borderRadius:8,padding:12,margin:'12px 0'}}>
+        <h3>Creator reposts</h3>
+        <p>Reposts reference the original post and keep its original media permissions.</p>
+        <select aria-label="Original creator post to repost" value={repostChoice} onChange={e=>setRepostChoice(e.target.value)} style={{width:'100%'}}><option value="">Choose another creator's post</option>{repostChoices.map(p=><option key={p.area+'/'+p.id} value={p.area+'/'+p.id}>{p.area} · {p.title}</option>)}</select>
+        <button type="button" disabled={!repostChoice||content.reposts?.length>=60||content.reposts?.some(r=>r.area+'/'+r.id===repostChoice)} onClick={()=>{const [source,id]=repostChoice.split('/');edit(c=>({...c,reposts:[{area:source,id},...(c.reposts??[])]}));setRepostChoice('')}}>Add repost</button>
+        {(content.reposts??[]).map(r=><div key={r.area+'/'+r.id}>{r.area} · {repostChoices.find(p=>p.area===r.area&&p.id===r.id)?.title??'Original unavailable'} <button type="button" onClick={()=>edit(c=>({...c,reposts:(c.reposts??[]).filter(x=>x.area!==r.area||x.id!==r.id)}))}>Remove repost</button></div>)}
+      </section>}
       <h3>Posts (newest first)</h3>
       <button type="button" disabled={content.posts.length>=30} onClick={()=>edit(c=>({...c,posts:[{id:crypto.randomUUID(),title:'New post',body:'',mediaId:null,link:'',...(strip?STRIPAGRAM_POST_DEFAULTS:{})},...c.posts]}))}>+ New post</button>
       {content.posts.map(p=><div key={p.id} style={{display:'grid',gap:8,margin:'12px 0',padding:12,border:'1px solid #785879',borderRadius:8}}>
@@ -248,7 +265,17 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
           <label>Poster color <input type="color" value={p.spot} onChange={e=>patch(p.id,{spot:e.target.value})}/></label>
           <label>Demo applause count <input type="number" min={0} max={1000000} value={p.likes} onChange={e=>patch(p.id,{likes:Number(e.target.value)})}/></label>
         </div>}
-        <label>Attachment {pick(p.mediaId,id=>patch(p.id,{mediaId:id}))}</label>
+        <label>Attachment {pick(p.mediaId,id=>patch(p.id,{mediaId:id,...(strip?{posterId:null,...(id?{galleryIds:[]}: {})}: {})}))}</label>
+        {strip&&<div style={{display:'grid',gap:8}}>
+          {p.mediaId&&<label>Video thumbnail (optional) {pick(p.posterId,id=>patch(p.id,{posterId:id}),'image')}</label>}
+          <strong>Swipeable photo gallery</strong>
+          {(p.galleryIds??[]).map((id,i)=><div key={i} style={{display:'grid',gap:4}}>{pick(id,next=>{if(next&&!p.galleryIds.includes(next))patch(p.id,{galleryIds:p.galleryIds.map((v,j)=>j===i?next:v),mediaId:null,posterId:null})},'image')}<button type="button" onClick={()=>patch(p.id,{galleryIds:p.galleryIds.filter((v,j)=>j!==i)})}>Remove photo {i+1}</button></div>)}
+          <label>Add photo <select value="" onChange={e=>{if(e.target.value)patch(p.id,{galleryIds:[...(p.galleryIds??[]),e.target.value],mediaId:null,posterId:null})}} disabled={(p.galleryIds??[]).length>=12} style={{width:'100%'}}><option value="">Choose image</option>{media.filter(m=>m.type.startsWith('image/')&&!(p.galleryIds??[]).includes(m.id)).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+          <strong>Collaborators</strong>
+          {AREAS.filter(who=>who!==area).map(who=><label key={who}><input type="checkbox" checked={(p.collaborators??[]).includes(who)} onChange={e=>patch(p.id,{collaborators:e.target.checked?[...(p.collaborators??[]),who]:(p.collaborators??[]).filter(x=>x!==who)})}/> {who}</label>)}
+          <strong>Creator reactions</strong>
+          {AREAS.filter(who=>who!==area).map(who=><label key={who}>{who} <select value={p.reactions?.[who]??''} onChange={e=>{const reactions={...(p.reactions??{})};if(e.target.value)reactions[who]=e.target.value;else delete reactions[who];patch(p.id,{reactions})}}><option value="">No reaction</option>{STRIPAGRAM_REACTIONS.map(emoji=><option key={emoji}>{emoji}</option>)}</select></label>)}
+        </div>}
         <label>Internal page link (optional) <input style={{width:'100%',boxSizing:'border-box'}} maxLength={300} placeholder="/creators" value={p.link} onChange={e=>patch(p.id,{link:e.target.value})}/></label>
         <button type="button" onClick={()=>{if(window.confirm('Remove this post? Media will remain in storage.'))edit(c=>({...c,posts:c.posts.filter(x=>x.id!==p.id)}))}}>Remove post</button>
       </div>)}

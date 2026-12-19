@@ -194,6 +194,35 @@ test('Erica’s shared reels, verified following link and clean-code CTA stay se
  }
  assert.equal(render.card(render.reels[1]).children[3].children[1].href,'https://www.instagram.com/its.averystrrr/')
  assert.match(render.card(render.reels[2]).children[3].children[1].href,/^mailto:penny@wildcarddev\.com\?subject=/)
- assert.match(html,/person==='erica'&&label==='following'/)
+ assert.match(html,/label==='following'\?button\('','following-control',person==='erica'\?showEricaFollowing/)
  assert.match(html,/view==='profile'&&person==='erica'&&!query/)
+})
+
+test('Stripagram galleries and creator collaboration metadata validate without weakening media access',()=>{
+ const c=emptyStripagram('erica')
+ const image='00000000-0000-4000-8000-000000000221',image2='00000000-0000-4000-8000-000000000222',video='00000000-0000-4000-8000-000000000223'
+ const p={id:'00000000-0000-4000-8000-000000000225',title:'Gallery',body:'After Hours',mediaId:null,link:'',place:'Gallery',type:'backstage',subtitle:'',mark:'E',spot:'#653b94',likes:0,galleryIds:[image,image2],collaborators:['penny'],reactions:{penny:'💜'}}
+ c.posts=[p];c.reposts=[{area:'penny',id:'00000000-0000-4000-8000-000000000001'}]
+ assert.deepEqual(normalizeStripagram(c,'erica'),c)
+ assert.equal(normalizeStripagram({...c,posts:[{...p,galleryIds:[image,image]}]},'erica'),null)
+ assert.equal(normalizeStripagram({...c,posts:[{...p,mediaId:video}]},'erica'),null)
+ assert.equal(normalizeStripagram({...c,posts:[{...p,collaborators:['erica']}]},'erica'),null)
+ assert.equal(normalizeStripagram({...c,posts:[{...p,reactions:{penny:'<script>'}}]},'erica'),null)
+ assert.equal(normalizeStripagram({...c,reposts:[{area:'erica',id:p.id}]},'erica'),null)
+ assert.equal(normalizeStripagram({...c,reposts:[{area:'lucy',id:'ig-DffBvejhqOM'}]},'erica'),null)
+})
+test('Creator content save enforces private gallery media and image thumbnails',async()=>{
+ const image='00000000-0000-4000-8000-000000000221',image2='00000000-0000-4000-8000-000000000222',video='00000000-0000-4000-8000-000000000223'
+ const content=emptyStripagram('erica')
+ const p={id:'00000000-0000-4000-8000-000000000225',title:'Gallery',body:'After Hours',mediaId:null,link:'',place:'Gallery',type:'backstage',subtitle:'',mark:'E',spot:'#653b94',likes:0,galleryIds:[image,image2],collaborators:['penny'],reactions:{penny:'💜'}}
+ content.posts=[p];const media=[{id:image,type:'image/webp'},{id:image2,type:'image/webp'},{id:video,type:'video/mp4'}]
+ let saved
+ const handler=createContentHandler({account:async()=>({id:'owner'}),owner:()=>true,list:async()=>media,stripSave:async(area,rev,c)=>{saved=c;return {revision:rev+1,content:c}}})
+ const req={method:'POST',headers:{host:'party.wildcarddev.com',origin:'https://party.wildcarddev.com'},query:{area:'erica',surface:'stripagram'},body:{revision:0,content}}
+ const res={setHeader(){},status(n){this.code=n;return this},json(d){this.data=d;return this}}
+ await handler(req,res);assert.equal(res.code,200);assert.deepEqual(saved.posts[0].galleryIds,[image,image2])
+ req.body.content.posts=[{...p,galleryIds:[video]}];await handler(req,res);assert.equal(res.code,400)
+ req.body.content.posts=[{...p,galleryIds:[],mediaId:video,posterId:image}];await handler(req,res);assert.equal(res.code,200)
+ req.body.content.posts=[{...p,galleryIds:[],mediaId:video,posterId:video}];await handler(req,res);assert.equal(res.code,400)
+ req.body.content.posts=[{...p,galleryIds:['00000000-0000-4000-8000-000000000999']}];await handler(req,res);assert.equal(res.code,400)
 })

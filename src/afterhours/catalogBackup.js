@@ -3,7 +3,7 @@ import {normalizeStripagram} from './stripagramModel.js'
 export const CATALOG_AREAS=['penny','kandy','ashley','lucy','erica']
 export const CATALOG_SURFACES=['afterhours','stripagram']
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const normalize=(surface,content,area)=>surface==='stripagram'?normalizeStripagram(content):normalizeContent(content,area)
+const normalize=(surface,content,area)=>surface==='stripagram'?normalizeStripagram(content,area):normalizeContent(content,area)
 function mediaList(value){
  if(!Array.isArray(value)||value.length>1000)throw Error('Invalid media inventory.')
  const ids=new Set()
@@ -51,7 +51,7 @@ export function restoreDraft(catalog,area,surface,currentMedia){
  const draft={...page.content}
  for(const name of ['bannerId','coverVideoId','avatarId','profileVideoId'])draft[name]=bind(draft[name])
  draft.orbitCards=draft.orbitCards.map(bind)
- draft.posts=draft.posts.map(p=>({...p,mediaId:bind(p.mediaId)}))
+ draft.posts=draft.posts.map(p=>({...p,mediaId:bind(p.mediaId),...(p.posterId!==undefined?{posterId:bind(p.posterId)}:{}),...(p.galleryIds?{galleryIds:p.galleryIds.map(bind)}:{})}))
  if(failures.size)throw Error('Resolve media before restoring: '+[...failures].join('; '))
  draft.postOverrides=Object.fromEntries(Object.entries(draft.postOverrides??{}).map(([id,p])=>[id,p.mediaMode==='replace'?{...p,mediaId:bind(p.mediaId)}:p]))
  if(failures.size)throw Error('Resolve media before restoring: '+[...failures].join('; '))
