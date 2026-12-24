@@ -59,7 +59,7 @@ test('direct routing is default, optional TURN uses expiring credentials',()=>{
 })
 
 import {randomUUID} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 import pg from 'pg'
 import {ensureSocialSchema} from '../lib/social-db.js'
 import {registerAccount,createSession,ensureIdentitySchema} from '../lib/auth-db.js'
@@ -121,4 +121,16 @@ test('isolated PostgreSQL: authenticated signal exchange, participant isolation 
 
 test('LAN-only RTC never requests STUN or TURN',()=>{
  assert.deepEqual(rtcConfiguration('account',{RTC_LAN_ONLY:'1',RTC_TURN_URLS:'turn:relay.example:3478',RTC_TURN_SECRET:'test-secret'},0),{iceServers:[],iceTransportPolicy:'all'})
+})
+test('native calling has no retired commercial SDK or token endpoint',()=>{
+ const root=path=>new URL('../'+path,import.meta.url)
+ const pkg=JSON.parse(readFileSync(root('package.json'),'utf8'))
+ for(const section of ['dependencies','devDependencies','optionalDependencies']){
+  assert.equal(pkg[section]?.twilio,undefined)
+  assert.equal(pkg[section]?.['twilio-video'],undefined)
+ }
+ assert.equal(existsSync(root('api/comms/video-token.js')),false)
+ assert.equal(existsSync(root('src/comms/TwilioCall.jsx')),false)
+ const source=readFileSync(root('src/comms/CommsPanel.jsx'),'utf8')
+ assert.match(source,/<NativeCall account=/)
 })
