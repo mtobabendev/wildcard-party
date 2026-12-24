@@ -118,3 +118,7 @@ test('isolated PostgreSQL: authenticated signal exchange, participant isolation 
  assert.equal((await request('POST',a,{action:'signal',callId,signal:offer})).code,404)
  assert.equal((await request('POST',a,{action:'start',conversationId:conversation.id,mode:'audio'})).code,201)
 })
+
+test('LAN-only RTC never requests STUN or TURN',()=>{
+ assert.deepEqual(rtcConfiguration('account',{RTC_LAN_ONLY:'1',RTC_TURN_URLS:'turn:relay.example:3478',RTC_TURN_SECRET:'test-secret'},0),{iceServers:[],iceTransportPolicy:'all'})
+})
