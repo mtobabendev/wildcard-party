@@ -115,3 +115,9 @@ test('Stripagram reserves known clip dimensions and remembers private video geom
  assert.doesNotMatch(html,/\.managed-post-media\[data-wcd-decorative\]:not\(\[src\]\)/)
  assert.match(html,/video\[data-wcd-decorative\]\{pointer-events:none\}/)
 })
+
+test('native music controls reserve visible geometry independently of decorative video sizing',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ assert.match(html,/audio\.managed-post-media,audio\.managed-profile-video\{width:100%;max-width:480px;height:54px;max-height:none;margin-inline:auto\}/)
+ assert.match(html,/audio\.controls=true;audio\.preload='none'/)
+})
