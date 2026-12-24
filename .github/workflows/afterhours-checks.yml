@@ -32,5 +32,9 @@ jobs:
           node-version: '24'
       # Party currently has no lockfile; do not enable npm caching or npm ci yet.
       - run: npm install --no-audit --no-fund --no-package-lock
-      - run: node --test test/afterhours-*.test.js
+      - name: After Hours tests including rendered native audio controls
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_BIN"
+          node --test test/afterhours-*.test.js
       - run: npm run build

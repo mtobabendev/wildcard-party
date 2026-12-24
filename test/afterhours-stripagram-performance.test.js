@@ -121,3 +121,25 @@ test('native music controls reserve visible geometry independently of decorative
  assert.match(html,/audio\.managed-post-media,audio\.managed-profile-video\{width:100%;max-width:480px;height:54px;max-height:none;margin-inline:auto\}/)
  assert.match(html,/audio\.controls=true;audio\.preload='none'/)
 })
+
+
+test('Chromium renders compact native music controls without loading any media', {skip:!process.env.CHROME_BIN}, async()=>{
+ const {spawnSync}=await import('node:child_process')
+ const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs')
+ const {tmpdir}=await import('node:os')
+ const {join}=await import('node:path')
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
+ const css=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(match=>match[1]).join('\n')
+ assert.ok(css.includes('audio.managed-post-media'))
+ const dir=mkdtempSync(join(tmpdir(),'wc-audio-layout-'))
+ try{
+  const fixture=join(dir,'audio.html')
+  // Reuse the page stylesheet and the actual class names. No media source or network request.
+  writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>'+css+'</style><div id="phone" style="width:320px"><audio class="managed-post-media" controls preload="none"></audio></div><div id="desktop" style="width:700px"><audio class="managed-profile-video" controls preload="none"></audio></div><pre id="result"></pre><script>document.getElementById("result").textContent=JSON.stringify([...document.querySelectorAll("audio")].map(a=>({width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height,controls:a.controls,src:a.getAttribute("src")})))</script>')
+  const run=spawnSync(process.env.CHROME_BIN,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--user-data-dir='+join(dir,'chrome'),'--window-size=1440,900','--dump-dom','file://'+fixture],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024})
+  assert.equal(run.status,0,run.error?.message||run.stderr)
+  const result=JSON.parse(run.stdout.match(/<pre id="result">([^<]+)<\/pre>/)?.[1]||'null')
+  assert.deepEqual(result,[{width:320,height:54,controls:true,src:null},{width:480,height:54,controls:true,src:null}])
+  console.log('Rendered native audio control sizes:',JSON.stringify(result))
+ }finally{rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:200})}
+})
