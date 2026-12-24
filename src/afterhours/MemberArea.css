@@ -26,7 +26,6 @@
 .vault__image-wrap { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: linear-gradient(135deg, #3a1746, #180d25); }
 .vault__image-wrap img, .vault__image-wrap video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .vault__play { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #fff; font-size: 2.5rem; text-shadow: 0 0 20px #000; }
-.vault__tile-title { display: block; padding: .65rem .75rem; font-size: .84rem; font-weight: 700; overflow-wrap: anywhere; }
 .vault__empty { border: 1px dashed #805580; border-radius: 16px; padding: 2rem; color: #e3c0da; }
 .vault__viewer { width: min(960px, 96vw); max-width: 96vw; max-height: 94dvh; padding: 0; border: 1px solid #c886bb; border-radius: 18px; background: #140a20; color: #fff4ff; }
 .vault__viewer::backdrop { background: #000d; }
@@ -39,7 +38,6 @@
 .vault__viewer-footer button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 480px) {
   .vault__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .vault__tile-title { font-size: .76rem; }
   .vault__tabs { gap: .45rem; }
   .vault__tabs button { flex: 1 1 auto; }
   .vault__refresh { margin-left: 0; }

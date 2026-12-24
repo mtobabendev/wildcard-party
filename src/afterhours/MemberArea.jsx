@@ -283,14 +283,13 @@ export default function MemberArea() {
           <div className="vault__grid">
             {group.items.map((item, index) => <button className="vault__tile" key={item.id}
               type="button" onClick={() => setViewer({ items: group.items, index })}
-              aria-label={'Open ' + item.title}>
+              aria-label={'Open ' + (item.type.startsWith('image/') ? 'photo ' : 'video ') + (index + 1) + ' of ' + group.items.length}>
               <span className="vault__image-wrap">
                 {item.type.startsWith('image/')
                   ? <img loading="lazy" decoding="async" src={mediaSrc(item.id)} alt="" />
                   : <ViewportClip src={mediaSrc(item.id)} active={!viewer} aria-hidden="true" tabIndex={-1} />}
 
               </span>
-              <span className="vault__tile-title">{item.title}</span>
             </button>)}
           </div>
         </section>)}
@@ -309,7 +308,7 @@ export default function MemberArea() {
       }}>
       {status === 'approved' && current && <div className="vault__viewer-inner">
         <header className="vault__viewer-header">
-          <strong>{current.title} · {current.collection}</strong>
+          <strong>{current.collection}</strong>
           {owner && <button type="button" disabled={removing || moving} onClick={removeCurrent}>{removing ? "Removing…" : "Remove clip"}</button>}
           <button type="button" onClick={() => setViewer(null)} aria-label="Close viewer">✕ Close</button>
         </header>
@@ -317,8 +316,8 @@ export default function MemberArea() {
         <div className="vault__viewer-stage" onTouchStart={startTouch} onTouchEnd={endTouch}
           onTouchCancel={() => { touchRef.current = null }}>
           {current.type.startsWith('video/')
-            ? <ViewportClip key={current.id} interactive src={mediaSrc(current.id)} aria-label={current.title} />
-            : <img key={current.id} src={mediaSrc(current.id)} alt={current.title} />}
+            ? <ViewportClip key={current.id} interactive src={mediaSrc(current.id)} aria-label={'Video ' + (viewer.index + 1)} />
+            : <img key={current.id} src={mediaSrc(current.id)} alt={'Photo ' + (viewer.index + 1)} />}
         </div>
         <nav className="vault__viewer-footer" aria-label="Gallery navigation">
           <button type="button" onClick={() => navigate(-1)} disabled={viewer.items.length < 2}>← Previous</button>
