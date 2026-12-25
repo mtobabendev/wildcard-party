@@ -3,6 +3,7 @@ import {startVisiblePoll} from './visible-poll.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import './comms.css'
 import NativeCall from './NativeCall.jsx'
+import { filterConversations, conversationTimestamp } from './inbox-model.js'
 
 const MAX_ATTACHMENT_BYTES = 10485760
 const ALLOWED_ATTACHMENT_TYPES = new Set([
@@ -102,9 +103,22 @@ function initials(account) {
   return source.trim().slice(0, 2).toUpperCase()
 }
 
-function accountSigil(account) {
-  if (account?.isAutomated) return <img src="/assets/penny/card-art/PennyFBProfilePic1-poster.webp" alt="" style={{width:'100%',height:'100%',objectFit:'cover',borderRadius:'inherit'}} />
-  return initials(account)
+function ConversationAvatar({ account, online = false }) {
+  const src = account?.isAutomated
+    ? '/assets/penny/card-art/PennyFBProfilePic1-poster.webp'
+    : account?.id ? '/api/profile?image=avatar&member=' + encodeURIComponent(account.id) : ''
+  const [loaded, setLoaded] = useState(false)
+  return (
+    <span className="comms-avatar" aria-label={online ? 'Online' : undefined}>
+      <span className="comms-sigil" aria-hidden="true">
+        {initials(account)}
+        {src && <img src={src} alt="" loading="lazy" decoding="async"
+          className={loaded ? 'comms-avatar-image loaded' : 'comms-avatar-image'}
+          onLoad={() => setLoaded(true)} onError={() => setLoaded(false)} />}
+      </span>
+      {online && <span className="comms-online-dot" aria-hidden="true" />}
+    </span>
+  )
 }
 
 function presenceText(presence) {
@@ -167,6 +181,11 @@ export default function CommsPanel({
   const [sendBusy, setSendBusy] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState('')
+  const [inboxStatus, setInboxStatus] = useState('loading')
+  const [inboxQuery, setInboxQuery] = useState('')
+  const [inboxFilter, setInboxFilter] = useState('all')
+  const [composeOpen, setComposeOpen] = useState(false)
+  const [searchRan, setSearchRan] = useState(false)
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [searchBusy, setSearchBusy] = useState(false)
@@ -187,6 +206,8 @@ export default function CommsPanel({
   const readInFlightRef = useRef(false)
   const pendingReadRef = useRef(null)
   const attachmentInputRef = useRef(null)
+  const draftsRef = useRef(new Map())
+  const accountSearchRef = useRef(null)
 
   useEffect(() => {
     messagesRef.current = messages
@@ -250,6 +271,15 @@ export default function CommsPanel({
     setHasOlder(false)
     setMobilePane('list')
     setOtherReadThrough(null)
+    setInboxStatus('loading')
+    setInboxQuery('')
+    setInboxFilter('all')
+    setComposeOpen(false)
+    setSearch('')
+    setSearchResults([])
+    setSearchRan(false)
+    setDraft('')
+    draftsRef.current.clear()
     setAttachmentFile(null)
     setSendStage('')
     setError('')
@@ -302,6 +332,7 @@ export default function CommsPanel({
       if(controller?.signal.aborted)return []
       const next = Array.isArray(payload.conversations) ? payload.conversations : []
       setConversations(next)
+      setInboxStatus('ready')
       onUnreadCountChange?.(
         next.reduce((sum, conversation) => sum + numericUnreadCount(conversation.unreadCount), 0),
       )
@@ -311,6 +342,7 @@ export default function CommsPanel({
       })
       return next
     } catch (requestError) {
+      if (requestError?.name !== 'AbortError') setInboxStatus(current => current === 'ready' ? current : 'error')
       if (requestError?.name !== 'AbortError' && !quiet) {
         setError(requestError?.message || 'Conversations could not be loaded.')
       }
@@ -460,7 +492,16 @@ export default function CommsPanel({
   },[account?.id,selectedConversation?.id])
 
   async function selectConversation(conversation) {
-    if (!conversation?.id) return
+    if (!conversation?.id || sendBusy) return
+    const previousId = selectedConversationRef.current?.id
+    if (previousId !== conversation.id) {
+      if (previousId) draftsRef.current.set(previousId, { draft, attachmentFile })
+      const saved = draftsRef.current.get(conversation.id)
+      setDraft(saved?.draft || '')
+      setAttachmentFile(saved?.attachmentFile || null)
+      if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+    }
+    setComposeOpen(false)
 
     historyControllerRef.current?.abort()
     const controller = new AbortController()
@@ -553,6 +594,7 @@ export default function CommsPanel({
     }
 
     setSearchBusy(true)
+    setSearchRan(false)
     setError('')
 
     try {
@@ -560,6 +602,7 @@ export default function CommsPanel({
         `/api/comms/accounts?q=${encodeURIComponent(query)}`,
       )
       setSearchResults(Array.isArray(payload.accounts) ? payload.accounts : [])
+      setSearchRan(true)
     } catch (requestError) {
       if (requestError?.name !== 'AbortError') {
         setError(requestError?.message || 'Account search failed.')
@@ -570,7 +613,7 @@ export default function CommsPanel({
   }
 
   async function openConversation(accountResult) {
-    if (!accountResult?.id) return
+    if (!accountResult?.id || sendBusy) return
 
     setConversationBusy(true)
     setError('')
@@ -593,6 +636,9 @@ export default function CommsPanel({
       ])
       setSearch('')
       setSearchResults([])
+      setSearchRan(false)
+      setInboxQuery('')
+      setInboxFilter('all')
       await selectConversation(conversation)
     } catch (requestError) {
       if (requestError?.name !== 'AbortError') {
@@ -736,6 +782,7 @@ export default function CommsPanel({
       shouldScrollRef.current = true
       setMessages((current) => dedupeMessages([...current, payload.message]))
       setDraft('')
+      draftsRef.current.delete(conversationId)
       removeAttachment()
 
       if (!document.hidden) {
@@ -803,21 +850,13 @@ export default function CommsPanel({
     )
   }
 
+  const visibleConversations = filterConversations(conversations, inboxQuery, inboxFilter)
+
   return (
     <section
-      className={`panel comms-panel comms-pane-${mobilePane}`}
+      className={`panel comms-panel comms-inbox comms-pane-${mobilePane}`}
       aria-label="Direct messages"
     >
-      <header className="comms-header">
-        <div>
-          <span className="comms-kicker">STAGE 4A // TEXT DIRECT MESSAGES</span>
-          <h2>COMMS</h2>
-        </div>
-        <span className="comms-identity">
-          {account.displayName} <b>@{account.handle}</b>
-        </span>
-      </header>
-
       {error && (
         <div className="comms-error" role="alert">
           {error}
@@ -826,85 +865,88 @@ export default function CommsPanel({
       )}
 
       <div className="comms-shell">
-        <aside className="comms-sidebar" aria-label="Conversations and account discovery">
-          <form className="comms-search" onSubmit={discoverAccounts}>
-            <label htmlFor="comms-account-search">FIND ACCOUNT</label>
-            <div>
-              <input
-                id="comms-account-search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Handle or display name"
-                autoComplete="off"
-              />
-              <button type="submit" disabled={searchBusy || search.trim().length < 2}>
-                {searchBusy ? '…' : 'SEARCH'}
-              </button>
-            </div>
-          </form>
-
-          {searchResults.length > 0 && (
-            <div className="comms-search-results" aria-label="Account search results">
-              {searchResults.map((result) => (
-                <button
-                  type="button"
-                  key={result.id}
-                  onClick={() => openConversation(result)}
-                  disabled={conversationBusy}
-                >
-                  <span className="comms-sigil" aria-hidden="true">{accountSigil(result)}</span>
-                  <span>
-                    <strong>{result.displayName}</strong>
-                    <small>@{result.handle}</small>
-                  </span>
-                  <b>MESSAGE</b>
-                </button>
-              ))}
+        <aside className="comms-sidebar" aria-label="Messages inbox">
+          <div className="comms-inbox-heading">
+            <h2>Messages</h2>
+            <button type="button" className="comms-new-chat" aria-label={composeOpen ? 'Close new message' : 'New message'}
+              aria-expanded={composeOpen} disabled={sendBusy}
+              onClick={() => {
+                setComposeOpen(!composeOpen)
+                setSearch('')
+                setSearchResults([])
+                setSearchRan(false)
+                if (!composeOpen) requestAnimationFrame(() => accountSearchRef.current?.focus())
+              }}>
+              {composeOpen ? 'Close' : '+ New message'}
+            </button>
+          </div>
+          {composeOpen && (
+            <div className="comms-new-chat-panel">
+              <form className="comms-search" onSubmit={discoverAccounts}>
+                <label htmlFor="comms-account-search">Find someone to message</label>
+                <div>
+                  <input ref={accountSearchRef} id="comms-account-search" value={search}
+                    onChange={event => { setSearch(event.target.value); setSearchRan(false); setSearchResults([]) }}
+                    placeholder="Name or @handle" autoComplete="off" />
+                  <button type="submit" disabled={searchBusy || search.trim().length < 2}>
+                    {searchBusy ? 'Searching…' : 'Find'}
+                  </button>
+                </div>
+              </form>
+              {searchRan && searchResults.length === 0 && <p className="comms-empty" role="status">No accounts found.</p>}
+              {searchResults.length > 0 && (
+                <div className="comms-search-results" aria-label="Account search results">
+                  {searchResults.map(result => (
+                    <button type="button" key={result.id} onClick={() => openConversation(result)}
+                      disabled={conversationBusy || sendBusy}>
+                      <ConversationAvatar key={result.id} account={result} />
+                      <span><strong>{result.displayName}</strong><small>@{result.handle}</small></span>
+                      <b>Message</b>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-
-          <div className="comms-list-heading">
-            <span>CONVERSATIONS</span>
-            {conversationBusy && <small>SYNCING…</small>}
+          <div className="comms-inbox-tools">
+            <input type="search" aria-label="Search conversations" placeholder="Search conversations"
+              value={inboxQuery} onChange={event => setInboxQuery(event.target.value)} autoComplete="off" />
+            <div className="comms-inbox-filters" role="group" aria-label="Filter conversations">
+              {[['all', 'All'], ['unread', 'Unread'], ['online', 'Online']].map(([value, label]) => (
+                <button type="button" key={value} aria-pressed={inboxFilter === value}
+                  onClick={() => setInboxFilter(value)}>{label}</button>
+              ))}
+            </div>
           </div>
-
-          <div className="comms-conversation-list">
-            {!conversationBusy && conversations.length === 0 && (
-              <p className="comms-empty">No conversations yet. Find an account above to open one.</p>
+          <div className="comms-conversation-list" aria-label="Conversations">
+            {inboxStatus === 'loading' && <p className="comms-empty" role="status">Loading conversations…</p>}
+            {inboxStatus === 'error' && <p className="comms-empty" role="status">Could not load messages. Retrying when connected.</p>}
+            {inboxStatus === 'ready' && !conversationBusy && visibleConversations.length === 0 && (
+              <p className="comms-empty">{conversations.length === 0 ? 'No messages yet. Start a new message to connect.' : 'No matching conversations.'}</p>
             )}
-
-            {conversations.map((conversation) => (
-              <button
-                type="button"
-                key={conversation.id}
-                className={selectedConversation?.id === conversation.id ? 'active' : ''}
-                onClick={() => selectConversation(conversation)}
-              >
-                <span className="comms-sigil" aria-hidden="true">
-                  {accountSigil(conversation.otherAccount)}
-                </span>
-                <span className="comms-conversation-copy">
-                  <strong>{conversation.otherAccount?.displayName || 'WildCard Account'}</strong>
-                  <small>
-                    @{conversation.otherAccount?.handle || 'unknown'}
-                    <span
-                      className={`comms-presence${conversation.otherPresence?.isOnline ? ' online' : ''}`}
-                    >
-                      {presenceText(conversation.otherPresence)}
-                    </span>
-                  </small>
-                  <em>{previewText(conversation.latestMessage)}</em>
-                </span>
-                {numericUnreadCount(conversation.unreadCount) > 0 && (
-                  <span
-                    className="comms-unread-badge"
-                    aria-label={`${numericUnreadCount(conversation.unreadCount)} unread messages`}
-                  >
-                    {displayUnreadCount(conversation.unreadCount)}
+            {visibleConversations.map(conversation => {
+              const unread = numericUnreadCount(conversation.unreadCount)
+              const stamp = conversationTimestamp(conversation.latestMessage?.createdAt)
+              return (
+                <button type="button" key={conversation.id}
+                  className={selectedConversation?.id === conversation.id ? 'active' : ''}
+                  aria-current={selectedConversation?.id === conversation.id ? 'true' : undefined}
+                  disabled={sendBusy} onClick={() => selectConversation(conversation)}>
+                  <ConversationAvatar key={conversation.otherAccount?.id} account={conversation.otherAccount}
+                    online={conversation.otherPresence?.isOnline === true} />
+                  <span className="comms-conversation-copy">
+                    <strong>{conversation.otherAccount?.displayName || 'WildCard account'}</strong>
+                    <em className={unread ? 'unread' : ''}>{previewText(conversation.latestMessage)}</em>
                   </span>
-                )}
-              </button>
-            ))}
+                  <span className="comms-conversation-meta">
+                    {stamp && <time dateTime={conversation.latestMessage.createdAt}>{stamp}</time>}
+                    {unread > 0 && <span className="comms-unread-badge" aria-label={unread + ' unread messages'}>
+                      {displayUnreadCount(unread)}
+                    </span>}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </aside>
 
@@ -920,11 +962,10 @@ export default function CommsPanel({
                     mobilePaneRef.current = 'list'
                   }}
                 >
-                  ← BACK
+                  ← Inbox
                 </button>
-                <span className="comms-sigil" aria-hidden="true">
-                  {accountSigil(selectedConversation.otherAccount)}
-                </span>
+                <ConversationAvatar key={selectedConversation.otherAccount?.id} account={selectedConversation.otherAccount}
+                  online={selectedConversation.otherPresence?.isOnline === true} />
                 <div>
                   <strong>{selectedConversation.otherAccount?.displayName}</strong>
                   <small>
@@ -978,7 +1019,7 @@ export default function CommsPanel({
                       <article
                         className={`comms-message ${outgoing ? 'outgoing' : 'incoming'}`}
                       >
-                        <span>{outgoing ? 'YOU' : 'INCOMING'}</span>
+                        <time className="comms-message-time" dateTime={message.createdAt}>{conversationTimestamp(message.createdAt)}</time>
                         {message.body && <p>{message.body}</p>}
                         {attachment?.isImage && attachmentUrl && (
                           <img
@@ -1046,14 +1087,14 @@ export default function CommsPanel({
               </div>
 
               <div className="comms-composer">
-                <label htmlFor="comms-message-draft">MESSAGE</label>
+                <label className="comms-visually-hidden" htmlFor="comms-message-draft">Message</label>
                 <textarea
                   id="comms-message-draft"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleComposerKeyDown}
                   placeholder={`Message @${selectedConversation.otherAccount?.handle || 'account'}`}
-                  rows="3"
+                  rows="2"
                 />
                 <input
                   ref={attachmentInputRef}
@@ -1100,7 +1141,7 @@ export default function CommsPanel({
             <div className="comms-no-selection">
               <span aria-hidden="true">✉</span>
               <h3>Select a conversation.</h3>
-              <p>Choose an existing line or find another WildCard account.</p>
+              <p>Choose a conversation or start a new message.</p>
             </div>
           )}
         </section>

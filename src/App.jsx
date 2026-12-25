@@ -15,7 +15,7 @@ const navItems = [
   { id: 'feed', label: 'FEED', icon: '♠' },
   { id: 'profile', label: 'PROFILE', icon: '♟' },
   { id: 'wards', label: 'WARDS', icon: '◇' },
-  { id: 'comms', label: 'COMMS', icon: '✉' },
+  { id: 'comms', label: 'MESSAGES', icon: '✉' },
   { id: 'rooms', label: 'ROOMS', icon: '◉' },
 ]
 
@@ -953,7 +953,7 @@ function App() {
                 onClick={() => changeSection(item.id)}
                 type="button"
                 aria-label={showUnread
-                  ? `COMMS, ${commsUnreadCount} unread message${commsUnreadCount === 1 ? '' : 's'}`
+                  ? `Messages, ${commsUnreadCount} unread message${commsUnreadCount === 1 ? '' : 's'}`
                   : item.label}
               >
                 <span>{item.icon}</span>
@@ -997,7 +997,7 @@ function App() {
         </aside>
       )}
       <main id="top" className="page-shell">
-        {activeNav !== 'profile' && <section className="takeover-banner" aria-label="Penny takeover banner">
+        {activeNav !== 'profile' && activeNav !== 'comms' && <section className="takeover-banner" aria-label="Penny takeover banner">
           <div className="banner-grid" aria-hidden="true" />
           <div className="banner-scan" aria-hidden="true" />
           <div className="floating-suit suit-one" aria-hidden="true">♠</div>
@@ -1027,11 +1027,11 @@ function App() {
           <div className="admin-stamp">ADMIN<br />OVERRIDE</div>
         </section>}
 
-        <div className="status-strip" role="status">
+        {activeNav !== 'comms' && <div className="status-strip" role="status">
           <span>◈ {currentTitle}</span>
           <p>{notice}</p>
           <button type="button" className="party-media-toggle" aria-pressed={stillMedia} title="Toggle still-image mode" onClick={toggleStillMedia}>{stillMedia?"Still images":"Animations"}</button>
-        </div>
+        </div>}
 
         <DeferredSection>{activeNav==='settings'?<AccountSettings key={account?.id||'guest'} account={account} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')} onProfile={()=>openAccountPanel('profile')}/>:activeNav==='events'?<PartyEvents key={account?.id||'guest'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onBack={()=>changeSection('feed')}/>:activeNav==='search'?<PartySearch key={(account?.id||'guest')+'-'+(searchPreset?.query||'')} initialQuery={searchPreset?.query||''} initialType={searchPreset?.type||'all'} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')} onOpen={openSearchResult}/>:activeNav==='owner'?<PartyControl key={account?.id||'guest'} account={account} onBack={()=>changeSection('feed')}/>:activeNav === 'profile' ? (
           <PartyProfiles key={account?.id+'-'+friendsJump} initialFriends={friendsDestination} initialMember={searchDestination?.kind==='member'?searchDestination.id:null} account={account} posts={posts}
@@ -1041,6 +1041,9 @@ function App() {
             onFeed={() => changeSection('feed')}
             onMessage={() => changeSection('comms')}
             onAskPenny={() => { setAccountOpen(false); setPennyOpen(true) }} />
+        ) : activeNav === 'comms' ? (
+          <CommsPanel key={account?.id || 'guest'} account={account} accountLoading={accountLoading}
+            onRequireSignIn={() => openAccountPanel('login')} onUnreadCountChange={setCommsUnreadCount} />
         ) : <div className="social-grid">
           <aside className="left-rail">
             <section className="panel profile-card">
@@ -1136,17 +1139,6 @@ function App() {
                 </button>
               </div>
               </section>
-            )}
-
-            {activeNav === 'comms' && (
-              <Suspense fallback={<section className="panel feed-state">Opening secure comms…</section>}>
-                <CommsPanel
-                  account={account}
-                  accountLoading={accountLoading}
-                  onRequireSignIn={() => openAccountPanel('login')}
-                  onUnreadCountChange={setCommsUnreadCount}
-                />
-              </Suspense>
             )}
 
             {activeNav==='wards'&&<DeferredSection><PartyWards key={(account?.id||'guest')+'-'+(searchDestination?.kind==='ward'?searchDestination.id:'all')} initialWard={searchDestination?.kind==='ward'?searchDestination.id:null} account={account} accountLoading={accountLoading} onSignIn={()=>openAccountPanel('login')}/></DeferredSection>}
