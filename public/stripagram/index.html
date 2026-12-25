@@ -60,13 +60,14 @@ dialog{max-height:90vh;max-height:90dvh;overflow:auto}.reel-view{display:grid;gr
 .reel-reply-sheet{grid-column:1/-1;position:sticky;bottom:0;z-index:3;margin:0;padding:12px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #bf7db2;border-radius:14px 14px 8px 8px;background:linear-gradient(150deg,#2b1634,#180f24);box-shadow:0 -12px 32px #0009}
 .reel-reply-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.reel-reply-head h3{margin:0;font:700 17px Georgia;color:#ffe1f5}
 .reel-reply-close{width:44px;height:44px;font-size:27px;color:var(--text);border-radius:10px}
-.reel-reaction-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
-.reel-reaction{min-height:60px;border-radius:12px;border:1px solid #946289;background:#3b2246;font-size:clamp(27px,8vw,38px);line-height:1}
+.reel-reaction-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.reel-reaction{min-height:60px;padding:0;min-width:0;border-radius:12px;border:1px solid #946289;background:#3b2246;font-size:clamp(24px,7vw,38px);line-height:1}
 .reel-reaction[aria-pressed=true]{outline:2px solid #ffc9ed;background:#5b285b}
 .reel-reply-sheet .comment-box{margin:8px 0;align-items:stretch}.reel-reply-sheet .comment-box input{min-height:44px}.reel-reply-sheet .comment-box button{min-width:48px}
 .reel-reply-status{min-height:1.4em;margin:5px 0;color:#f9cce7;font-size:12px}.reel-reply-sheet>small{display:block;color:var(--muted);font-size:11px}
 .reel-reaction-note{color:#f5c0e2;font-size:12px}.reel-open{display:block;min-height:44px;color:var(--gold);font-weight:700;padding:5px 0}
 @media(max-width:300px){.reel-gesture-bar{grid-template-columns:36px minmax(0,1fr) 36px;padding:5px}.reel-reply-trigger{font-size:11px}.reel-reaction-grid{gap:5px}.reel-reaction{min-height:48px}.reel-reply-sheet{padding:8px}}
+@media(max-width:260px){.reel-reaction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
   <link rel="icon" type="image/x-icon" href="/wildcard-skull.ico" />
   <link rel="icon" type="image/png" sizes="64x64" href="/wildcard-skull.png" />
@@ -182,7 +183,7 @@ function bindReelGesture(surface,handle){
  surface.addEventListener('pointercancel',()=>{start=null;swiped=false});
  surface.addEventListener('click',e=>{if(swiped){e.preventDefault();e.stopImmediatePropagation();swiped=false}},{capture:true});
 }
-const REEL_REACTIONS=[['😂','Laugh'],['😮','Wow'],['😍','Love'],['😢','Sad'],['👏','Applause'],['🔥','Fire']];
+const REEL_REACTIONS=[['😂','Laugh'],['😮','Wow'],['😍','Love'],['😢','Sad'],['👏','Applause'],['🔥','Fire'],['🍆','Eggplant'],['🤯','Mind blown']];
 function openSocialPost(p,repostedBy){
  if(!isReel(p)){showModal(p.title,postCard(p,repostedBy));return}
  const candidates=(repostedBy?creatorReposts(repostedBy):allPosts().filter(item=>item.who===p.who)).filter(isReel);

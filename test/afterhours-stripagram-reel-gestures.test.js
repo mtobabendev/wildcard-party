@@ -78,7 +78,14 @@ test('mobile Chromium swipes up, adds a session reaction and comment, and preser
   await swipe('up',await evaluate("!!document.querySelector('.swipe-reel video[data-reel-gesture]')")?'.swipe-reel video[data-reel-gesture]':'.reel-reply-trigger')
   await until(()=>evaluate("!document.querySelector('#reel-reply-sheet').hidden"),'swipe-up opens reply panel')
   assert.equal(await evaluate("document.querySelector('#modal-title').textContent"),title,'vertical gesture does not change reel')
-  assert.equal(await evaluate("document.querySelectorAll('.reel-reaction').length"),6)
+  assert.equal(await evaluate("document.querySelectorAll('.reel-reaction').length"),8)
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.reel-reaction-grid')).gridTemplateColumns.split(' ').length"),4)
+  for(const [label,emoji] of [['Eggplant','🍆'],['Mind blown','🤯']]){
+   const selector=JSON.stringify('[aria-label="React: '+label+'"]')
+   assert.equal(await evaluate('document.querySelector('+selector+').textContent'),emoji)
+   await evaluate('document.querySelector('+selector+').click()')
+   assert.equal(await evaluate('document.querySelector('+selector+').getAttribute("aria-pressed")'),'true')
+  }
   const layout=await evaluate(`(()=>{const e=document.querySelector('#reel-reply-sheet'),r=e.getBoundingClientRect();return {width:r.width,visible:r.bottom>0&&r.top<innerHeight,fits:e.scrollWidth<=e.clientWidth+1}})()`)
   assert.ok(layout.width>0&&layout.visible&&layout.fits,'mobile reply panel visible and unclipped')
   await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').click()")
