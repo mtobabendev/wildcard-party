@@ -60,6 +60,10 @@ dialog{max-height:90vh;max-height:90dvh;overflow:auto}.reel-view{display:grid;gr
 .reel-reply-sheet{grid-column:1/-1;position:sticky;bottom:0;z-index:3;margin:0;padding:12px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #bf7db2;border-radius:14px 14px 8px 8px;background:linear-gradient(150deg,#2b1634,#180f24);box-shadow:0 -12px 32px #0009}
 .reel-reply-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.reel-reply-head h3{margin:0;font:700 17px Georgia;color:#ffe1f5}
 .reel-reply-close{width:44px;height:44px;font-size:27px;color:var(--text);border-radius:10px}
+.pny-post-lock{display:grid;justify-items:center;gap:8px;padding:22px 14px;min-height:145px;text-align:center;background:linear-gradient(135deg,#29172f,#190f25);border:1px solid #9a638f;border-radius:12px;margin:10px;grid-column:1/-1}
+.pny-post-lock button{background:#49265c;border:1px solid #d59acb;border-radius:10px;min-height:44px;color:#ffe3f6;padding:9px 16px;font-weight:700;max-width:100%}
+.pny-post-lock button:disabled{opacity:.7;cursor:wait}
+.pny-post-lock small{color:var(--muted)}
 .reel-reaction-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .reel-reaction{min-height:60px;padding:0;min-width:0;border-radius:12px;border:1px solid #946289;background:#3b2246;font-size:clamp(24px,7vw,38px);line-height:1}
 .reel-reaction[aria-pressed=true]{outline:2px solid #ffc9ed;background:#5b285b}
@@ -208,7 +212,32 @@ function photoGallery(p){
  sync(0);wrap.append(track,counter,arrows,dots);return wrap
 }
 function sharePost(p){const url=new URL('/stripagram/',location.origin);url.searchParams.set('profile',p.who);url.searchParams.set('post',p.id);const share={title:p.title,url:url.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(url.href).then(()=>toast('Post link copied')).catch(()=>toast('Open the creator profile to share'))}
-function tileFor(p,repostedBy){const b=button(p.mark||'♠','',()=>openSocialPost(p,repostedBy),'Open '+p.title);b.style.setProperty('--spot',p.spot);const poster=p.posterId||p.galleryIds?.[0]||p.mediaId,media=getAsset(p.who,poster);if(p.publicPoster||p.publicGallery?.[0]){b.textContent='';b.append(publicPostImage(p.publicPoster||p.publicGallery[0],'managed-gallery-image'))}else if(media?.type.startsWith('image/')){b.textContent='';b.append(assetNode(p.who,poster,'managed-gallery-image'))}else if(isReel(p))b.textContent='▶';else if(media?.type==='audio/mpeg')b.textContent='♫';if(p.publicGallery?.length||p.galleryIds?.length||isReel(p)||repostedBy)b.append(node('span','tile-badge',repostedBy?'↻':isReel(p)?'▶':'▧'));b.append(node('small','',p.title));return b}
+let pnySnapshot=null,pnyBusy=false;
+const pnyKey=p=>'stripagram/'+p.who+'/'+p.id;
+const pnyLocked=p=>Number.isSafeInteger(p.pnyPrice)&&p.pnyPrice>0&&pnySnapshot?.wallet?.unlocks?.[pnyKey(p)]!==true;
+async function pnyRequest(options={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{const response=await fetch('/api/pennycoin',{credentials:'same-origin',cache:'no-store',signal:controller.signal,...options});const data=await response.json();if(!response.ok)throw Error(data.error||'PNY wallet unavailable.');if(!Number.isSafeInteger(data.wallet?.balance)||!Number.isInteger(data.version)||!data.account?.id)throw Error('Invalid PNY wallet response.');return data}
+ finally{clearTimeout(timer)}
+}
+function pnyLock(p,repostedBy){
+ const root=node('section','pny-post-lock'),status=node('small','','Free play coins · No real money'),balance=node('small','',pnySnapshot?'Balance: '+pnySnapshot.wallet.balance.toLocaleString()+' PNY':'Account wallet will be checked.');
+ root.setAttribute('aria-label','Locked post');
+ const unlock=button('Unlock for '+p.pnyPrice.toLocaleString()+' PNY','',async()=>{
+  if(pnyBusy)return;
+  pnyBusy=true;unlock.disabled=true;status.textContent='Checking wallet…';
+  try{
+   const snapshot=await pnyRequest(),action={game:'unlock-post',surface:'stripagram',area:p.who,postId:p.id,price:p.pnyPrice};
+   pnySnapshot=snapshot;
+   if(pnyLocked(p))pnySnapshot=await pnyRequest({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId:snapshot.account.id,version:snapshot.version,requestId:crypto.randomUUID(),action})});
+   if(pnyLocked(p))throw Error('Unlock was not verified. Reload the post.');
+   const inDialog=Boolean(root.closest('dialog'));render();if(inDialog&&modal.open)openSocialPost(p,repostedBy);
+  }catch(e){status.textContent=e.message||'Wallet unavailable. Try again.';if(pnySnapshot)balance.textContent='Balance: '+pnySnapshot.wallet.balance.toLocaleString()+' PNY'}
+  finally{pnyBusy=false;unlock.disabled=false}
+ });
+ status.setAttribute('role','status');root.append(node('strong','','🔒 Locked post'),unlock,balance,status);return root
+}
+function tileFor(p,repostedBy){const b=button(p.mark||'♠','',()=>openSocialPost(p,repostedBy),'Open '+p.title);b.style.setProperty('--spot',p.spot);if(pnyLocked(p)){b.textContent='🔒';b.append(node('span','tile-badge',p.pnyPrice+' PNY'),node('small','',p.title));return b}const poster=p.posterId||p.galleryIds?.[0]||p.mediaId,media=getAsset(p.who,poster);if(p.publicPoster||p.publicGallery?.[0]){b.textContent='';b.append(publicPostImage(p.publicPoster||p.publicGallery[0],'managed-gallery-image'))}else if(media?.type.startsWith('image/')){b.textContent='';b.append(assetNode(p.who,poster,'managed-gallery-image'))}else if(isReel(p))b.textContent='▶';else if(media?.type==='audio/mpeg')b.textContent='♫';if(p.publicGallery?.length||p.galleryIds?.length||isReel(p)||repostedBy)b.append(node('span','tile-badge',repostedBy?'↻':isReel(p)?'▶':'▧'));b.append(node('small','',p.title));return b}
 
 
 function postCard(p,repostedBy,options={}){
@@ -216,7 +245,7 @@ function postCard(p,repostedBy,options={}){
  if(repostedBy)card.append(node('div','repost-credit','↻ Reposted by '+people[repostedBy].name));
  const identity=node('div','post-identity');identity.append(button(who.name,'',()=>profile(p.who)));
  for(const c of p.collaborators??[])if(people[c]&&c!==p.who)identity.append(node('span','co-name',' & '),button(people[c].name,'co-name',()=>profile(c)));
- identity.append(node('small','',p.place+' · @'+who.handle));head.append(av,identity,node('span','demo','CREATOR'));const media=art(p);card.append(head,media);
+ identity.append(node('small','',p.place+' · @'+who.handle));head.append(av,identity,node('span','demo','CREATOR'));const locked=pnyLocked(p),media=locked?pnyLock(p,repostedBy):art(p);card.append(head,media);
  const band=collaboratorBand(p);if(band)card.append(band);
  const actions=node('div','actions social-actions'),caption=node('div','caption-area'),count=node('p','applause',(p.likes+(liked.has(key)?1:0))+' demo applauses');
  const like=socialAction('heart','Like post',()=>{liked.has(key)?liked.delete(key):liked.add(key);updateAction(like,p.likes+(liked.has(key)?1:0),liked.has(key));count.textContent=(p.likes+(liked.has(key)?1:0))+' demo applauses'},p.likes+(liked.has(key)?1:0));updateAction(like,undefined,liked.has(key));
@@ -229,7 +258,7 @@ function postCard(p,repostedBy,options={}){
  const list=node('div','comments');function drawComments(){list.replaceChildren();for(const value of comments.get(key)||[]){const line=node('p');line.append(node('strong','','You (local demo) '),document.createTextNode(value));list.append(line)}}drawComments();
  const form=node('form','comment-box');form.hidden=true;const input=node('input');input.placeholder='Add a local demo comment';input.maxLength=240;input.setAttribute('aria-label','Demo comment');const submit=node('button','','Post');submit.type='submit';form.append(input,submit);form.onsubmit=e=>{e.preventDefault();const value=input.value.trim();if(!value)return;comments.set(key,[...(comments.get(key)||[]),value]);input.value='';drawComments();updateAction(comment,comments.get(key).length);options.onChange?.();if(reply)reply.status.textContent='Comment added in this session.';else toast('Demo comment added locally')};
  const reactionNote=node('p','reel-reaction-note');function drawReaction(){const reaction=sessionReactions.get(key);reactionNote.textContent=reaction?'Your demo reaction: '+reaction:'';reactionNote.hidden=!reaction}drawReaction();
- caption.append(count,desc,reactionNote,list,form,node('small','','Visitor interactions stay in this session'));if(!options.reel&&isReel(p))caption.append(button('Open reel','reel-open',()=>openSocialPost(p,repostedBy),'Open reel '+p.title));if(p.link&&/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link)){const a=node('a','','Open linked page ↗');a.href='https://www.wildcarddev.com'+p.link;caption.append(a)}card.append(actions,caption);if(options.reel)reply=attachReelReply({card,media,options,key,list,form,input,drawReaction});return card
+ caption.append(count,desc,reactionNote,list,form,node('small','','Visitor interactions stay in this session'));if(!options.reel&&isReel(p))caption.append(button('Open reel','reel-open',()=>openSocialPost(p,repostedBy),'Open reel '+p.title));if(!locked&&p.link&&/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link)){const a=node('a','','Open linked page ↗');a.href='https://www.wildcarddev.com'+p.link;caption.append(a)}card.append(actions,caption);if(options.reel)reply=attachReelReply({card,media,options,key,list,form,input,drawReaction});return card
 }
 function attachReelReply({card,media,options,key,list,form,input,drawReaction}){
  const nav=node('nav','reel-gesture-bar');nav.setAttribute('aria-label','Reel navigation and replies');
@@ -340,6 +369,7 @@ $('home-brand').onclick=()=>go('home');$('enter').onclick=()=>$('heading').scrol
 async function loadManaged(){
  await Promise.all(Object.keys(people).map(async who=>{try{const r=await fetch('/api/afterhours/creator-content?surface=stripagram&area='+who,{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const d=await r.json();if(!d.content?.profile||!Array.isArray(d.content.posts)||!Array.isArray(d.media))return;managed.set(who,d)}catch{}}));
  for(const [who,d] of managed){people[who]={...people[who],...d.content.profile};posts=posts.filter(p=>p.who!==who).concat(d.content.posts.map(p=>({...p,who,caption:p.body})))}
+ if(posts.some(p=>Number.isSafeInteger(p.pnyPrice)&&p.pnyPrice>0))try{pnySnapshot=await pnyRequest()}catch{}
  if(managed.size){for(const e of document.querySelectorAll('[data-side-person]')){const who=e.dataset.sidePerson,p=people[who];if(!managed.has(who))continue;const details=node('div');details.append(node('strong','',p.name),node('small','','@'+p.handle+' · '+p.role));e.replaceChildren(ring(who),details)}renderStories();render()}
 }
 loadManaged().then(()=>{const requested=new URLSearchParams(location.search).get('post');const item=allPosts().find(p=>p.who===requestedProfile&&p.id===requested);if(item)openSocialPost(item)})
