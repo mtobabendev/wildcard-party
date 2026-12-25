@@ -25,30 +25,36 @@ export function createNativeRtc({caller,mode,read,write,onLocal,onRemote,onState
   let closed=false, pc, local, remote, timer, deadline, disconnectTimer, dirty=false, complete=false, description=null
   let remoteDescription=false, remoteComplete=false, remoteEndApplied=false, writing=false
   const candidates=[], applied=new Set()
-  let capture='waiting', lastStats={sent:null,received:null,route:'unknown'}, finalState=null
+  let capture='waiting'
   async function getDiagnostics(){
-    const track=local?.getAudioTracks()[0]
-    const microphone=closed?capture:track?(track.readyState==='ended'?'ended':!track.enabled?'muted':track.muted?'source muted':'active'):capture
-    const connection=finalState?.connection||pc?.connectionState||'new'
-    const ice=finalState?.ice||pc?.iceConnectionState||'new'
-    let statsAvailable=false
+    let counters={sent:null,received:null,route:'unknown'},statsAvailable=false
     if(pc&&!closed){
       try{
         const stats=await pc.getStats()
-        if(!closed){lastStats=summarizeRtcStats(stats);statsAvailable=true}
-      }catch{/* Unsupported or closed peer; leave counters unavailable. */}
+        if(!closed){counters=summarizeRtcStats(stats);statsAvailable=true}
+      }catch{/* Do not reuse a previous successful sample. */}
     }
-    return {microphone,connection,ice,...lastStats,statsAvailable,closed}
+    const track=local?.getAudioTracks().find(t=>t.readyState==='live')
+    const microphone=closed?capture:track?(!track.enabled?'muted':track.muted?'source muted':'active'):local?.getAudioTracks().length?'ended':capture
+    return {microphone,connection:closed?'closed':pc?.connectionState||'new',
+      ice:closed?'closed':pc?.iceConnectionState||'new',
+      ...counters,statsAvailable,closed}
   }
   const report=error=>{if(!closed){close();onError(error)}}
   function close(){
     if(closed)return
-    finalState={connection:pc?.connectionState||'new',ice:pc?.iceConnectionState||'new'}
     closed=true
     if(capture==='active')capture='ended'
     clearTimeout(timer);clearTimeout(deadline);clearTimeout(disconnectTimer)
     if(pc){pc.onicecandidate=null;pc.ontrack=null;pc.onconnectionstatechange=null;pc.close()}
+    local?.getAudioTracks().forEach(track=>track.removeEventListener?.('ended',microphoneEnded))
     local?.getTracks().forEach(track=>track.stop())
+  }
+  function microphoneEnded(){
+    if(!closed&&!local?.getAudioTracks().some(t=>t.readyState==='live')){
+      capture='ended'
+      report(new Error('Microphone disconnected. Please redial.'))
+    }
   }
   function snapshot(){return {description,candidates:[...candidates],complete}}
   async function flush(){
@@ -63,7 +69,9 @@ export function createNativeRtc({caller,mode,read,write,onLocal,onRemote,onState
       if(closed)return
       remoteDescription=true
       if(!caller){
-        await pc.setLocalDescription(await pc.createAnswer())
+        const answer=await pc.createAnswer()
+        if(closed)return
+        await pc.setLocalDescription(answer)
         if(closed)return
         description={type:pc.localDescription.type,sdp:pc.localDescription.sdp};dirty=true
       }
@@ -104,7 +112,11 @@ export function createNativeRtc({caller,mode,read,write,onLocal,onRemote,onState
       capture='requesting'
       const stream=await mediaDevices.getUserMedia({audio:true,video:mode==='video'?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:24}}:false})
       if(closed){stream.getTracks().forEach(t=>t.stop());return}
-      local=stream;capture=local.getAudioTracks().length?'active':'unavailable';onLocal(local)
+      local=stream
+      capture=local.getAudioTracks().some(t=>t.readyState==='live')?'active':'unavailable'
+      if(capture!=='active')throw new Error('No live microphone track is available. Check microphone access and try again.')
+      local.getAudioTracks().forEach(track=>track.addEventListener?.('ended',microphoneEnded))
+      onLocal(local)
       pc=new Peer(initial.configuration)
       remote=makeStream()
       pc.ontrack=event=>{
@@ -114,7 +126,12 @@ export function createNativeRtc({caller,mode,read,write,onLocal,onRemote,onState
       }
       pc.onicecandidate=event=>{
         if(closed)return
-        if(event.candidate)candidates.push(event.candidate.toJSON())
+        // An empty candidate marks the end of one ICE generation, not a
+        // candidate accepted by the signaling API. Null marks all gathering complete.
+        if(event.candidate){
+          if(!event.candidate.candidate)return
+          candidates.push(event.candidate.toJSON())
+        }
         else complete=true
         dirty=true
       }
@@ -130,7 +147,9 @@ export function createNativeRtc({caller,mode,read,write,onLocal,onRemote,onState
       }
       local.getTracks().forEach(track=>pc.addTrack(track,local))
       if(caller){
-        await pc.setLocalDescription(await pc.createOffer())
+        const offer=await pc.createOffer()
+        if(closed)return
+        await pc.setLocalDescription(offer)
         if(closed)return
         description={type:pc.localDescription.type,sdp:pc.localDescription.sdp};dirty=true
       }
