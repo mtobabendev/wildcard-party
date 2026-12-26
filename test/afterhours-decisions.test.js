@@ -36,7 +36,7 @@ test('signed in user with no grant is denied', async () => {
 
 test('Penny-only grant does not unlock Kandy or Ashley', async () => {
   const deps = { getAccount: async () => alice,
-    hasGrant: async (_, area) => area === 'penny', ownerCheck: () => false }
+    hasGrant: async (_, area) => area === 'penny', getSubscription: async (_,area)=>({active:area==='penny',followups:false}), ownerCheck: () => false }
   const yes = await check(deps, 'penny')
   assert.equal(yes.statusCode, 200)
   assert.equal(yes.body.allowed, true)
