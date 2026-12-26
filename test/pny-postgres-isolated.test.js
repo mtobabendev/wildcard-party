@@ -83,3 +83,69 @@ test('real PostgreSQL: authenticated isolated wallets, atomic settlement, concur
  const {res}=response();await deleteCurrentSession({headers:{cookie:ca}},res)
  assert.equal((await call('GET',ca)).code,401)
 })
+
+test('real PostgreSQL: PNY content prices, atomic gallery unlocks, ownership and membership isolation',async()=>{
+ const {default:unlocks}=await import('../api/afterhours/unlocks.js')
+ const {default:media}=await import('../api/afterhours/media.js')
+ const {ensureMediaSchema}=await import('../lib/afterhours-media.js')
+ const {changeAreaGrant}=await import('../lib/afterhours-access.js')
+ const {databaseSql,partyDatabaseUrl}=await import('../lib/database-sql.js')
+ const owner=await registerAccount({handle:'unlock_owner',displayName:'Owner',password:'test-unlock-owner'})
+ const buyer=await registerAccount({handle:'unlock_buyer',displayName:'Buyer',password:'test-unlock-buyer'})
+ const other=await registerAccount({handle:'unlock_other',displayName:'Other',password:'test-unlock-other'})
+ process.env.PARTY_RECOVERY_OWNER_ACCOUNT_ID=owner.id
+ await ensureMediaSchema()
+ const sql=databaseSql(partyDatabaseUrl())
+ await sql`CREATE TABLE IF NOT EXISTS wildcard_creator_admin (slot boolean PRIMARY KEY, account_id uuid NOT NULL, assigned_by uuid NOT NULL, assigned_at timestamptz NOT NULL DEFAULT now())`
+ const area='erica',ids=[randomUUID(),randomUUID(),randomUUID()]
+ for (const id of ids) {
+  await sql`INSERT INTO wildcard_afterhours_media(id,area,storage_key,display_name,content_type,byte_size,uploaded_by,state)
+   VALUES(${id}::uuid,${area},${'test/'+id},${id+'.jpg'},'image/jpeg',123,${owner.id}::uuid,'ready')`
+ }
+ async function cookie(id){const {out,res}=response();await createSession(res,id);return out.headers['Set-Cookie'].split(';')[0]}
+ const oc=await cookie(owner.id),bc=await cookie(buyer.id),xc=await cookie(other.id)
+ async function call(handler,method,cookie,body,query={},o='https://party.wildcarddev.com'){
+  const {out,res}=response()
+  await handler({method,body,query,headers:{cookie,origin:o,host:'party.wildcarddev.com','content-type':'application/json'}},res)
+  return out
+ }
+ const price={action:'price',area,ids:ids.slice(0,2),total:101}
+ assert.equal((await call(unlocks,'POST',bc,price)).code,403)
+ assert.equal((await call(unlocks,'POST',oc,price,{},'https://elsewhere.test')).code,403)
+ const priced=await call(unlocks,'POST',oc,price)
+ assert.equal(priced.code,200);assert.equal(priced.data.items.reduce((sum,x)=>sum+x.price,0),101)
+ const snapshot=await call(unlocks,'GET',bc)
+ assert.equal(snapshot.data.balance,6666)
+ const purchase={action:'unlock',area,ids:ids.slice(0,2),cost:101,accountId:buyer.id,version:snapshot.data.version,requestId:randomUUID()}
+ assert.equal((await call(unlocks,'POST',bc,purchase)).code,403)
+ await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:true})
+ await changeAreaGrant({actorId:owner.id,accountId:other.id,area,grant:true})
+ const catalog=await call(media,'GET',bc,null,{area})
+ assert.equal(catalog.code,200);assert.equal(catalog.data.media.filter(x=>x.pnyPrice>0&&x.unlocked===false).length,2)
+ assert.equal((await call(media,'GET',bc,null,{id:ids[0]})).code,404)
+ assert.equal((await call(media,'GET',bc,null,{area,name:ids[0]+'.jpg'})).code,404)
+ assert.equal((await call(unlocks,'POST',bc,{...purchase,cost:1})).code,409)
+ assert.equal((await call(unlocks,'GET',bc)).data.balance,6666)
+ const concurrent=await Promise.all([call(unlocks,'POST',bc,purchase),call(unlocks,'POST',bc,{...purchase,requestId:randomUUID()})])
+ assert.ok(concurrent.some(x=>x.code===200))
+ assert.ok(concurrent.every(x=>[200,409].includes(x.code)))
+ const after=await call(unlocks,'GET',bc)
+ assert.equal(after.data.balance,6565);assert.equal(after.data.version,1)
+ assert.deepEqual([...after.data.owned].sort(),ids.slice(0,2).sort())
+ assert.equal((await call(unlocks,'POST',bc,purchase)).code,200)
+ assert.equal((await call(unlocks,'POST',bc,{...purchase,requestId:randomUUID()})).data.alreadyOwned,true)
+ assert.equal((await call(unlocks,'GET',bc)).data.balance,6565)
+ assert.equal((await call(unlocks,'GET',xc)).data.balance,6666)
+ const collection=await call(unlocks,'GET',bc,null,{collection:'1'})
+ assert.equal(collection.code,200);assert.equal(collection.data.items.length,2)
+ assert.equal((await call(unlocks,'GET',xc,null,{collection:'1'})).data.items.length,0)
+ const unlocked=await call(media,'GET',bc,null,{area})
+ assert.equal(unlocked.data.media.filter(x=>x.unlocked===true).length,2)
+ assert.equal((await call(media,'GET',xc,null,{id:ids[0]})).code,404)
+ await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:false})
+ assert.equal((await call(media,'GET',bc,null,{id:ids[0]})).code,404)
+ assert.equal((await call(unlocks,'GET',bc,null,{collection:'1'})).data.items.length,0)
+ assert.equal((await call(unlocks,'GET',bc)).data.owned.length,2)
+ await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:true})
+ assert.equal((await call(unlocks,'GET',bc,null,{collection:'1'})).data.items.length,2)
+})

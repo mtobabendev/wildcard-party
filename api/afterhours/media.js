@@ -2,6 +2,7 @@ import { currentAccount, databaseNotConfigured } from '../../lib/auth-db.js'
 import { canManageCreators } from '../../lib/creator-admin.js'
 import { hasAreaGrant, validAccountId, validArea } from '../../lib/afterhours-access.js'
 import { listPrivateMedia, privateMediaDownload, privateMediaByName, signedPrivateMediaUrl } from '../../lib/afterhours-media.js'
+import { hasContentUnlock, ownedContent } from '../../lib/pny-content.js'
 import { parseMediaPage, nextMediaPage } from '../../lib/media-paging.js'
 
 export default async function handler(req, res) {
@@ -29,26 +30,31 @@ export default async function handler(req, res) {
     const account = await currentAccount(req)
     if (!account) return res.status(401).json({ error: 'Messenger login required.' })
 
+    const manager = await canManageCreators(account, process.env)
     if (mediaId) {
       const item = await privateMediaDownload(mediaId)
       if (!item) return res.status(404).json({ error: 'Media not found.' })
-      const allowed = await canManageCreators(account, process.env) || await hasAreaGrant(account.id, item.area)
-      if (!allowed) return res.status(404).json({ error: 'Media not found.' })
+      const allowed = manager || await hasAreaGrant(account.id, item.area)
+      if (!allowed || (item.pny_price > 0 && !manager && !await hasContentUnlock(account.id,item.id))) return res.status(404).json({ error: 'Media not found.' })
       res.statusCode = 302
       res.setHeader('Location', await signedPrivateMediaUrl(item))
       return res.end()
     }
 
-    const allowed = await canManageCreators(account, process.env) || await hasAreaGrant(account.id, area)
+    const allowed = manager || await hasAreaGrant(account.id, area)
     if (!allowed) return res.status(403).json({ error: 'Owner approval required.' })
     if (name != null) {
       const item = await privateMediaByName(area, name)
-      if (!item) return res.status(404).json({ error: 'Media not found.' })
+      if (!item || (item.pny_price > 0 && !manager && !await hasContentUnlock(account.id,item.id))) return res.status(404).json({ error: 'Media not found.' })
       res.statusCode = 302
       res.setHeader('Location', await signedPrivateMediaUrl(item))
       return res.end()
     }
-    const media = await listPrivateMedia(area, page)
+    let media = await listPrivateMedia(area, page)
+    if (media.some(item=>item.pnyPrice>0)) {
+      const owned = manager ? null : await ownedContent(account.id)
+      media = media.map(item=>item.pnyPrice>0?{...item,unlocked:manager || owned.has(item.id)}:item)
+    }
     return res.status(200).json({ area, media, nextPage: nextMediaPage(page, media.length) })
   } catch (error) {
     if (databaseNotConfigured(error) || error?.code === 'STORAGE_NOT_CONFIGURED') {

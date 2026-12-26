@@ -6,6 +6,35 @@ import './MemberArea.css'
 
 const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica']
 const VIEWS = ['galleries', 'reels', 'music']
+const PNY_HUB = 'https://www.wildcarddev.com/pennycoin/'
+const COLLECTION = '/?app=pny-collection'
+const locked = item => item?.pnyPrice > 0 && item.unlocked !== true
+const priceLabel = amount => Number(amount).toLocaleString() + ' PNY'
+async function unlockRequest(body) {
+  const response = await fetch('/api/afterhours/unlocks', {
+    credentials: 'same-origin', cache: 'no-store',
+    ...(body ? { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) } : {}),
+  })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(result.error || 'Unlock service unavailable.')
+  return result
+}
+function PriceControl({ items, busy, onPrice }) {
+  const [amount, setAmount] = useState('')
+  const current = items.reduce((sum,item) => sum + (item.pnyPrice || 0), 0)
+  const n = Number(amount)
+  return <form className="vault__price-form" onSubmit={event => {
+    event.preventDefault()
+    if (amount !== '' && Number.isSafeInteger(n) && n >= 0 && n <= 1000000 && (n === 0 || n >= items.length)) onPrice(items,n)
+  }}>
+    <label>{items.length === 1 ? 'Item price' : 'Set gallery total'} <input type="number" inputMode="numeric" min="0" max="1000000" step="1" value={amount} placeholder={String(current)} onChange={e=>setAmount(e.target.value)} disabled={busy} /></label>
+    <button type="submit" disabled={busy || amount === '' || !Number.isSafeInteger(n) || n < 0 || n > 1000000 || (n > 0 && n < items.length)}>Save PNY price</button>
+    <small>0 = free to approved members.</small>
+  </form>
+}
+function LockedMedia({item}) {
+  return <span className="vault__locked"><span aria-hidden="true">♠</span><strong>Locked {item.type.startsWith('video/') ? 'video' : 'photo'}</strong><span>{priceLabel(item.pnyPrice)}</span></span>
+}
 // Recording ID -> approved image ID; filled as Kandy supplies artwork.
 const KANDY_COVERS = Object.freeze({})
 function KandyCover({ track, media }) {
@@ -68,6 +97,10 @@ export default function MemberArea() {
   const [removing, setRemoving] = useState(false)
   const [moving, setMoving] = useState(false)
   const [moveMessage, setMoveMessage] = useState('')
+  const [wallet, setWallet] = useState(null)
+  const [purchaseBusy, setPurchaseBusy] = useState(false)
+  const purchaseInFlight = useRef(false)
+  const [unlockMessage,setUnlockMessage] = useState('')
   const dialogRef = useRef(null)
   const touchRef = useRef(null)
   const containerRef = useRef(null)
@@ -133,6 +166,48 @@ export default function MemberArea() {
     }
   }, [area, embedded])
 
+  function applyMediaChanges(update) {
+    setMedia(items => items.map(update))
+    setViewer(old => old && ({...old, items: old.items.map(update)}))
+  }
+  async function purchase(items) {
+    const requested = items.filter(locked)
+    if (!requested.length || requested.length > 100 || purchaseInFlight.current) return
+    purchaseInFlight.current = true
+    setPurchaseBusy(true)
+    setUnlockMessage('')
+    try {
+      const snapshot = await unlockRequest()
+      setWallet(snapshot)
+      const owned = new Set(snapshot.owned)
+      const pending = requested.filter(item=>!owned.has(item.id))
+      applyMediaChanges(item=>owned.has(item.id)?{...item,unlocked:true}:item)
+      const cost = pending.reduce((sum,item)=>sum+item.pnyPrice,0)
+      if (!cost) { setUnlockMessage('Already in your collection.'); return }
+      if (snapshot.balance < cost) { setUnlockMessage('Not enough PNY. Earn more in free games.'); return }
+      if (!window.confirm('Unlock '+pending.length+' '+(pending.length===1?'item':'items')+' for '+priceLabel(cost)+'? Your balance will be '+priceLabel(snapshot.balance-cost)+'.')) return
+      const result = await unlockRequest({action:'unlock',area,ids:pending.map(item=>item.id),cost,accountId:snapshot.accountId,version:snapshot.version,requestId:crypto.randomUUID()})
+      setWallet(result)
+      const unlocked = new Set(result.owned)
+      applyMediaChanges(item=>unlocked.has(item.id)?{...item,unlocked:true}:item)
+      setUnlockMessage('Unlocked. Saved in My Collection.')
+    } catch(error) { setUnlockMessage(error.message + ' No additional debit was requested.'); }
+    finally { purchaseInFlight.current=false; setPurchaseBusy(false) }
+  }
+  async function price(items,total) {
+    if (!owner || purchaseInFlight.current || !items.length || items.length > 100) return
+    if (!window.confirm('Set '+items.length+' '+(items.length===1?'item':'items')+' to a total price of '+priceLabel(total)+'? Existing unlocks stay available.')) return
+    purchaseInFlight.current=true
+    setPurchaseBusy(true)
+    setUnlockMessage('')
+    try {
+      const result=await unlockRequest({action:'price',area,ids:items.map(item=>item.id),total})
+      const prices=new Map(result.items.map(item=>[item.id,item.price]))
+      applyMediaChanges(item=>prices.has(item.id)?{...item,pnyPrice:prices.get(item.id),unlocked:true}:item)
+      setUnlockMessage('Price saved.')
+    } catch(error) { setUnlockMessage(error.message); }
+    finally { purchaseInFlight.current=false; setPurchaseBusy(false) }
+  }
   function changeView(next) {
     if (!VIEWS.includes(next)) return
     setView(next)
@@ -242,6 +317,12 @@ export default function MemberArea() {
 
       {status === 'approved' && <>
         {moveMessage && <p role="status">{moveMessage}</p>}
+        {view !== 'music' && <div className="vault__pny-bar">
+          <strong>{wallet ? priceLabel(wallet.balance) : 'Penny Coin'}</strong>
+          <a href={PNY_HUB} target="_top">Earn PNY</a>
+          <a href={COLLECTION} target="_top">My Collection</a>
+        </div>}
+        {unlockMessage && <p role="status" className="vault__unlock-message">{unlockMessage}</p>}
         {selectedCollection && <header><h2>{selectedCollection}</h2><p><a href={'/afterhours-members.html?area=' + encodeURIComponent(area) + '&view=' + view}>← All galleries</a></p></header>}
         {!embedded && <nav className="vault__tabs" aria-label="Private media categories">
           <button type="button" aria-pressed={view === 'galleries'} onClick={() => changeView('galleries')}>
@@ -280,12 +361,14 @@ export default function MemberArea() {
         {view !== 'music' && groups.map(group => <section className="vault__collection" key={group.name} aria-label={group.name}>
           <h2>{group.name}</h2>
           <p>{group.items.length} {view === 'galleries' ? 'items' : 'clips'} · Tap to enlarge. Swipe or use arrows to browse.</p>
+          {group.items.length <= 100 && group.items.some(locked) && <button className="vault__unlock-button" disabled={purchaseBusy} onClick={()=>purchase(group.items)}>Unlock remaining · {priceLabel(group.items.filter(locked).reduce((sum,item)=>sum+item.pnyPrice,0))}</button>}
+          {owner && group.items.length > 1 && group.items.length <= 100 && <PriceControl items={group.items} busy={purchaseBusy} onPrice={price}/>}
           <div className="vault__grid">
             {group.items.map((item, index) => <button className="vault__tile" key={item.id}
               type="button" onClick={() => setViewer({ items: group.items, index })}
               aria-label={'Open ' + (item.type.startsWith('image/') ? 'photo ' : 'video ') + (index + 1) + ' of ' + group.items.length}>
               <span className="vault__image-wrap">
-                {item.type.startsWith('image/')
+                {locked(item) ? <LockedMedia item={item}/> : item.type.startsWith('image/')
                   ? <img loading="lazy" decoding="async" src={mediaSrc(item.id)} alt="" />
                   : <ViewportClip src={mediaSrc(item.id)} active={!viewer} aria-hidden="true" tabIndex={-1} />}
 
@@ -312,10 +395,16 @@ export default function MemberArea() {
           {owner && <button type="button" disabled={removing || moving} onClick={removeCurrent}>{removing ? "Removing…" : "Remove clip"}</button>}
           <button type="button" onClick={() => setViewer(null)} aria-label="Close viewer">✕ Close</button>
         </header>
+        {unlockMessage && <p role="status" className="vault__unlock-message">{unlockMessage}</p>}
+        {owner && <PriceControl key={'price-'+current.id} items={[current]} busy={purchaseBusy} onPrice={price}/>}
         {owner && <MoveMediaControl key={current.id} current={current} galleries={galleries} moving={moving || removing} onMove={moveCurrent} />}
         <div className="vault__viewer-stage" onTouchStart={startTouch} onTouchEnd={endTouch}
           onTouchCancel={() => { touchRef.current = null }}>
-          {current.type.startsWith('video/')
+          {locked(current) ? <div className="vault__locked-stage"><LockedMedia item={current}/>
+            <button className="vault__unlock-button" disabled={purchaseBusy} onClick={()=>purchase([current])}>{purchaseBusy?'Checking…':'Unlock · '+priceLabel(current.pnyPrice)}</button>
+            {wallet && <small>Balance: {priceLabel(wallet.balance)}</small>}
+            <a href={PNY_HUB} target="_top">Earn free PNY</a>
+          </div> : current.type.startsWith('video/')
             ? <ViewportClip key={current.id} interactive src={mediaSrc(current.id)} aria-label={'Video ' + (viewer.index + 1)} />
             : <img key={current.id} src={mediaSrc(current.id)} alt={'Photo ' + (viewer.index + 1)} />}
         </div>
