@@ -2,9 +2,14 @@
 export function filterConversations(conversations, query = '', filter = 'all') {
   const search = query.trim().toLocaleLowerCase().replace(/^@/, '')
   return conversations.filter(conversation => {
+    if (filter === 'restricted') { if (!conversation.preferences?.restricted) return false }
+    else if (conversation.preferences?.restricted) return false
+    if (filter === 'archived') { if (!conversation.preferences?.archived) return false }
+    else if (filter !== 'restricted' && conversation.preferences?.archived) return false
+    if (filter === 'favorites' && !conversation.preferences?.favorite) return false
     if (filter === 'unread' && !(Number(conversation.unreadCount) > 0)) return false
     if (filter === 'online' && conversation.otherPresence?.isOnline !== true) return false
-    return !search || [conversation.otherAccount?.displayName, conversation.otherAccount?.handle,
+    return !search || [conversation.preferences?.nickname, conversation.otherAccount?.displayName, conversation.otherAccount?.handle,
       conversation.latestMessage?.body].some(value => String(value || '').toLocaleLowerCase().includes(search))
   })
 }

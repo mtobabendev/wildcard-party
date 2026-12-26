@@ -7,7 +7,9 @@ import {
   listConversations,
   normalizeUuid,
   openConversation,
+  setConversationPreferences,
 } from '../../lib/comms-db.js'
+import {normalizeConversationPreferences} from '../../lib/conversation-preferences.js'
 
 function bodyOf(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -46,6 +48,13 @@ export default async function handler(req, res) {
     const body = bodyOf(req)
     if (!body) {
       return res.status(400).json({ error: 'Request body must be valid JSON.' })
+    }
+
+    if (body.action==='preferences') {
+      const id=normalizeUuid(body.conversationId), patch=normalizeConversationPreferences(body.preferences)
+      if (!id||!patch) return res.status(400).json({error:'Invalid conversation settings.'})
+      const preferences=await setConversationPreferences(account.id,id,patch)
+      return preferences?res.status(200).json({preferences}):res.status(404).json({error:'Conversation unavailable.'})
     }
 
     const otherAccountId = normalizeUuid(body.accountId)

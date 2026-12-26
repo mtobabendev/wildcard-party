@@ -3,6 +3,7 @@ import {startVisiblePoll} from './visible-poll.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import './comms.css'
 import NativeCall from './NativeCall.jsx'
+import ConversationMenu from './ConversationMenu.jsx'
 import { filterConversations, conversationTimestamp } from './inbox-model.js'
 
 const MAX_ATTACHMENT_BYTES = 10485760
@@ -334,7 +335,7 @@ export default function CommsPanel({
       setConversations(next)
       setInboxStatus('ready')
       onUnreadCountChange?.(
-        next.reduce((sum, conversation) => sum + numericUnreadCount(conversation.unreadCount), 0),
+        next.reduce((sum, conversation) => sum + (conversation.preferences?.muted || conversation.preferences?.archived || conversation.preferences?.restricted ? 0 : numericUnreadCount(conversation.unreadCount)), 0),
       )
       setSelectedConversation((current) => {
         if (!current) return current
@@ -351,6 +352,34 @@ export default function CommsPanel({
     } finally {
       if (!quiet) setConversationBusy(false)
     }
+  }
+
+  async function updateConversationPreferences(conversation,preferences) {
+    const payload=await requestJson('/api/comms/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'preferences',conversationId:conversation.id,preferences})})
+    if (!payload.preferences) throw new Error('Conversation settings were not saved.')
+    const update=item=>item.id===conversation.id?{...item,preferences:payload.preferences}:item
+    setConversations(current=>current.map(update))
+    setSelectedConversation(current=>current?update(current):current)
+    if(preferences.archived===true||preferences.restricted===true){
+      historyControllerRef.current?.abort()
+      selectedConversationRef.current=null
+      setSelectedConversation(null);setMessages([]);setHasOlder(false);setMobilePane('list');mobilePaneRef.current='list'
+    }
+    await loadConversations({quiet:true})
+  }
+
+  async function blockConversation(conversation) {
+    await requestJson('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'block',targetId:conversation.otherAccount.id})})
+    historyControllerRef.current?.abort()
+    for(const controller of pollControllersRef.current) controller.abort()
+    selectedConversationRef.current=null
+    setSelectedConversation(null)
+    setMessages([])
+    setHasOlder(false)
+    setMobilePane('list')
+    mobilePaneRef.current='list'
+    setConversations(current=>current.filter(item=>item.id!==conversation.id))
+    await loadConversations({quiet:true})
   }
 
   async function flushReadQueue() {
@@ -912,7 +941,7 @@ export default function CommsPanel({
             <input type="search" aria-label="Search conversations" placeholder="Search conversations"
               value={inboxQuery} onChange={event => setInboxQuery(event.target.value)} autoComplete="off" />
             <div className="comms-inbox-filters" role="group" aria-label="Filter conversations">
-              {[['all', 'All'], ['unread', 'Unread'], ['online', 'Online']].map(([value, label]) => (
+              {[['all', 'All'], ['unread', 'Unread'], ['online', 'Online'], ['favorites', 'Favorites'], ['archived', 'Archived'], ['restricted', 'Restricted']].map(([value, label]) => (
                 <button type="button" key={value} aria-pressed={inboxFilter === value}
                   onClick={() => setInboxFilter(value)}>{label}</button>
               ))}
@@ -935,7 +964,7 @@ export default function CommsPanel({
                   <ConversationAvatar key={conversation.otherAccount?.id} account={conversation.otherAccount}
                     online={conversation.otherPresence?.isOnline === true} />
                   <span className="comms-conversation-copy">
-                    <strong>{conversation.otherAccount?.displayName || 'WildCard account'}</strong>
+                    <strong>{conversation.preferences?.favorite?'★ ':''}{conversation.preferences?.nickname || conversation.otherAccount?.displayName || 'WildCard account'}{conversation.preferences?.muted?' · Muted':''}</strong>
                     <em className={unread ? 'unread' : ''}>{previewText(conversation.latestMessage)}</em>
                   </span>
                   <span className="comms-conversation-meta">
@@ -967,7 +996,7 @@ export default function CommsPanel({
                 <ConversationAvatar key={selectedConversation.otherAccount?.id} account={selectedConversation.otherAccount}
                   online={selectedConversation.otherPresence?.isOnline === true} />
                 <div>
-                  <strong>{selectedConversation.otherAccount?.displayName}</strong>
+                  <strong>{selectedConversation.preferences?.nickname||selectedConversation.otherAccount?.displayName}</strong>
                   <small>
                     @{selectedConversation.otherAccount?.handle}
                     <span
@@ -977,6 +1006,9 @@ export default function CommsPanel({
                     </span>
                   </small>
                 </div>
+                <ConversationMenu key={selectedConversation.id} conversation={selectedConversation}
+                  onPreferences={patch=>updateConversationPreferences(selectedConversation,patch)}
+                  onBlock={()=>blockConversation(selectedConversation)} />
               </header>
 
               {allowCalls && !selectedConversation.otherAccount?.isAutomated && (

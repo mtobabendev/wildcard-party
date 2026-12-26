@@ -25,7 +25,7 @@ test('isolated PostgreSQL: report access, audit and reversible publishing restri
  try{
  await pool.query('CREATE TABLE public.wildcard_accounts(id uuid PRIMARY KEY,handle text UNIQUE,display_name text,bio text);CREATE TABLE public.wildcard_posts(id uuid PRIMARY KEY,account_id uuid,body text);CREATE TABLE public.wildcard_comments(id uuid PRIMARY KEY,account_id uuid,post_id uuid);CREATE TABLE public.wildcard_conversations(id uuid PRIMARY KEY,account_a_id uuid,account_b_id uuid);CREATE TABLE public.wildcard_messages(id uuid PRIMARY KEY,conversation_id uuid)')
  await pool.query("INSERT INTO public.wildcard_accounts VALUES($1,'alpha','Alpha',''),($2,'beta','Beta','')",[a,b])
- for(const n of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','010_party_restricted_posts.sql','012_party_wards.sql','013_party_photos.sql','014_party_control.sql','016_party_ward_engagement.sql'])await pool.query(readFileSync(new URL('../db/'+n,import.meta.url),'utf8'))
+ for(const n of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','010_party_restricted_posts.sql','012_party_wards.sql','013_party_photos.sql','014_party_control.sql','016_party_ward_engagement.sql','019_party_conversation_reports.sql'])await pool.query(readFileSync(new URL('../db/'+n,import.meta.url),'utf8'))
  const sql=postgresTag((q,v)=>pool.query(q,v))
  await pool.query("INSERT INTO public.wildcard_posts VALUES($1,$2,'public text')",[p,b])
  const privateId='30000000-0000-4000-8000-000000000001'
@@ -45,5 +45,11 @@ test('isolated PostgreSQL: report access, audit and reversible publishing restri
  assert.equal(await ownerAction(sql,a,'claim_hq',HQ_ID,'founding owner'),true)
  assert.equal(await ownerAction(sql,b,'claim_hq',HQ_ID,'second claim'),false)
  assert.equal((await dashboard(sql)).audit.length,4)
+ const conversation='40000000-0000-4000-8000-000000000001', outsider='50000000-0000-4000-8000-000000000001'
+ await pool.query('INSERT INTO public.wildcard_conversations VALUES($1,$2,$3)',[conversation,a,b])
+ assert.equal(await submitReport(sql,outsider,'conversation',conversation,'not a participant'),false)
+ assert.equal(await submitReport(sql,a,'conversation',conversation,'chat concern'),true)
+ assert.equal(await submitReport(sql,a,'conversation',conversation,'again'),false)
+ const report=(await dashboard(sql)).reports.find(r=>r.kind==='conversation');assert.equal(report.excerpt,'Member @beta')
  }finally{await pool.end()}
 })

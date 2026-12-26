@@ -248,8 +248,12 @@ const seedPosts = [
   },
 ]
 
+function initialMemberLink(){
+ const id=new URLSearchParams(window.location.search).get('member')||''
+ return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)?id:null
+}
 function App() {
-  const [activeNav, setActiveNav] = useState('feed')
+  const [activeNav, setActiveNav] = useState(()=>initialMemberLink()?'profile':'feed')
   const [stillMedia,setStillMedia]=useState(initialStillMedia)
   function toggleStillMedia(){const next=!stillMedia;setStillMedia(next);try{localStorage.setItem('wildcard-party:still-media',next?'1':'0')}catch{}}
   const [posts, setPosts] = useState(seedPosts)
@@ -280,8 +284,8 @@ function App() {
   const [notificationOpen,setNotificationOpen]=useState(false)
   const [friendsJump,setFriendsJump]=useState(0)
   const [friendsDestination,setFriendsDestination]=useState(false)
-  const [searchDestination,setSearchDestination]=useState(null)
-  useEffect(()=>{setSocialUnread(0);setNotificationOpen(false);setFriendsDestination(false);setSearchDestination(null)},[account?.id])
+  const [searchDestination,setSearchDestination]=useState(()=>initialMemberLink()?{kind:'member',id:initialMemberLink()}:null)
+  useEffect(()=>{setSocialUnread(0);setNotificationOpen(false);setFriendsDestination(false);setSearchDestination(initialMemberLink()?{kind:'member',id:initialMemberLink()}:null)},[account?.id])
   const [commsToast, setCommsToast] = useState(false)
   const lastUnreadRef = useRef({ accountId: null, count: 0 })
   const [accountForm, setAccountForm] = useState({
@@ -797,6 +801,7 @@ function App() {
   }
   function openDiscovery(query,type){setSearchPreset({query,type});setSearchDestination(null);setActiveNav('search')}
   function changeSection(id) {
+    const url=new URL(window.location.href);if(url.searchParams.has('member')){url.searchParams.delete('member');window.history.replaceState(null,'',url)}
     setSearchPreset(null)
     setSearchDestination(null)
     setFriendsDestination(false)

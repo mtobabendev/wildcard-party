@@ -42,6 +42,10 @@ export default function PartyProfiles({ initialFriends=false, initialMember=null
   const profile = house ? penny : account?{...account,details:custom.details}:null
   const artwork = useMemberArtwork(account?.id)
   function select(next) { setVisitor(null);setView(next); setTab('timeline') }
+  if(initialMember&&!account)return <section className="panel party-profile-empty">
+    <h1>{accountLoading?'Opening member profile…':'Member profile'}</h1>
+    {!accountLoading&&<><p>Sign in to view this member under their existing privacy settings.</p><button type="button" onClick={onSignIn}>Sign in</button></>}
+  </section>
   if(visitor?.actor===account?.id&&account?.id)return <ConnectedProfile key={visitor.id} memberId={visitor.id} Header={ProfileHeader} onBack={()=>setVisitor(null)}/>
   return <div className="party-profiles">
     <nav className="party-profile-switch" aria-label="Profiles">
