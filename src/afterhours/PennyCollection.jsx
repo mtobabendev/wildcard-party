@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {describePrivateMedia} from './mediaCollections.js'
 import './MemberArea.css'
 const mediaSrc=id=>'/api/afterhours/media?id='+encodeURIComponent(id)
@@ -16,6 +16,8 @@ export default function PennyCollection(){
    }).catch(error=>{if(error.name!=='AbortError')setStatus('error')})
   return()=>controller.abort()
  },[retry])
+ const viewer=useRef(null)
+ useEffect(()=>{const dialog=viewer.current;if(selected&&!dialog.open)dialog.showModal();if(!selected&&dialog.open)dialog.close()},[selected])
  const items=data?.items?.map(describePrivateMedia)||[]
  return <main className="vault"><div className="vault__shell">
    <header><p className="vault__breadcrumb">♠ WildCard DEV</p><h1 className="vault__title">My Collection</h1></header>
@@ -29,8 +31,8 @@ export default function PennyCollection(){
     <div className="vault__grid">{items.map((item,index)=><button type="button" key={item.id} className="vault__tile" onClick={()=>setSelected(item)} aria-label={'Open '+item.area+' '+(item.type.startsWith('video/')?'video ':'photo ')+(index+1)}>
     <span className="vault__image-wrap">{item.type.startsWith('image/')?<img loading="lazy" decoding="async" alt="" src={mediaSrc(item.id)}/>:<span className="vault__locked"><span aria-hidden="true">▶</span>Video</span>}</span>
     <span className="vault__collection-caption">{item.area} · {item.collection}</span></button>)}</div></>)}
-   {selected&&<section className="vault__collection" aria-label="Selected media"><button onClick={()=>setSelected(null)}>Close media</button><div className="vault__viewer-stage">
+   <dialog ref={viewer} className="vault__viewer" aria-label="Unlocked media" onClose={()=>setSelected(null)} onClick={e=>{if(e.target===e.currentTarget)setSelected(null)}}>{selected&&<div className="vault__viewer-inner"><header className="vault__viewer-header"><strong>{selected.collection}</strong><button onClick={()=>setSelected(null)}>Close media</button></header><div className="vault__viewer-stage">
      {selected.type.startsWith('video/')?<video key={selected.id} src={mediaSrc(selected.id)} controls preload="metadata" playsInline/>:<img key={selected.id} src={mediaSrc(selected.id)} alt="Unlocked photo"/>}
-   </div></section>}
+   </div></div>}</dialog>
  </div></main>
 }
