@@ -1,12 +1,13 @@
 import { currentAccount, sameOrigin } from '../../lib/auth-db.js'
 import { canManageCreators } from '../../lib/creator-admin.js'
-import { hasAreaGrant, validArea } from '../../lib/afterhours-access.js'
+import { validArea } from '../../lib/afterhours-access.js'
+import {hasCreatorAccess} from '../../lib/creator-subscriptions.js'
 import { listAllPrivateMedia } from '../../lib/afterhours-media.js'
 import { readContent, saveContent, readStripagram, saveStripagram } from '../../lib/creator-content.js'
 import { normalizeContent, contentMediaValid } from '../../src/afterhours/contentModel.js'
 import { normalizeStripagram } from '../../src/afterhours/stripagramModel.js'
 const READ_ORIGINS=new Set(['https://wildcarddev.com','https://www.wildcarddev.com'])
-export function createContentHandler({account=currentAccount,owner=canManageCreators,grant=hasAreaGrant,list=listAllPrivateMedia,read=readContent,save=saveContent,stripRead=readStripagram,stripSave=saveStripagram}={}) {
+export function createContentHandler({account=currentAccount,owner=canManageCreators,grant=hasCreatorAccess,list=listAllPrivateMedia,read=readContent,save=saveContent,stripRead=readStripagram,stripSave=saveStripagram}={}) {
  return async function handler(req,res) {
   res.setHeader('Cache-Control','private, no-store')
   res.setHeader('X-Content-Type-Options','nosniff')

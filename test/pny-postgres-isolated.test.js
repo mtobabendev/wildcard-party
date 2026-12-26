@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import pg from 'pg'
 import {randomUUID} from 'node:crypto'
 import {registerAccount,authenticateAccount,createSession,currentAccount,deleteCurrentSession} from '../lib/auth-db.js'
 import {openWalletStore} from '../lib/pny-wallet-store.js'
@@ -97,6 +99,15 @@ test('real PostgreSQL: PNY content prices, atomic gallery unlocks, ownership and
  await ensureMediaSchema()
  const sql=databaseSql(partyDatabaseUrl())
  await sql`CREATE TABLE IF NOT EXISTS wildcard_creator_admin (slot boolean PRIMARY KEY, account_id uuid NOT NULL, assigned_by uuid NOT NULL, assigned_at timestamptz NOT NULL DEFAULT now())`
+ const {ensureCommsSchema}=await import('../lib/comms-db.js')
+ const {ensureAfterHoursSchema}=await import('../lib/afterhours-access.js')
+ const {changeCreatorSubscription,subscriptionFor,deliverDueCreatorMessages,replyToCreatorInbox}=await import('../lib/creator-subscriptions.js')
+ await ensureCommsSchema();await ensureAfterHoursSchema()
+ const pool=new pg.Pool({connectionString:partyDatabaseUrl()})
+ try{
+  await pool.query('CREATE TABLE IF NOT EXISTS wildcard_posts(id uuid PRIMARY KEY)')
+  for(const name of ['007_party_friendships','008_party_profile_privacy','009_party_post_engagement','020_creator_subscriptions'])await pool.query(readFileSync(new URL('../db/'+name+'.sql',import.meta.url),'utf8'))
+ }finally{await pool.end()}
  const area='erica',ids=[randomUUID(),randomUUID(),randomUUID()]
  for (const id of ids) {
   await sql`INSERT INTO wildcard_afterhours_media(id,area,storage_key,display_name,content_type,byte_size,uploaded_by,state)
@@ -120,6 +131,25 @@ test('real PostgreSQL: PNY content prices, atomic gallery unlocks, ownership and
  assert.equal((await call(unlocks,'POST',bc,purchase)).code,403)
  await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:true})
  await changeAreaGrant({actorId:owner.id,accountId:other.id,area,grant:true})
+ assert.equal((await call(media,'GET',bc,null,{area})).code,403)
+ assert.equal((await call(unlocks,'POST',bc,purchase)).code,403)
+ assert.equal(await changeCreatorSubscription(buyer.id,'lucy',{action:'subscribe',followups:true}),null)
+ await Promise.all([changeCreatorSubscription(buyer.id,area,{action:'subscribe',followups:true}),changeCreatorSubscription(buyer.id,area,{action:'subscribe',followups:true})])
+ const [sub]=await sql`SELECT * FROM party_social.creator_subscriptions WHERE account_id=${buyer.id}::uuid AND area=${area}`
+ const [welcomes]=await sql`SELECT count(*)::int AS n FROM wildcard_messages WHERE conversation_id=${sub.conversation_id}::uuid`
+ assert.equal(welcomes.n,1)
+ await sql`UPDATE party_social.creator_subscriptions SET next_followup_at=now()-interval '1 minute' WHERE id=${sub.id}::uuid`
+ await Promise.all([deliverDueCreatorMessages(sql,buyer.id),deliverDueCreatorMessages(sql,buyer.id)])
+ const [updates]=await sql`SELECT count(*)::int AS n FROM wildcard_messages WHERE conversation_id=${sub.conversation_id}::uuid`
+ assert.equal(updates.n,2)
+ const stopId=randomUUID()
+ await sql`INSERT INTO wildcard_messages(id,conversation_id,sender_account_id,client_message_id,body)VALUES(${stopId}::uuid,${sub.conversation_id}::uuid,${buyer.id}::uuid,${randomUUID()}::uuid,'STOP')`
+ await replyToCreatorInbox(sql,{id:stopId,conversationId:sub.conversation_id,senderAccountId:buyer.id,body:'STOP'})
+ assert.deepEqual(await subscriptionFor(buyer.id,area),{active:true,followups:false})
+ await changeCreatorSubscription(buyer.id,area,{action:'unsubscribe'})
+ assert.equal((await call(media,'GET',bc,null,{area})).code,403)
+ await changeCreatorSubscription(buyer.id,area,{action:'subscribe',followups:false})
+ await changeCreatorSubscription(other.id,area,{action:'subscribe',followups:false})
  const catalog=await call(media,'GET',bc,null,{area})
  assert.equal(catalog.code,200);assert.equal(catalog.data.media.filter(x=>x.pnyPrice>0&&x.unlocked===false).length,2)
  assert.equal((await call(media,'GET',bc,null,{id:ids[0]})).code,404)

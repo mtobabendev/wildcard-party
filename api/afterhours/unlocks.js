@@ -1,10 +1,11 @@
 import {currentAccount,sameOrigin} from '../../lib/auth-db.js'
 import {canManageCreators} from '../../lib/creator-admin.js'
-import {validArea,validAccountId,hasAreaGrant} from '../../lib/afterhours-access.js'
+import {validArea,validAccountId} from '../../lib/afterhours-access.js'
+import {hasCreatorAccess} from '../../lib/creator-subscriptions.js'
 import {openWalletStore} from '../../lib/pny-wallet-store.js'
 import {contentIds,allocatePrice,quoteContent,settleContent,setContentPrices,priceItems,collectionItems} from '../../lib/pny-content.js'
 
-export function createUnlockHandler({authenticate=currentAccount,manages=canManageCreators,granted=hasAreaGrant,
+export function createUnlockHandler({authenticate=currentAccount,manages=canManageCreators,granted=hasCreatorAccess,
  openStore=openWalletStore,getItems=priceItems,setPrices=setContentPrices,collection=collectionItems}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store')

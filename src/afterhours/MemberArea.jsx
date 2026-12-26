@@ -92,6 +92,18 @@ export default function MemberArea() {
   const [musicQuery, setMusicQuery] = useState('')
   const musicRef = useRef(null)
   const [retry, setRetry] = useState(0)
+  const [followups,setFollowups]=useState(false)
+  const [subBusy,setSubBusy]=useState(false)
+  const [subError,setSubError]=useState('')
+  async function subscribe(){
+    if(subBusy)return
+    setSubBusy(true);setSubError('')
+    try{
+      const r=await fetch('/api/afterhours/access?area='+encodeURIComponent(area),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'subscribe',followups})})
+      const data=await r.json();if(!r.ok||!data.allowed)throw Error('Unable to subscribe. Try again.')
+      setRetry(n=>n+1)
+    }catch(error){setSubError(error.message)}finally{setSubBusy(false)}
+  }
   const [viewer, setViewer] = useState(null)
   const [owner, setOwner] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -117,11 +129,11 @@ export default function MemberArea() {
         const access = await fetch('/api/afterhours/access?area=' + area, {
           credentials: 'same-origin', cache: 'no-store',
         })
-        if (!access.ok) {
-          if (!cancelled) setStatus(access.status === 401 ? 'login' : access.status === 403 ? 'denied' : 'unavailable')
+        const membership = await access.json()
+        if (!access.ok || membership.allowed !== true) {
+          if (!cancelled) setStatus(access.status === 401 ? 'login' : membership.reason === 'subscription-required' ? 'subscribe' : access.status === 403 ? 'denied' : 'unavailable')
           return
         }
-        const membership = await access.json()
         if (!cancelled) setOwner(membership.creatorAdmin === true || membership.owner === true)
         const items = await fetchPrivateMediaPages(area, { signal: controller.signal })
         if (!cancelled) {
@@ -310,6 +322,7 @@ export default function MemberArea() {
         {status === 'invalid' && <p>This private area does not exist.</p>}
         {status === 'login' && <p>Sign in to WildCard Messenger before entering.</p>}
         {status === 'denied' && <p>Owner approval is required for this area.</p>}
+        {status==='subscribe'&&<><p>Subscribe for free to open {name}'s private collections and receive an automated welcome in Messenger.</p><label><input type="checkbox" checked={followups} onChange={e=>setFollowups(e.target.checked)}/> Optional creator updates (STOP anytime)</label><button type="button" disabled={subBusy} onClick={subscribe}>{subBusy?'Subscribing…':'Subscribe free'}</button>{subError&&<p role="alert">{subError}</p>}</>}
         {status === 'unavailable' && <p>Access could not be verified. This vault remains locked.</p>}
         <a href="/?app=messenger" target="_blank" rel="noopener noreferrer">Open Messenger</a>
         <button type="button" onClick={() => setRetry(value => value + 1)}>Check again</button>

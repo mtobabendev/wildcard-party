@@ -23,7 +23,7 @@ test('director vault access stays separate and fails closed',async()=>{
  for(const area of directorIds){
   for(const [user,allowed,code] of [[null,false,401],[account,false,403],[account,true,200]]){
    const res=response()
-   await createAccessHandler({getAccount:async()=>user,ownerCheck:()=>false,hasGrant:async(id,requested)=>allowed&&id===account.id&&requested===area})({method:'GET',query:{area}},res)
+   await createAccessHandler({getAccount:async()=>user,ownerCheck:()=>false,getSubscription:async()=>({active:true,followups:false}),hasGrant:async(id,requested)=>allowed&&id===account.id&&requested===area})({method:'GET',query:{area}},res)
    assert.equal(res.statusCode,code)
    assert.equal(res.body.allowed,code===200)
   }

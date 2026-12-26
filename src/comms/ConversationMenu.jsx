@@ -32,7 +32,7 @@ export default function ConversationMenu({conversation,onPreferences,onBlock}) {
      <button type="button" disabled={busy} aria-pressed={!!preferences.restricted} onClick={()=>run(async()=>{await onPreferences({restricted:!preferences.restricted});close()})}>{preferences.restricted?'Remove restriction':'Restrict chat'}</button>
      <small>Restricted chats go into their own inbox filter and stop sending notifications. The member can still message you.</small>
      <ReportButton kind="conversation" target={conversation.id} description="The Owner receives the member handle and your reason, not your private messages." />
-     {!confirmBlock?<button type="button" disabled={busy||other?.isAutomated} onClick={()=>setConfirmBlock(true)}>Block member</button>:<><p>Block this member from contacting you? You can unblock them in Friends.</p><button type="button" disabled={busy} onClick={()=>run(onBlock)}>Confirm block</button><button type="button" disabled={busy} onClick={()=>setConfirmBlock(false)}>Cancel</button></>}
+     {!confirmBlock?<button type="button" disabled={busy||(other?.isAutomated&&!other?.isCreatorAssistant)} onClick={()=>setConfirmBlock(true)}>Block member</button>:<><p>Block this member from contacting you? You can unblock them in Friends.</p><button type="button" disabled={busy} onClick={()=>run(onBlock)}>Confirm block</button><button type="button" disabled={busy} onClick={()=>setConfirmBlock(false)}>Cancel</button></>}
     </section>
     {feedback&&<p className="comms-drawer-feedback" role="status">{feedback}</p>}
    </div>

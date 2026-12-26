@@ -105,7 +105,7 @@ function initials(account) {
 }
 
 function ConversationAvatar({ account, online = false }) {
-  const src = account?.isAutomated
+  const src = account?.isCreatorAssistant ? '' : account?.isAutomated
     ? '/assets/penny/card-art/PennyFBProfilePic1-poster.webp'
     : account?.id ? '/api/profile?image=avatar&member=' + encodeURIComponent(account.id) : ''
   const [loaded, setLoaded] = useState(false)
@@ -123,6 +123,7 @@ function ConversationAvatar({ account, online = false }) {
 }
 
 function presenceText(presence) {
+  if (presence?.isCreatorAssistant) return 'AUTOMATED INBOX'
   if (presence?.isAutomated) return presence.isOnline ? 'AI AVAILABLE' : 'AI OFFLINE'
   if (presence?.isOnline === true) return 'ONLINE'
 
