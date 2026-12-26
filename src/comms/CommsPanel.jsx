@@ -3,6 +3,8 @@ import {startVisiblePoll} from './visible-poll.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import './comms.css'
 import NativeCall from './NativeCall.jsx'
+import ConversationMediaGallery from './ConversationMediaGallery.jsx'
+import {conversationMedia} from './conversation-gallery.js'
 import ConversationMenu from './ConversationMenu.jsx'
 import { filterConversations, conversationTimestamp } from './inbox-model.js'
 
@@ -110,7 +112,7 @@ function ConversationAvatar({ account, online = false }) {
     : account?.id ? '/api/profile?image=avatar&member=' + encodeURIComponent(account.id) : ''
   const [loaded, setLoaded] = useState(false)
   return (
-    <span className="comms-avatar" aria-label={online ? 'Online' : undefined}>
+    <span className={'comms-avatar'+(online?' comms-avatar--online':'')+(account?.isAutomated?' comms-avatar--automated':'')} aria-label={account?.isCreatorAssistant?'Automated inbox':online?'Online':undefined}>
       <span className="comms-sigil" aria-hidden="true">
         {initials(account)}
         {src && <img src={src} alt="" loading="lazy" decoding="async"
@@ -194,6 +196,9 @@ export default function CommsPanel({
   const [otherReadThrough, setOtherReadThrough] = useState(null)
   const [attachmentFile, setAttachmentFile] = useState(null)
   const [sendStage, setSendStage] = useState('')
+  const [galleryAttachment,setGalleryAttachment]=useState(null)
+  const galleryItems=conversationMedia(messages,selectedConversation?.id)
+  useEffect(()=>{setGalleryAttachment(null)},[selectedConversation?.id,account?.id])
 
   const messageViewportRef = useRef(null)
   const historyControllerRef = useRef(null)
@@ -898,6 +903,7 @@ export default function CommsPanel({
         <aside className="comms-sidebar" aria-label="Messages inbox">
           <div className="comms-inbox-heading">
             <h2>Messages</h2>
+            <a className="comms-community-link" href="https://discord.gg/VSrg3XKceC" target="_blank" rel="noopener noreferrer" aria-label="Open WildCard DEV Discord community in a new tab">Discord ↗</a>
             <button type="button" className="comms-new-chat" aria-label={composeOpen ? 'Close new message' : 'New message'}
               aria-expanded={composeOpen} disabled={sendBusy}
               onClick={() => {
@@ -1017,6 +1023,7 @@ export default function CommsPanel({
               )}
 
               <div className="comms-history-tools">
+                <button type="button" disabled={!galleryItems.length} onClick={()=>setGalleryAttachment(galleryItems[galleryItems.length-1]?.id)}>Photos &amp; clips{galleryItems.length?' ('+galleryItems.length+')':''}</button>
                 {hasOlder ? (
                   <button type="button" onClick={loadEarlier} disabled={historyBusy}>
                     {historyBusy ? 'LOADING…' : 'LOAD EARLIER'}
@@ -1055,12 +1062,9 @@ export default function CommsPanel({
                         <time className="comms-message-time" dateTime={message.createdAt}>{conversationTimestamp(message.createdAt)}</time>
                         {message.body && <p>{message.body}</p>}
                         {attachment?.isImage && attachmentUrl && (
-                          <img
-                            className="comms-attachment-image"
-                            src={attachmentUrl}
-                            alt={attachment.name}
-                            loading="lazy"
-                          />
+                          <button type="button" className="comms-image-open" onClick={()=>setGalleryAttachment(attachment.id)} aria-label="Open photo in conversation gallery">
+                            <img className="comms-attachment-image" src={attachmentUrl} alt={attachment.name} loading="lazy" />
+                          </button>
                         )}
                         {attachment && !attachment.isImage && (
                           <div className="comms-file-card" aria-label={attachment.name}>
@@ -1096,6 +1100,7 @@ export default function CommsPanel({
                               src={attachmentUrl}
                             />
                           )}
+                          {attachment.isVideo&&<button type="button" className="comms-gallery-open" onClick={()=>setGalleryAttachment(attachment.id)}>VIEW GALLERY</button>}
                           <a
                             className="comms-file-download"
                             href={attachmentUrl}
@@ -1119,6 +1124,7 @@ export default function CommsPanel({
                 })}
               </div>
 
+              {galleryAttachment&&<ConversationMediaGallery items={galleryItems} selected={galleryAttachment} onSelect={setGalleryAttachment} onClose={()=>setGalleryAttachment(null)} canPlay={canPlayAttachmentMedia}/>}
               <div className="comms-composer">
                 <label className="comms-visually-hidden" htmlFor="comms-message-draft">Message</label>
                 <textarea
