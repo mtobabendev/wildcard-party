@@ -1,5 +1,6 @@
 import { BUILTIN_POSTS, builtinPostIds } from './builtinPosts.js'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const validPnyPrice = value => Number.isSafeInteger(value) && value >= 0 && value <= 1000000
 export const emptyOrbitCards = () => Array(8).fill(null)
 export const emptyContent = () => ({ bannerId: null, coverVideoId: null, avatarId: null, profileVideoId: null, orbitCards: emptyOrbitCards(), posts: [], postOverrides: {} })
 import {magazineSlots,magazineStaff,magazineLinkLimit,extraImageLimit,magazineHref} from './magazineLayout.js'
@@ -57,8 +58,9 @@ export function normalizeContent(value, area) {
     if (!p || !id(p.id) || seen.has(p.id) || !text(p.title,120) || !p.title.trim() || !text(p.body,3000) ||
         (p.mediaId !== null && !id(p.mediaId)) || !text(p.link,300) ||
         (p.link && !/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link))) return null
+    if(p.pnyPrice!==undefined&&!validPnyPrice(p.pnyPrice))return null
     seen.add(p.id)
-    posts.push({id:p.id,title:p.title.trim(),body:p.body,mediaId:p.mediaId,link:p.link})
+    posts.push({id:p.id,title:p.title.trim(),body:p.body,mediaId:p.mediaId,link:p.link,...(p.pnyPrice!==undefined?{pnyPrice:p.pnyPrice}:{})})
   }
   const raw=value.postOverrides ?? {}
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return null

@@ -265,6 +265,8 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
           <label>Poster color <input type="color" value={p.spot} onChange={e=>patch(p.id,{spot:e.target.value})}/></label>
           <label>Demo applause count <input type="number" min={0} max={1000000} value={p.likes} onChange={e=>patch(p.id,{likes:Number(e.target.value)})}/></label>
         </div>}
+        <label>Optional unlock price (free PNY) <input type="number" min={0} max={1000000} step={1} value={p.pnyPrice??0} onChange={e=>patch(p.id,{pnyPrice:Number(e.target.value)})}/></label>
+        <small>0 = free. PNY unlocks the post interface only; existing member and vault permissions are unchanged. No real money.</small>
         <label>Attachment {pick(p.mediaId,id=>patch(p.id,{mediaId:id,...(strip?{posterId:null,...(id?{galleryIds:[]}: {})}: {})}))}</label>
         {strip&&<div style={{display:'grid',gap:8}}>
           {p.mediaId&&<label>Video thumbnail (optional) {pick(p.posterId,id=>patch(p.id,{posterId:id}),'image')}</label>}

@@ -29,13 +29,25 @@ async function until(fn,label,timeout=12000){
 
 test('mobile Chromium swipes up, adds a session reaction and comment, and preserves both while changing reels',{skip:!process.env.CHROME_BIN,timeout:90000},async()=>{
  const dir=await mkdtemp(join(tmpdir(),'wc-reel-'))
- const server=createServer((req,res)=>{
+ const paidId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',mediaId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';let paidFixture=false,charges=0,mediaRequests=0
+ const wallet={account:{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',handle:'fixture'},version:0,wallet:{balance:6666,history:[],unlocks:{}}}
+ const json=(res,data)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))}
+ const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
   // Only the application HTML and existing viewport script are served.
   // No media files, external requests, account sessions or real posts.
   if(path==='/stripagram/'){res.setHeader('Content-Type','text/html');res.end(html)}
   else if(path==='/static/stripagram-viewport.js'){res.setHeader('Content-Type','text/javascript');res.end(viewport)}
-  else{res.statusCode=404;res.end('Fixture: no media or API')}
+  else if(paidFixture&&path==='/api/afterhours/creator-content'&&new URL(req.url,'http://localhost').searchParams.get('area')==='erica')json(res,{content:{profile:{name:'Erica',mark:'E',handle:'erica',bio:'Fixture',role:'IT'},posts:[{id:paidId,title:'PNY test post',body:'Preview',place:'Stage',type:'stage',mark:'E',spot:'#653b94',likes:0,mediaId,pnyPrice:250,link:''}]},media:[{id:mediaId,type:'image/png'}]})
+  else if(paidFixture&&path==='/api/pennycoin'){
+   if(req.method==='POST'){
+    let input='';for await(const chunk of req)input+=chunk;const body=JSON.parse(input)
+    if(body.action.game!=='unlock-post'||body.action.price!==250||body.action.postId!==paidId||body.action.surface!=='stripagram'||body.action.area!=='erica'||body.version!==wallet.version){res.statusCode=400;return json(res,{error:'Bad fixture action'})}
+    const key='stripagram/erica/'+paidId;if(!wallet.wallet.unlocks[key]){wallet.wallet.unlocks[key]=true;wallet.wallet.balance-=250;wallet.version++;charges++}
+   }
+   json(res,wallet)
+  }
+  else{if(paidFixture&&path==='/api/afterhours/media'&&new URL(req.url,'http://localhost').searchParams.get('id')===mediaId)mediaRequests++;res.statusCode=404;res.end('Fixture: no media or API')}
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  const origin='http://127.0.0.1:'+server.address().port
@@ -110,6 +122,18 @@ test('mobile Chromium swipes up, adds a session reaction and comment, and preser
   await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').click()")
   assert.equal(await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').getAttribute('aria-pressed')"),'false')
   console.log('Verified actual mobile reel swipe, local reaction, local comment, horizontal navigation, per-reel state and 390px layout.')
+  paidFixture=true
+  await call('Page.navigate',{url:origin+'/stripagram/?profile=erica'})
+  await until(()=>evaluate("!!document.querySelector('.pny-post-lock')"),'locked PNY post')
+  assert.equal(mediaRequests,0,'locked media is not fetched')
+  await evaluate("document.querySelector('.pny-post-lock button').click()")
+  await until(()=>evaluate("!document.querySelector('.pny-post-lock')"),'unlock reveals post')
+  assert.equal(charges,1);assert.equal(wallet.wallet.balance,6416)
+  await call('Page.navigate',{url:origin+'/stripagram/?profile=erica'})
+  await until(()=>evaluate("!!document.querySelector('[aria-label=\"Open PNY test post\"]')"),'paid post restored')
+  assert.equal(await evaluate("!!document.querySelector('.pny-post-lock')"),false)
+  assert.equal(charges,1)
+  console.log('Verified mobile paid post preview, one PNY debit and unlocked state after reload using a synthetic account.')
  }finally{
   socket?.close();chrome.kill('SIGTERM');await Promise.race([new Promise(resolve=>chrome.once('exit',resolve)),pause(2000)]);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:200})
  }
