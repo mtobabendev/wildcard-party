@@ -13,7 +13,7 @@ export default function ConversationMediaGallery({items,selected,onSelect,onClos
   onKeyDown={e=>{if(e.target?.tagName==='VIDEO')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}}}>
   <div className="comms-gallery__content">
    <header><strong>♠ Conversation media</strong><span aria-live="polite">{index+1} / {items.length}</span><button type="button" onClick={onClose} aria-label="Close gallery">×</button></header>
-   <div className="comms-gallery__stage" onTouchStart={e=>{if(e.target?.tagName==='VIDEO'){touch.current=null;return}const t=e.touches[0];touch.current={x:t.clientX,y:t.clientY}}}
+   <div className="comms-gallery__stage" onTouchStart={e=>{const t=e.touches[0];if(e.target?.tagName==='VIDEO'&&t.clientY>=e.target.getBoundingClientRect().bottom-52){touch.current=null;return}touch.current={x:t.clientX,y:t.clientY}}}
     onTouchEnd={e=>{const start=touch.current,t=e.changedTouches[0];touch.current=null;if(start&&t){const dir=gallerySwipe(t.clientX-start.x,t.clientY-start.y);if(dir)move(dir)}}} onTouchCancel={()=>touch.current=null}>
     {item.isImage?<img key={item.id} src={url} alt={item.name||'Conversation photo'}/>:canPlay(item)?<video key={item.id} src={url} controls playsInline preload="metadata" aria-label={item.name||'Conversation video'}/>:<p>Video preview unavailable. Download the original file.</p>}
    </div>
