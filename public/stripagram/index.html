@@ -377,7 +377,6 @@ function profileCover(who,config){const existing=assetNode(who,config?.coverVide
 const ericaReels=[
  {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4'},
  {id:'DffBvejhqOM',title:'Girls get things done',note:'Now THIS is why we love working with the girls at WildCard DEV. They know how to get things done! 😂💜 — Erica & Penny',handle:'its.averystrrr'},
- {id:'Df49Kw7tc5c',title:'Women who code',note:'Ladies, show me your cleanest code! I’m looking for women who build with precision, keep things simple, preserve what works, and verify every change — just like Penny’s French Maid Protocol. Send us a project or portfolio you’re proud of. — Erica, Director of IT',handle:null,cta:true}
 ];
 const ericaFollowing=ericaReels.filter(r=>r.handle);
 function instagramLink(url,label,cls=''){const a=node('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
@@ -390,7 +389,6 @@ function ericaReelCard(reel){
  else{frame=node('iframe');frame.title=reel.title+' — Instagram reel';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay; fullscreen; encrypted-media';frame.allowFullscreen=true;frame.src='https://www.instagram.com/reel/'+reel.id+'/embed/';}
  const links=node('div','erica-reel-links');links.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/','Watch original on Instagram ↗'));
  if(reel.handle)links.append(instagramLink('https://www.instagram.com/'+reel.handle+'/','@'+reel.handle+' ↗'));
- if(reel.cta){const a=node('a','primary','Show us your code');a.href='mailto:penny@wildcarddev.com?subject=Clean%20code%20for%20Erica';links.append(a)}
  card.append(title,frame,node('p','',reel.note),links);return card;
 }
 function showEricaFollowing(){
