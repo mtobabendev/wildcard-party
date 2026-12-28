@@ -183,7 +183,7 @@ test('Erica’s shared reels, verified following link stay separate from managed
  const showModal=(title,body)=>({title,body})
  const render=new Function('node','showModal','window','decorativeSource',source+';return {reels:ericaReels,following:ericaFollowing,card:ericaReelCard,modal:showEricaFollowing}')(node,showModal,{matchMedia:()=>({matches:false})},(video,src)=>{video.src=src})
  assert.deepEqual(render.reels.map(r=>r.id),['C7chci0BxcH','DffBvejhqOM'])
- assert.deepEqual(render.following.map(r=>r.handle),['its.averystrrr'])
+ assert.deepEqual(render.following.map(r=>r.handle),['its.averystrrr','salmunoz'])
  for(const reel of render.reels){
   const card=render.card(reel)
   assert.equal(card.dataset.reel,reel.id)
@@ -234,17 +234,18 @@ test('Erica public swim and gallery posts resolve without a signed-in catalog an
  const all=html.slice(html.indexOf('function allPosts('),html.indexOf('function creatorReposts('));
  const render=new Function('posts','ericaReels',decl+all+';return allPosts()');
  const publicPosts=render([],[]);
- assert.equal(publicPosts.length,2);
- const [gallery,swim]=publicPosts;
+ assert.equal(publicPosts.length,3);
+ const [gallery,swim,sal]=publicPosts;
+ assert.equal(sal.creditHandle,'salmunoz');assert.match(sal.caption,/@salmunoz/);assert.match(sal.title,/Sal Munoz/);
  assert.equal(gallery.publicGallery.length,7);assert.deepEqual(gallery.collaborators,['penny']);
  assert.match(swim.caption,/Swimwear is optional after hours/);
- for(const url of [...gallery.publicGallery,swim.publicVideo,swim.publicPoster]){
+ for(const url of [...gallery.publicGallery,swim.publicVideo,swim.publicPoster,sal.publicVideo,sal.publicPoster]){
   assert.match(url,/^\/assets\/erica\//);
   assert.ok(readFileSync(new URL('../public'+url,import.meta.url)).length>1000);
  }
  const managed={...swim,mediaId:'private-video',posterId:'private-poster',caption:'Updated caption'};
  const combined=render([managed,{who:'erica',id:'different',title:'Other post'}],[]);
- assert.equal(combined.length,3);
+ assert.equal(combined.length,4);
  assert.equal(combined[1].id,swim.id);assert.equal(combined[1].mediaId,null);
  assert.equal(combined[1].publicVideo,swim.publicVideo);assert.equal(combined[1].caption,'Updated caption');
  assert.match(html,/if\(p\.publicGallery\?\.length\|\|p\.galleryIds\?\.length\)return photoGallery\(p\)/);

@@ -33,6 +33,7 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   const path=new URL(req.url,'http://localhost').pathname
   if(path==='/stripagram/'){res.setHeader('Content-Type','text/html');res.end(html)}
   else if(path==='/static/stripagram-viewport.js'){res.setHeader('Content-Type','text/javascript');res.end(viewport)}
+  else if(path==='/assets/erica/erica-salmunoz-spotlight.mp4'||path==='/assets/erica/erica-salmunoz-spotlight.webp'){res.setHeader('Content-Type',path.endsWith('.mp4')?'video/mp4':'image/webp');res.end(readFileSync(new URL('../public'+path,import.meta.url)))}
   else{res.statusCode=404;res.end('Fixture: no private data or media')}
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -92,6 +93,31 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
    assert.equal(l.rail,'none');assert.notEqual(l.bottom,'none')
    await click('#mobile-tools [aria-label=Menu]');assert.equal(await evaluate("document.querySelector('dialog').open"),true)
    await click('#modal-close')
+  }
+  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844})
+  await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/stripagram/?profile=erica'})
+  await until(()=>evaluate("!!document.querySelector('#profile [aria-label=\"Open Creator spotlight · Sal Munoz\"]')"),'Erica spotlight profile tile')
+  assert.equal(await evaluate("document.querySelector('#feed').hidden"),true)
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('#profile .gallery')).gridTemplateColumns.split(' ').length"),3)
+  assert.match(await evaluate("document.querySelector('#profile .profile-message').getAttribute('href')"),/app=messenger/)
+  await click('#profile [aria-label="View Erica following"]')
+  assert.equal(await evaluate("document.querySelector('dialog a[href=\"https://www.instagram.com/salmunoz/\"]').textContent"),'@salmunoz ↗')
+  await click('#modal-close')
+  await click('#profile [aria-label="Open Creator spotlight · Sal Munoz"]')
+  await until(()=>evaluate("document.querySelector('dialog[open] video[aria-label=\"Creator spotlight · Sal Munoz\"]')?.readyState>=2"),'Sal Munoz local video decoded',30000)
+  const decoded=await evaluate("(()=>{const v=document.querySelector('dialog[open] video[aria-label=\"Creator spotlight · Sal Munoz\"]');return {width:v.videoWidth,height:v.videoHeight}})()")
+  assert.ok(Math.abs(decoded.width-576)<=4&&decoded.height===1030,'decoded portrait display dimensions (sample aspect ratio may round width)')
+  assert.equal(await evaluate("document.querySelector('dialog[open] .credit-link').getAttribute('href')"),'https://www.instagram.com/salmunoz/')
+  await until(()=>evaluate("document.querySelector('dialog[open] video[aria-label=\"Creator spotlight · Sal Munoz\"]')?.currentTime>0.1"),'actual muted video playback',10000)
+  await click('#modal-close')
+  await click('#profile [aria-label="Show post list"]')
+  assert.equal(await evaluate("document.querySelector('#feed').hidden"),false)
+  assert.match(await evaluate("document.querySelector('#feed').textContent"),/Sal Munoz/)
+  await click('#profile [aria-label="Show media grid"]')
+  assert.equal(await evaluate("document.querySelector('#feed').hidden"),true)
+  for(const width of [390,240]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true,screenWidth:width,screenHeight:844})
+   assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector('#profile .gallery').scrollWidth<=document.querySelector('#profile .gallery').clientWidth+1"),'profile fits '+width+' px')
   }
  }finally{socket?.close();chrome.kill();await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true}).catch(()=>{})}
 })

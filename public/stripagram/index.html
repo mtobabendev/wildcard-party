@@ -132,6 +132,33 @@ body{background:var(--bg)}
 @media(max-width:930px){.layout{grid-template-columns:94px minmax(0,590px);max-width:770px;gap:18px}.aside{display:none}.rail .nav-item .label{display:block}}
 @media(max-width:640px){.layout{display:block;padding:0 10px calc(var(--stripagram-mobile-nav-height,72px) + 88px);max-width:590px}.top{position:static;z-index:auto}.top-inner{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:4px 0 5px;flex-wrap:nowrap}.brand{display:flex;align-items:center;gap:5px;font-size:18px;padding:2px 0}.brand .brand-mark{width:32px;height:32px;font-size:23px;border-radius:9px}.rail{display:none}.rail-sites{margin:0;padding:0;border:0;display:flex;min-width:0;flex:1;justify-content:flex-end}.rail-sites .top-link{display:none}.rail-sites .dev-return{width:auto;min-height:44px;padding:2px 5px;max-width:95px}.mobile-tools{display:flex;gap:1px;align-items:center}wildcard-ask-penny{bottom:calc(var(--stripagram-mobile-nav-height,72px) + 8px)}.mobile-tools .nav-item{min-width:38px;min-height:42px;padding:4px 2px}.mobile-tools .nav-item .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mobile-tools .nav-item svg{width:21px;height:21px}.bottom{position:fixed;z-index:12;left:0;right:0;bottom:0;display:flex;justify-content:space-around;gap:2px;background:#171020;border-top:1px solid #422d53;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}.bottom .nav-item{flex:1;min-height:48px;font-size:10px;padding:5px 1px;border-radius:8px}.bottom .nav-item svg{width:22px;height:22px}.spotlights{padding:6px 1px 14px;gap:10px}.story{width:66px;font-size:10px}.story .ring{width:57px;height:57px}.section-title{margin-top:3px}#feed>.post{margin-bottom:14px}}
 @media(max-width:330px){.top-inner{gap:3px}.brand-word{display:none}.brand .brand-mark{width:35px;height:35px}.rail-sites .dev-return{max-width:none;font-size:10px}.bottom .nav-item .label{font-size:9px}.story{width:59px}.story .ring{width:52px;height:52px}}
+
+/* Profile-first browsing: familiar media navigation, original WildCard styling. */
+#profile .profile{max-width:540px;margin:0 auto 16px;padding:14px 12px;border:1px solid var(--line);border-radius:16px}
+#profile .profile-top{gap:14px;align-items:center;min-width:0}
+#profile .profile-top .ring{width:86px;height:86px}
+#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}
+#profile .profile-identity{min-width:0;flex:1}
+#profile .profile h2{font:720 22px/1.15 system-ui;margin:0 0 3px;overflow-wrap:anywhere}
+.profile-handle{font-size:13px;color:var(--rose);font-weight:600}.profile-role{font-size:12px;color:var(--muted);margin-top:2px}
+#profile .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 0;text-align:center}
+#profile .stats span,#profile .stats button{display:grid;align-content:center;text-align:center;min-width:0;min-height:44px;font-size:12px;line-height:1.3;padding:2px 0;overflow-wrap:anywhere}
+#profile .stats b{font-size:18px;line-height:1.15;margin:0 0 3px;color:var(--text)}
+#profile .creator-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 9px}
+#profile .creator-toolbar>*{min-height:44px;min-width:0;font-size:12px;padding:7px 3px;text-align:center;display:grid;place-items:center;line-height:1.25;border-radius:9px}
+#profile .profile-message{text-decoration:none;background:#4d2d68;color:#fff;border:1px solid #a577c1}
+#profile .creator-rail{padding:7px 0 8px;gap:10px}
+#profile .creator-rail button{min-width:62px}
+#profile .profile-tabs{gap:6px;margin:10px 0 7px;padding:0;border:0;background:transparent;border-bottom:1px solid var(--line);border-radius:0}
+#profile .profile-tabs button{border-radius:8px 8px 0 0;border-bottom:3px solid transparent;min-height:46px}
+#profile .profile-tabs button[aria-selected=true]{border-color:#bd8cff;background:#2c1e3d;color:#edd8ff}
+#profile .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+#profile .gallery[hidden],#feed[hidden],.section-title[hidden]{display:none!important}
+#profile .gallery button{width:100%;min-width:0;aspect-ratio:4/5;border-radius:6px}
+#profile .gallery .empty{grid-column:1/-1}
+.credit-link{display:inline-block;margin:7px 0 3px;color:#d9a9ff;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+@media(max-width:640px){#profile .profile{padding:9px 3px 12px;border-color:transparent;border-radius:0}#profile .profile-top{gap:10px}#profile .profile-top .ring{width:75px;height:75px}#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}#profile .profile h2{font-size:20px}#profile .stats{gap:5px}#profile .stats b{font-size:16px}#profile .stats span,#profile .stats button{font-size:11px}#profile .gallery{gap:3px}}
+@media(max-width:330px){#profile .profile-top{gap:6px}#profile .profile-top .ring{width:52px;height:52px}#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}#profile .profile h2{font-size:16px}#profile .profile-handle,#profile .profile-role{font-size:10px}#profile .stats{gap:2px}#profile .stats span,#profile .stats button{font-size:9px}#profile .stats b{font-size:14px}#profile .creator-toolbar>*{font-size:10px}#profile .profile-tabs button{font-size:10px;gap:3px}#profile .profile-tabs svg{width:18px;height:18px}#profile .gallery .tile-badge{width:21px;height:21px;font-size:12px;right:3px;top:3px}}
 </style>
   <link rel="icon" type="image/x-icon" href="/wildcard-skull.ico" />
   <link rel="icon" type="image/png" sizes="64x64" href="/wildcard-skull.png" />
@@ -172,7 +199,8 @@ let posts=[
 // Owner-designated public posts: stable IDs match the existing local catalog.
 const ericaPublicPosts=[
  {id:'99bd9a80-8fab-4449-8755-ad336c1c07ac',who:'erica',place:'After Hours',type:'backstage',title:'Velvet & Violet',subtitle:'Photo gallery',mark:'E',spot:'#653b94',caption:'A little WildCard elegance, with Penny by my side. 🖤',likes:0,collaborators:['penny'],reactions:{penny:'💜'},publicGallery:Array.from({length:7},(_,i)=>'/assets/erica/Erica-Velvet-Violet-'+(8540+i)+'.webp')},
- {id:'e5d73665-8585-4ee7-acc1-3b8073a82612',who:'erica',place:'After Hours',type:'backstage',title:'After Hours Swim',subtitle:'Poolside',mark:'E',spot:'#653b94',caption:'Swimwear is optional after hours... 💜',likes:0,publicVideo:'/assets/erica/Erica-After-Hours-Swim.mp4',publicPoster:'/assets/erica/Erica-After-Hours-Swim-Poster.webp'}
+ {id:'e5d73665-8585-4ee7-acc1-3b8073a82612',who:'erica',place:'After Hours',type:'backstage',title:'After Hours Swim',subtitle:'Poolside',mark:'E',spot:'#653b94',caption:'Swimwear is optional after hours... 💜',likes:0,publicVideo:'/assets/erica/Erica-After-Hours-Swim.mp4',publicPoster:'/assets/erica/Erica-After-Hours-Swim-Poster.webp'},
+ {id:'e1fc7255-afd5-4b4e-a7dc-52f3435490b9',who:'erica',place:'Creator spotlight',type:'backstage',title:'Creator spotlight · Sal Munoz',subtitle:'Shared with credit',mark:'E',spot:'#653b94',caption:'A little love for Sal Munoz (@salmunoz). I love the playful styling and confidence she brings to her creative work. Go check out her page! 💜 — Erica',likes:0,creditHandle:'salmunoz',publicVideo:'/assets/erica/erica-salmunoz-spotlight.mp4',publicPoster:'/assets/erica/erica-salmunoz-spotlight.webp'}
 ];
 const managed=new Map(),mediaUrl=id=>'/api/afterhours/media?id='+encodeURIComponent(id);
 function getAsset(who,id){return managed.get(who)?.media.find(m=>m.id===id)||null}
@@ -208,7 +236,7 @@ function decorativeSource(video,src){
 function postMediaId(p){return p.who==='penny'&&p.id==='00000000-0000-4000-8000-000000000003'&&p.mediaId==='c3b0b63d-c7b6-4e4b-85c1-8572985d8812'?null:p.mediaId}
 const nav=[['home','home','Home'],['reels','reel','Reels'],['messages','share','Messages'],['discover','search','Discover'],['activity','heart','Activity'],['profile','profile','Profile'],['menu','menu','Menu']];
 const mobileNav=new Set(['home','reels','discover','messages','profile']);
-let view='home',person='penny',query='',toastTimer,avatarExpanded=false,profileTab='posts';const liked=new Set(),saved=new Set(),sessionReposts=new Set(),comments=new Map(),sessionReactions=new Map();const modal=$('modal');let reelDirty=false;
+let view='home',person='penny',query='',toastTimer,avatarExpanded=false,profileTab='posts',profileMode='grid';const liked=new Set(),saved=new Set(),sessionReposts=new Set(),comments=new Map(),sessionReactions=new Map();const modal=$('modal');let reelDirty=false;
 function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function button(txt,cls,fn,label){const e=node('button',cls,txt);e.type='button';if(label)e.setAttribute('aria-label',label);e.onclick=fn;return e}
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
@@ -218,10 +246,10 @@ function ring(who){const e=node('span','ring');e.append(avatar(who));return e}
 function publicPostImage(src,cls){const img=node('img',cls);img.src=src;img.alt='';img.loading='lazy';img.decoding='async';return img}
 function art(p){if(p.reel)return ericaReelCard(p.reel);if(p.publicGallery?.length||p.galleryIds?.length)return photoGallery(p);if(p.publicVideo){const video=node('video','managed-post-media');video.poster=p.publicPoster;video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.preload='none';video.autoplay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;video.setAttribute('aria-label',p.title);if(video.autoplay)decorativeSource(video,p.publicVideo);else{video.src=p.publicVideo;video.controls=true;video.disablePictureInPicture=true}return video}const asset=assetNode(p.who,postMediaId(p),'managed-post-media',true);if(asset?.tagName==='VIDEO'&&p.posterId&&getAsset(p.who,p.posterId)?.type.startsWith('image/'))asset.poster=mediaUrl(p.posterId);if(asset&&asset.tagName!=='AUDIO')return asset;if(!asset&&p.who==='penny'&&(p.id==='lights'||p.id==='00000000-0000-4000-8000-000000000003')){const video=node('video','managed-post-media');video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.preload='metadata';decorativeSource(video,'/assets/penny/5479-panel.mp4');video.setAttribute('aria-label','Penny mirror selfie animation');return video}const a=node('div','art');a.style.setProperty('--spot',p.spot);const c=node('div','art-content');c.append(node('div','art-mark',p.mark),node('div','rule'),node('h3','',p.title),node('p','',p.subtitle));a.append(c);const isMirror=p.who==='kandy'&&['mirror','00000000-0000-4000-8000-000000000007'].includes(p.id);if(isMirror&&!asset&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const video=node('video','managed-post-media kandy-mirror-video');video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.preload='metadata';decorativeSource(video,'/assets/kandy-fun-mirror.mp4');video.setAttribute('aria-label','Kandy '+p.title+' animation');video.addEventListener('error',()=>video.replaceWith(a),{once:true});return video}if(asset){const wrap=node('div','');const musicVideo=p.who==='kandy'?({'mirror':'kandy-fun-mirror.mp4','00000000-0000-4000-8000-000000000007':'kandy-fun-mirror.mp4','encore':'kandy-encore.mp4','00000000-0000-4000-8000-000000000006':'kandy-encore.mp4','violet':'kandy-violet-frequency.mp4','00000000-0000-4000-8000-000000000002':'kandy-violet-frequency.mp4'})[p.id]:null;if(musicVideo&&asset.tagName==='AUDIO'){const media=getAsset(p.who,postMediaId(p));const title=(media?.name||'').replace(/^wc-vault__[a-zA-Z0-9 _-]{1,48}__/,'').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Untitled track';const label=node('div','kandy-song-title',title);asset.setAttribute('aria-label','Play '+title);const reduced=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){wrap.append(a,label,asset)}else{const video=node('video',isMirror?'managed-post-media kandy-mirror-video':'managed-post-media');video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.preload='metadata';decorativeSource(video,'/assets/'+musicVideo);video.setAttribute('aria-label','Kandy '+p.title+' animation');video.addEventListener('error',()=>video.replaceWith(a),{once:true});wrap.append(video,label,asset)}return wrap}wrap.append(a,asset);return wrap}return a}
 function showModal(title,content){$('modal-title').textContent=title;$('modal-content').replaceChildren(content);if(!modal.open)modal.showModal()}
-function profile(who){const entering=isEntranceCreator(who)&&(person!==who||view!=='profile');if(person!==who)avatarExpanded=false;if(person!==who)profileTab='posts';person=who;go('profile',entering)}
+function profile(who){const entering=isEntranceCreator(who)&&(person!==who||view!=='profile');if(person!==who)avatarExpanded=false;if(person!==who){profileTab='posts';profileMode='grid'}person=who;go('profile',entering)}
 function isEntranceCreator(who){return who==='erica'||who==='lucy'}
 function openCreatorEntrance(who){if(!isEntranceCreator(who))return;import('/static/creator-entrance.js').then(({playCreatorEntrance})=>{if(view==='profile'&&person===who)return playCreatorEntrance(who==='erica'?'Erica':'Lucy','https://www.wildcarddev.com/static/'+who+'-entrance.mp4')}).catch(()=>{})}
-function go(v,entering=v==='profile'&&isEntranceCreator(person)&&view!=='profile'){if(v!=='profile')avatarExpanded=false;if(v==='profile'&&view!=='profile')profileTab='posts';view=v;query='';$('search').value='';render();window.scrollTo({top:0,behavior:'instant'});if(entering)openCreatorEntrance(person)}
+function go(v,entering=v==='profile'&&isEntranceCreator(person)&&view!=='profile'){if(v!=='profile')avatarExpanded=false;if(v==='profile'&&view!=='profile'){profileTab='posts';profileMode='grid'}view=v;query='';$('search').value='';render();window.scrollTo({top:0,behavior:'instant'});if(entering)openCreatorEntrance(person)}
 function navItem(key,icon,label){
  const b=key==='messages'?node('a','nav-item'):button('','nav-item',()=>{if(key==='menu'){openMenu();return}go(key);if(key==='discover')$('search').focus()},label);
  if(key==='messages')b.href='/?app=messenger';
@@ -264,7 +292,7 @@ function collaboratorBand(p){
  for(const who of whos){const label=people[who].name+(p.reactions?.[who]?' '+p.reactions[who]:' · Collaborator'),b=button('','',()=>profile(who),label);b.append(staticRing(who),node('span','',label));band.append(b)}return whos.length?band:null
 }
 function isReel(p){return Boolean(p.reel||p.publicVideo)||['video/mp4','video/webm'].includes(getAsset(p.who,postMediaId(p))?.type)||p.who==='kandy'&&['mirror','00000000-0000-4000-8000-000000000007','encore','00000000-0000-4000-8000-000000000006','violet','00000000-0000-4000-8000-000000000002'].includes(p.id)||p.who==='penny'&&['lights','00000000-0000-4000-8000-000000000003'].includes(p.id)}
-function allPosts(){const publicIds=new Set(ericaPublicPosts.map(p=>p.id));const visiblePublic=ericaPublicPosts.map(p=>{const existing=posts.find(x=>x.who===p.who&&x.id===p.id);return existing?{...p,...existing,mediaId:null,posterId:null,galleryIds:[],publicVideo:p.publicVideo,publicPoster:p.publicPoster,publicGallery:p.publicGallery}:p});return [...visiblePublic,...posts.filter(p=>p.who!=='erica'||!publicIds.has(p.id))].concat(ericaReels.slice(1).map(reel=>({id:'ig-'+reel.id,who:'erica',type:'backstage',place:'Instagram · Shared by Erica',title:reel.title,caption:reel.note,mark:'▶',spot:'#653b94',likes:0,reel})))}
+function allPosts(){const publicIds=new Set(ericaPublicPosts.map(p=>p.id));const visiblePublic=ericaPublicPosts.map(p=>{const existing=posts.find(x=>x.who===p.who&&x.id===p.id);return existing?{...p,...existing,mediaId:null,posterId:null,galleryIds:[],publicVideo:p.publicVideo,publicPoster:p.publicPoster,publicGallery:p.publicGallery,creditHandle:p.creditHandle}:p});return [...visiblePublic,...posts.filter(p=>p.who!=='erica'||!publicIds.has(p.id))].concat(ericaReels.slice(1).map(reel=>({id:'ig-'+reel.id,who:'erica',type:'backstage',place:'Instagram · Shared by Erica',title:reel.title,caption:reel.note,mark:'▶',spot:'#653b94',likes:0,reel})))}
 function creatorReposts(who){return (managed.get(who)?.content.reposts??[]).map(ref=>allPosts().find(p=>p.who===ref.area&&p.id===ref.id)).filter(Boolean)}
 function repostCount(p){return Object.keys(people).filter(who=>creatorReposts(who).some(x=>keyOf(x)===keyOf(p))).length+(sessionReposts.has(keyOf(p))?1:0)}
 // Only the reel media and its explicit swipe strip own gestures. The normal page,
@@ -280,7 +308,7 @@ function bindReelGesture(surface,handle){
 const REEL_REACTIONS=[['😂','Laugh'],['😮','Wow'],['😍','Love'],['😢','Sad'],['👏','Applause'],['🔥','Fire'],['🍆','Eggplant'],['🤯','Mind blown']];
 function openSocialPost(p,repostedBy){
  if(!isReel(p)){showModal(p.title,postCard(p,repostedBy));return}
- const candidates=(repostedBy?creatorReposts(repostedBy):view==='reels'?globalReels():allPosts().filter(item=>item.who===p.who)).filter(isReel);
+ const candidates=(repostedBy?creatorReposts(repostedBy):view==='reels'?globalReels():sessionPosts().filter(item=>item.who===p.who)).filter(isReel);
  const queue=[...new Map(candidates.map(item=>[keyOf(item),item])).values()];
  let index=queue.findIndex(item=>keyOf(item)===keyOf(p));if(index<0){queue.unshift(p);index=0}
  function step(delta){const next=index+delta;if(next<0||next>=queue.length)return;index=next;show(true)}
@@ -323,7 +351,7 @@ function postCard(p,repostedBy,options={}){
  const list=node('div','comments');function drawComments(){list.replaceChildren();for(const value of comments.get(key)||[]){const line=node('p');line.append(node('strong','','You (local demo) '),document.createTextNode(value));list.append(line)}}drawComments();
  const form=node('form','comment-box');form.hidden=true;const input=node('input');input.placeholder='Add a local demo comment';input.maxLength=240;input.setAttribute('aria-label','Demo comment');const submit=node('button','','Post');submit.type='submit';form.append(input,submit);form.onsubmit=e=>{e.preventDefault();const value=input.value.trim();if(!value)return;comments.set(key,[...(comments.get(key)||[]),value]);input.value='';drawComments();updateAction(comment,comments.get(key).length);options.onChange?.();if(reply)reply.status.textContent='Comment added in this session.';else toast('Demo comment added locally')};
  const reactionNote=node('p','reel-reaction-note');function drawReaction(){const reaction=sessionReactions.get(key);reactionNote.textContent=reaction?'Your demo reaction: '+reaction:'';reactionNote.hidden=!reaction}drawReaction();
- caption.append(count,desc,reactionNote,list,form,node('small','','Visitor interactions stay in this session'));if(!options.reel&&isReel(p))caption.append(button('Open reel','reel-open',()=>openSocialPost(p,repostedBy),'Open reel '+p.title));if(p.link&&/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link)){const a=node('a','','Open linked page ↗');a.href='https://www.wildcarddev.com'+p.link;caption.append(a)}card.append(actions,caption);if(options.reel)reply=attachReelReply({card,media,options,key,list,form,input,drawReaction});return card
+ caption.append(count,desc,reactionNote,list,form,node('small','','Visitor interactions stay in this session'));if(!options.reel&&isReel(p))caption.append(button('Open reel','reel-open',()=>openSocialPost(p,repostedBy),'Open reel '+p.title));if(p.creditHandle&&/^[a-zA-Z0-9_.]{1,30}$/.test(p.creditHandle))caption.append(instagramLink('https://www.instagram.com/'+p.creditHandle+'/','Original creator · @'+p.creditHandle+' ↗','credit-link'));if(p.link&&/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link)){const a=node('a','','Open linked page ↗');a.href='https://www.wildcarddev.com'+p.link;caption.append(a)}card.append(actions,caption);if(options.reel)reply=attachReelReply({card,media,options,key,list,form,input,drawReaction});return card
 }
 function attachReelReply({card,media,options,key,list,form,input,drawReaction}){
  const nav=node('nav','reel-gesture-bar');nav.setAttribute('aria-label','Reel navigation and replies');
@@ -378,7 +406,7 @@ const ericaReels=[
  {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4'},
  {id:'DffBvejhqOM',title:'Girls get things done',note:'Now THIS is why we love working with the girls at WildCard DEV. They know how to get things done! 😂💜 — Erica & Penny',handle:'its.averystrrr'},
 ];
-const ericaFollowing=ericaReels.filter(r=>r.handle);
+const ericaFollowing=[...ericaReels.filter(r=>r.handle),{handle:'salmunoz',title:'Salome Munoz'}];
 function instagramLink(url,label,cls=''){const a=node('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 function ericaReelCard(reel){
  const card=node('article','erica-reel');card.dataset.reel=reel.id;
@@ -393,30 +421,30 @@ function ericaReelCard(reel){
 }
 function showEricaFollowing(){
  const wrap=node('div','erica-follow-list');wrap.append(node('p','','Creators Erica and the WildCard DEV girls love.'));
- for(const reel of ericaReels){if(reel.handle)wrap.append(instagramLink('https://www.instagram.com/'+reel.handle+'/','@'+reel.handle+' ↗'));else wrap.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/',reel.title+' · Original reel ↗'))}
+ for(const creator of ericaFollowing)wrap.append(instagramLink('https://www.instagram.com/'+creator.handle+'/','@'+creator.handle+' ↗'));for(const reel of ericaReels.filter(r=>!r.handle))wrap.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/',reel.title+' · Original reel ↗'));
  showModal('Following',wrap);
 }
 
 function renderProfile(){
  const root=$('profile');root.replaceChildren();root.hidden=view!=='profile';if(root.hidden)return;
- const p=people[person],card=node('div','profile'),top=node('div','profile-top'),info=node('div'),ownPosts=allPosts().filter(x=>x.who===person),reposted=creatorReposts(person),config=managed.get(person)?.content;
- info.append(node('h2','',p.name),node('div','','@'+p.handle+' · '+p.role));top.append(profileAvatar(person,top),info);
- const stats=node('div','stats');for(const [n,label] of [[ownPosts.length,'posts'],['—','admirers'],[person==='erica'?ericaFollowing.length:0,'following']]){const s=label==='following'?button('','following-control',person==='erica'?showEricaFollowing:()=>showModal('Following',node('p','','No verified following links have been added yet.')),'View '+p.name+' following'):node('span');s.append(node('b','',n),document.createTextNode(label));stats.append(s)}info.append(stats);
+ const p=people[person],card=node('div','profile'),top=node('div','profile-top'),info=node('div','profile-identity'),ownPosts=sessionPosts().filter(x=>x.who===person),reposted=creatorReposts(person),config=managed.get(person)?.content;
+ info.append(node('h2','',p.name),node('div','profile-handle','@'+p.handle),node('div','profile-role',p.role));top.append(profileAvatar(person,top),info);
+ const stats=node('div','stats');for(const [n,label] of [[ownPosts.length,'posts'],[ownPosts.filter(isReel).length,'reels'],[person==='erica'?ericaFollowing.length:0,'following']]){const s=label==='following'?button('','following-control',person==='erica'?showEricaFollowing:()=>showModal('Following',node('p','','No verified following links have been added yet.')),'View '+p.name+' following'):node('span');s.append(node('b','',n),document.createTextNode(label));stats.append(s)}info.append(stats);
  card.append(top,node('p','',p.bio),node('small','',managed.has(person)?'Member profile · Owner managed':'Public demo · Sign in for member content'));
- const controls=node('div','creator-toolbar');controls.append(button('View posts','primary',()=>$('heading').scrollIntoView()),button('Share profile','outline',()=>{const u=new URL('/stripagram/',location.origin);u.searchParams.set('profile',person);navigator.clipboard?.writeText(u.href).then(()=>toast('Profile link copied')).catch(()=>{})}));card.append(controls);
- const rail=node('div','creator-rail');for(const who of Object.keys(people).filter(who=>who!==person)){const b=button('','',()=>profile(who),'Visit '+people[who].name);b.append(staticRing(who),node('span','',people[who].name.split(' ')[0]));rail.append(b)}card.append(rail);
- const tabs=node('div','profile-tabs');tabs.setAttribute('role','tablist');const g=node('div','gallery');g.setAttribute('role','tabpanel');
+ const controls=node('div','creator-toolbar'),msg=node('a','primary profile-message','Messages');msg.href='/?app=messenger';msg.setAttribute('aria-label','Open WildCard Messenger');const mode=button(profileMode==='grid'?'List view':'Grid view','outline',()=>{profileMode=profileMode==='grid'?'list':'grid';renderProfile();renderFeed()},profileMode==='grid'?'Show post list':'Show media grid');controls.append(msg,button('Share','outline',()=>{const u=new URL('/stripagram/',location.origin);u.searchParams.set('profile',person);const share={title:p.name+' · Stripagram',url:u.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(u.href).then(()=>toast('Profile link copied')).catch(()=>{})},'Share profile'),mode);card.append(controls);
+ const rail=node('div','creator-rail');rail.setAttribute('aria-label','Explore WildCard creators');for(const who of Object.keys(people).filter(who=>who!==person)){const b=button('','',()=>profile(who),'Visit '+people[who].name);b.append(staticRing(who),node('span','',people[who].name.split(' ')[0]));rail.append(b)}card.append(rail);
+ const tabs=node('div','profile-tabs');tabs.setAttribute('role','tablist');const g=node('div','gallery');g.setAttribute('role','tabpanel');g.hidden=profileMode!=='grid';
  for(const [id,label,icon] of [['posts','Posts','grid'],['reels','Reels','reel'],['reposts','Reposts','repost']]){const b=button('','',()=>{profileTab=id;renderProfile();renderFeed()},label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(profileTab===id));b.append(socialIcon(icon),node('span','',label));tabs.append(b)}
  card.append(tabs);
  const items=profileTab==='reposts'?reposted:profileTab==='reels'?ownPosts.filter(isReel):ownPosts;
- for(const item of items)g.append(tileFor(item,profileTab==='reposts'?person:null));
+ if(profileMode==='grid')for(const item of items)g.append(tileFor(item,profileTab==='reposts'?person:null));
 
  if(!g.childElementCount)g.append(node('p','empty',profileTab==='reposts'?'No reposts yet.':'Nothing here yet.'));
  card.append(g);
  // Feature clips still use the existing viewport controller, and remain accessible below the media grid.
  const feature=node('details','profile-feature');feature.append(node('summary','','Profile highlights'));const mediaWrap=node('div','profile-feature-content');feature.append(mediaWrap);
  feature.addEventListener('toggle',()=>{if(!feature.open){mediaWrap.replaceChildren();return}const cover=profileCover(person,config),video=assetNode(person,config?.profileVideoId,'managed-profile-video',true)||publicDirectorMedia(person,'managed-profile-video');if(cover)mediaWrap.append(cover);if(video){if(person==='kandy'&&video.tagName==='VIDEO')video.classList.add('kandy-profile-feature');mediaWrap.append(video)}});
- card.append(feature);if(person==='erica'){const spotlight=node('div','profile-feature');spotlight.append(ericaReelCard(ericaReels[0]));card.append(spotlight)}root.append(card)
+ card.append(feature);root.append(card)
 }
 function render(){renderNav();renderProfile();renderFeed()}
 
@@ -431,11 +459,12 @@ function renderActivity(){
  root.append(list,node('p','side-note','Activity is local to this session.'))
 }
 function renderFeed(){
- $('discover-tools').hidden=view!=='discover';$('stories').hidden=!['home','discover'].includes(view)||!!query;
+ $('discover-tools').hidden=view!=='discover';$('stories').hidden=!['home','discover'].includes(view)||!!query;const gridOnly=view==='profile'&&profileMode==='grid'&&!query;document.querySelector('.section-title').hidden=gridOnly;$('feed').hidden=gridOnly;
+ if(gridOnly){$('heading').textContent=people[person].name+' · '+(profileTab==='reels'?'Reels':profileTab==='reposts'?'Reposts':'Posts');$('feed').replaceChildren();return}
  const labels={home:'Home',reels:'Reels',discover:'Discover',activity:'Activity',stage:'Stage posters',vip:'VIP lounge',backstage:'Backstage',saved:'Saved & session reposts',profile:people[person].name+' · '+(profileTab==='reels'?'Reels':profileTab==='reposts'?'Reposts':'Posts')};
  if(view==='activity'){$('heading').textContent=labels[view];$('feed').replaceChildren();renderActivity();return}
  $('heading').textContent=query?'Search results':labels[view];const shared=view==='profile'&&person==='erica'&&!query&&profileTab!=='reposts';
- const items=view==='reels'?globalReels():!query&&view==='profile'&&profileTab==='reposts'?creatorReposts(person):(view==='saved'?sessionPosts():allPosts()).filter(p=>(!p.reel||shared||view==='saved'||view==='discover'||Boolean(query))&&(query||view==='home'||view==='discover'||(view==='profile'&&p.who===person&&(profileTab!=='reels'||isReel(p)))||(view==='saved'&&(saved.has(keyOf(p))||sessionReposts.has(keyOf(p))))||p.type===view)&&(!query||[p.title,p.caption,p.place,people[p.who].name,people[p.who].handle].join(' ').toLowerCase().includes(query)));
+ const items=view==='reels'?globalReels():!query&&view==='profile'&&profileTab==='reposts'?creatorReposts(person):(['saved','profile'].includes(view)?sessionPosts():allPosts()).filter(p=>(!p.reel||shared||view==='saved'||view==='discover'||Boolean(query))&&(query||view==='home'||view==='discover'||(view==='profile'&&p.who===person&&(profileTab!=='reels'||isReel(p)))||(view==='saved'&&(saved.has(keyOf(p))||sessionReposts.has(keyOf(p))))||p.type===view)&&(!query||[p.title,p.caption,p.place,people[p.who].name,people[p.who].handle].join(' ').toLowerCase().includes(query)));
  const total=items.length;$('count').textContent=total+' '+(total===1?'post':'posts');$('feed').replaceChildren();
  if(view==='discover'&&query){const matches=Object.keys(people).filter(who=>[people[who].name,people[who].handle,people[who].role].join(' ').toLowerCase().includes(query));if(matches.length){const creators=node('section','suggestion-list');creators.setAttribute('aria-label','Matching creators');creators.append(node('h3','','Creators'));for(const who of matches){const b=button('','suggestion-row',()=>profile(who),'View '+people[who].name+' profile'),copy=node('span');copy.append(node('strong','',people[who].name),node('small','','@'+people[who].handle));b.append(staticRing(who),copy);creators.append(b)}$('feed').append(creators)}}
  if(!total)$('feed').append(node('p','empty',query?'No matching posts.':'Nothing here yet. Explore the main floor.'));
@@ -447,7 +476,7 @@ async function loadManaged(){
  for(const [who,d] of managed){people[who]={...people[who],...d.content.profile};posts=posts.filter(p=>p.who!==who).concat(d.content.posts.map(p=>({...p,who,caption:p.body})))}
  if(managed.size){renderStories();render()}
 }
-loadManaged().then(()=>{const requested=new URLSearchParams(location.search).get('post');const item=allPosts().find(p=>p.who===requestedProfile&&p.id===requested);if(item)openSocialPost(item)})
+loadManaged().then(()=>{const requested=new URLSearchParams(location.search).get('post');const item=sessionPosts().find(p=>p.who===requestedProfile&&p.id===requested);if(item)openSocialPost(item)})
 })();
 </script>
 
