@@ -159,6 +159,7 @@ body{background:var(--bg)}
 .credit-link{display:inline-block;margin:7px 0 3px;color:#d9a9ff;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
 @media(max-width:640px){#profile .profile{padding:9px 3px 12px;border-color:transparent;border-radius:0}#profile .profile-top{gap:10px}#profile .profile-top .ring{width:75px;height:75px}#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}#profile .profile h2{font-size:20px}#profile .stats{gap:5px}#profile .stats b{font-size:16px}#profile .stats span,#profile .stats button{font-size:11px}#profile .gallery{gap:3px}}
 @media(max-width:330px){#profile .profile-top{gap:6px}#profile .profile-top .ring{width:52px;height:52px}#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}#profile .profile h2{font-size:16px}#profile .profile-handle,#profile .profile-role{font-size:10px}#profile .stats{gap:2px}#profile .stats span,#profile .stats button{font-size:9px}#profile .stats b{font-size:14px}#profile .creator-toolbar>*{font-size:10px}#profile .profile-tabs button{font-size:10px;gap:3px}#profile .profile-tabs svg{width:18px;height:18px}#profile .gallery .tile-badge{width:21px;height:21px;font-size:12px;right:3px;top:3px}}
+.comment-remove{margin-left:6px;min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}.reel-reply-status:empty{display:none}
 </style>
   <link rel="icon" type="image/x-icon" href="/wildcard-skull.ico" />
   <link rel="icon" type="image/png" sizes="64x64" href="/wildcard-skull.png" />
@@ -175,7 +176,7 @@ body{background:var(--bg)}
   <section class="discover-tools" id="discover-tools" aria-label="Discover posts and creators" hidden><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search posts and creators" placeholder="Search creators or posts"></label><div class="discover-categories" aria-label="Browse WildCard collections"><button type="button" data-view="stage">Stage</button><button type="button" data-view="vip">VIP</button><button type="button" data-view="backstage">Backstage</button></div></section>
   <section class="spotlights" id="stories" aria-label="Creator profiles"></section>
   <section id="profile" hidden></section><div class="section-title"><h2 id="heading">Home</h2><span id="count" aria-live="polite">Demo posts</span></div><section id="feed" aria-label="Demo posts"></section>
-  <p class="footer-note">STRIPAGRAM · A fictional WildCard DEV parody. All posts and engagement are staged examples.</p>
+  <p class="footer-note">STRIPAGRAM · WildCard DEV creative community. Demo applause and guest interactions are staged; signed-in comments and reactions on published posts are saved.</p>
 </main>
 <aside class="aside" aria-label="Suggested creators"><h2>Discover creators</h2><div class="suggestion-list" id="suggestions"></div><p class="side-note">WildCard DEV creative community</p></aside>
 </div>
@@ -237,6 +238,14 @@ function postMediaId(p){return p.who==='penny'&&p.id==='00000000-0000-4000-8000-
 const nav=[['home','home','Home'],['reels','reel','Reels'],['messages','share','Messages'],['discover','search','Discover'],['activity','heart','Activity'],['profile','profile','Profile'],['menu','menu','Menu']];
 const mobileNav=new Set(['home','reels','discover','messages','profile']);
 let view='home',person='penny',query='',toastTimer,avatarExpanded=false,profileTab='posts',profileMode='grid';const liked=new Set(),saved=new Set(),sessionReposts=new Set(),comments=new Map(),sessionReactions=new Map();const modal=$('modal');let reelDirty=false;
+const memberEngagement=new Map();let memberSession;
+const sessionReady=fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'}).then(async r=>r.ok?(await r.json()).account:null).catch(()=>null).then(account=>{memberSession=account||null;return memberSession});
+function supportsMemberEngagement(p){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)||p.who==='erica'&&['ig-C7chci0BxcH','ig-DffBvejhqOM'].includes(p.id)}
+async function requestEngagement(p,action){
+ const url='/api/stripagram/engagement?'+new URLSearchParams({area:p.who,postId:p.id});
+ const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...(action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)}:{})});
+ const data=await r.json().catch(()=>null);if(!r.ok||!data||!Array.isArray(data.comments))throw Error(data?.error||'Saved interactions unavailable.');return data
+}
 function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function button(txt,cls,fn,label){const e=node('button',cls,txt);e.type='button';if(label)e.setAttribute('aria-label',label);e.onclick=fn;return e}
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
@@ -343,17 +352,48 @@ function postCard(p,repostedBy,options={}){
  const actions=node('div','actions social-actions'),caption=node('div','caption-area'),count=node('p','applause',(p.likes+(liked.has(key)?1:0))+' demo applauses');
  const like=socialAction('heart','Like post',()=>{liked.has(key)?liked.delete(key):liked.add(key);updateAction(like,p.likes+(liked.has(key)?1:0),liked.has(key));count.textContent=(p.likes+(liked.has(key)?1:0))+' demo applauses'},p.likes+(liked.has(key)?1:0));updateAction(like,undefined,liked.has(key));
  let reply;
- const comment=socialAction('comment','Comment on post',()=>{if(reply){reply.open();return}form.hidden=!form.hidden;if(!form.hidden)input.focus()},(comments.get(key)||[]).length);
+ const comment=socialAction('comment','Comment on post',()=>{if(reply){reply.open();return}form.hidden=!form.hidden;if(!form.hidden){input.focus();loadMember()}},memberEngagement.get(key)?.commentCount??(comments.get(key)||[]).length);
  const repost=socialAction('repost','Repost for this session',()=>{sessionReposts.has(key)?sessionReposts.delete(key):sessionReposts.add(key);updateAction(repost,repostCount(p),sessionReposts.has(key));toast(sessionReposts.has(key)?'Reposted in your session':'Repost removed');if(view==='saved')render()},repostCount(p));updateAction(repost,undefined,sessionReposts.has(key));
  const share=socialAction('share','Share original post',()=>sharePost(p));
  const save=socialAction('bookmark','Bookmark post',()=>{saved.has(key)?saved.delete(key):saved.add(key);updateAction(save,undefined,saved.has(key));toast(saved.has(key)?'Saved for this session':'Removed from saved');if(view==='saved')render()});save.classList.add('save');updateAction(save,undefined,saved.has(key));actions.append(like,comment,repost,share,save);
  const desc=node('p');desc.append(node('strong','',who.handle+' '),document.createTextNode(p.reel?'Shared from Instagram':p.caption));
- const list=node('div','comments');function drawComments(){list.replaceChildren();for(const value of comments.get(key)||[]){const line=node('p');line.append(node('strong','','You (local demo) '),document.createTextNode(value));list.append(line)}}drawComments();
- const form=node('form','comment-box');form.hidden=true;const input=node('input');input.placeholder='Add a local demo comment';input.maxLength=240;input.setAttribute('aria-label','Demo comment');const submit=node('button','','Post');submit.type='submit';form.append(input,submit);form.onsubmit=e=>{e.preventDefault();const value=input.value.trim();if(!value)return;comments.set(key,[...(comments.get(key)||[]),value]);input.value='';drawComments();updateAction(comment,comments.get(key).length);options.onChange?.();if(reply)reply.status.textContent='Comment added in this session.';else toast('Demo comment added locally')};
- const reactionNote=node('p','reel-reaction-note');function drawReaction(){const reaction=sessionReactions.get(key);reactionNote.textContent=reaction?'Your demo reaction: '+reaction:'';reactionNote.hidden=!reaction}drawReaction();
- caption.append(count,desc,reactionNote,list,form,node('small','','Visitor interactions stay in this session'));if(!options.reel&&isReel(p))caption.append(button('Open reel','reel-open',()=>openSocialPost(p,repostedBy),'Open reel '+p.title));if(p.creditHandle&&/^[a-zA-Z0-9_.]{1,30}$/.test(p.creditHandle))caption.append(instagramLink('https://www.instagram.com/'+p.creditHandle+'/','Original creator · @'+p.creditHandle+' ↗','credit-link'));if(p.link&&/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link)){const a=node('a','','Open linked page ↗');a.href='https://www.wildcarddev.com'+p.link;caption.append(a)}card.append(actions,caption);if(options.reel)reply=attachReelReply({card,media,options,key,list,form,input,drawReaction});return card
+ const list=node('div','comments'),form=node('form','comment-box'),input=node('input'),submit=node('button','','Post'),note=node('small','','Guest interactions stay in this session'),reactionNote=node('p','reel-reaction-note'),feedback=node('p','reel-reply-status');
+ form.hidden=true;input.placeholder='Add a local demo comment';input.maxLength=240;input.setAttribute('aria-label','Demo comment');submit.type='submit';form.append(input,submit);feedback.setAttribute('role','status');
+ let busy=false,readPending=null,commentDraft=null;
+ function memberMode(){return Boolean(memberSession&&supportsMemberEngagement(p))}
+ function ownReaction(){return memberMode()?memberEngagement.get(key)?.reaction||null:sessionReactions.get(key)||null}
+ function status(message){if(reply)reply.status.textContent=message;else feedback.textContent=message}
+ function drawComments(){
+  list.replaceChildren();const real=memberMode(),state=memberEngagement.get(key);
+  if(real){for(const entry of state?.comments||[]){const line=node('p');line.append(node('strong','','@'+entry.handle+' '),document.createTextNode(entry.body));if(entry.canDelete){const remove=button('×','comment-remove',()=>mutate({action:'delete',commentId:entry.id},'Comment removed.'),'Delete comment');remove.disabled=busy||Boolean(readPending);line.append(remove)}list.append(line)}if(state?.commentCount>50)list.prepend(node('small','','Showing latest 50 comments'));}
+  else for(const value of comments.get(key)||[]){const line=node('p');line.append(node('strong','','You (local demo) '),document.createTextNode(value));list.append(line)}
+  updateAction(comment,real?(state?.commentCount??0):(comments.get(key)||[]).length);
+ }
+ function drawReaction(){const reaction=ownReaction(),state=memberEngagement.get(key);reactionNote.textContent=memberMode()?(state?state.reactionCount+' member reaction'+(state.reactionCount===1?'':'s')+(reaction?' · Yours: '+reaction:''):''):(reaction?'Your demo reaction: '+reaction:'');reactionNote.hidden=!reactionNote.textContent}
+ function syncMode(){const real=memberMode();input.placeholder=real?'Write a comment…':options.reel?'Write a demo comment…':'Add a local demo comment';input.setAttribute('aria-label',real?'Comment':'Demo comment');note.textContent=real?'Saved to your WildCard account.':'Guest/demo interactions stay in this session.';drawComments();drawReaction();reply?.sync()}
+ async function loadMember(){
+  await sessionReady;if(!memberMode()){syncMode();return}if(busy)return;if(readPending)return readPending;
+  status('Loading saved interactions…');submit.disabled=true;readPending=requestEngagement(p).then(state=>{memberEngagement.set(key,state);status('')}).catch(e=>status(e.message)).finally(()=>{readPending=null;submit.disabled=busy;syncMode()});syncMode();return readPending
+ }
+ async function mutate(action,success){
+  if(busy||readPending)return false;busy=true;submit.disabled=true;input.disabled=true;reply?.sync();
+  try{const state=await requestEngagement(p,action);memberEngagement.set(key,state);reelDirty=true;options.onChange?.();status(success);return true}
+  catch(e){status(e.message);return false}finally{busy=false;submit.disabled=false;input.disabled=false;syncMode()}
+ }
+ function react(emoji,label){
+  if(memberSession===undefined){sessionReady.then(()=>react(emoji,label));return}
+  if(memberMode()){const value=ownReaction()===emoji?null:emoji;mutate({action:'reaction',value},value?label+' reaction saved.':'Reaction removed.');return}
+  if(sessionReactions.get(key)===emoji){sessionReactions.delete(key);status('Reaction removed.')}else{sessionReactions.set(key,emoji);status(label+' reaction added in this session.')}drawReaction();reply?.sync();options.onChange?.()
+ }
+ form.onsubmit=async e=>{e.preventDefault();const value=input.value.trim();if(!value||busy||readPending)return;if(memberSession===undefined)await sessionReady;
+  if(memberMode()){
+   if(commentDraft?.body!==value)commentDraft={body:value,clientId:crypto.randomUUID()};if(await mutate({action:'comment',...commentDraft},'Comment saved.')){input.value='';commentDraft=null}return
+  }
+  comments.set(key,[...(comments.get(key)||[]),value]);input.value='';drawComments();options.onChange?.();status('Comment added in this session.');if(!reply)toast('Demo comment added locally')
+ };
+ caption.append(count,desc,reactionNote,list,form,feedback,note);if(!options.reel&&isReel(p))caption.append(button('Open reel','reel-open',()=>openSocialPost(p,repostedBy),'Open reel '+p.title));if(p.creditHandle&&/^[a-zA-Z0-9_.]{1,30}$/.test(p.creditHandle))caption.append(instagramLink('https://www.instagram.com/'+p.creditHandle+'/','Original creator · @'+p.creditHandle+' ↗','credit-link'));if(p.link&&/^\/(?!\/)[a-zA-Z0-9/_-]+$/.test(p.link)){const a=node('a','','Open linked page ↗');a.href='https://www.wildcarddev.com'+p.link;caption.append(a)}card.append(actions,caption);if(options.reel)reply=attachReelReply({card,media,options,key,list,form,input,note,react,ownReaction,loadMember,busy:()=>busy||Boolean(readPending)});syncMode();if(memberSession===undefined)sessionReady.then(()=>{if(card.isConnected)syncMode()});return card
 }
-function attachReelReply({card,media,options,key,list,form,input,drawReaction}){
+function attachReelReply({card,media,options,key,list,form,input,note,react,ownReaction,loadMember,busy}){
  const nav=node('nav','reel-gesture-bar');nav.setAttribute('aria-label','Reel navigation and replies');
  const previous=button('‹','reel-direction',options.previous,'Previous reel'),next=button('›','reel-direction',options.next,'Next reel');
  previous.disabled=!options.hasPrevious;next.disabled=!options.hasNext;
@@ -362,19 +402,15 @@ function attachReelReply({card,media,options,key,list,form,input,drawReaction}){
  const sheet=node('section','reel-reply-sheet');sheet.id='reel-reply-sheet';sheet.hidden=true;sheet.setAttribute('aria-label','Reel replies');
  const top=node('div','reel-reply-head'),close=button('×','reel-reply-close',()=>hide(),'Close reel replies');
  top.append(node('h3','','React or reply ♠'),close);
- const reactions=node('div','reel-reaction-grid');reactions.setAttribute('aria-label','Quick demo reactions');
+ const reactions=node('div','reel-reaction-grid');reactions.setAttribute('aria-label','Quick reactions');
  const status=node('p','reel-reply-status');status.setAttribute('role','status');
  const choices=REEL_REACTIONS.map(([emoji,label])=>{
-  const b=button(emoji,'reel-reaction',()=>{
-   if(sessionReactions.get(key)===emoji){sessionReactions.delete(key);status.textContent='Reaction removed.'}
-   else{sessionReactions.set(key,emoji);status.textContent=label+' reaction added in this session.'}
-   sync();drawReaction();options.onChange?.()
-  },'React: '+label);b.title=label;reactions.append(b);return [emoji,b]
+  const b=button(emoji,'reel-reaction',()=>react(emoji,label),'React: '+label);b.title=label;reactions.append(b);return [emoji,b]
  });
- function sync(){choices.forEach(([emoji,b])=>b.setAttribute('aria-pressed',String(sessionReactions.get(key)===emoji)))}
- function open(){sheet.hidden=false;trigger.setAttribute('aria-expanded','true');sync();sheet.scrollIntoView({block:'end',behavior:'instant'});input.focus({preventScroll:true})}
+ function sync(){choices.forEach(([emoji,b])=>{b.setAttribute('aria-pressed',String(ownReaction()===emoji));b.disabled=busy()})}
+ function open(){sheet.hidden=false;trigger.setAttribute('aria-expanded','true');sync();sheet.scrollIntoView({block:'end',behavior:'instant'});input.focus({preventScroll:true});loadMember()}
  function hide(){sheet.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true})}
- form.hidden=false;input.placeholder='Write a comment…';sheet.append(top,reactions,list,form,status,node('small','','Demo reactions and comments stay in this session.'));
+ form.hidden=false;sheet.append(top,reactions,list,form,status,note);
  card.append(nav,sheet);
  function gesture(direction){if(!sheet.hidden)return;if(direction==='reply')open();else if(direction==='previous'&&options.hasPrevious)options.previous();else if(direction==='next'&&options.hasNext)options.next()}
  bindReelGesture(trigger,gesture);
@@ -386,7 +422,7 @@ function attachReelReply({card,media,options,key,list,form,input,drawReaction}){
   if(!sheet.hidden||e.target.matches('input,textarea,select,[contenteditable]'))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();gesture(e.key==='ArrowLeft'?'previous':'next')}
  });
- sync();return {open,status}
+ sync();return {open,status,sync}
 }
 function profileAvatar(who,top){
  const b=button('','profile-avatar-toggle',()=>{avatarExpanded=!avatarExpanded;sync()});
@@ -452,11 +488,11 @@ function globalReels(){const reel=ericaReels[0];return [...allPosts().filter(isR
 function sessionPosts(){return [...new Map([...allPosts(),...globalReels()].map(p=>[keyOf(p),p])).values()]}
 function renderActivity(){
  const root=$('feed'),list=node('div','activity-list');
- const items=sessionPosts().filter(p=>{const key=keyOf(p);return liked.has(key)||saved.has(key)||sessionReposts.has(key)||comments.has(key)||sessionReactions.has(key)});
+ const items=sessionPosts().filter(p=>{const key=keyOf(p);return liked.has(key)||saved.has(key)||sessionReposts.has(key)||comments.has(key)||sessionReactions.has(key)||memberEngagement.get(key)?.reaction||memberEngagement.get(key)?.comments.some(c=>c.mine)});
  $('count').textContent=items.length+' '+(items.length===1?'post':'posts');
  if(!items.length){root.append(node('p','empty','Likes, comments, reactions, reposts and bookmarks from this session will appear here.'));return}
- for(const p of items){const key=keyOf(p),actions=[];if(liked.has(key))actions.push('Liked');if(comments.has(key))actions.push('Commented');if(sessionReactions.has(key))actions.push('Reacted '+sessionReactions.get(key));if(sessionReposts.has(key))actions.push('Reposted');if(saved.has(key))actions.push('Saved');const b=button('','activity-row',()=>openSocialPost(p),'Open '+p.title),copy=node('span');copy.append(node('strong','',p.title),node('small','',people[p.who].name+' · '+actions.join(' · ')));b.append(staticRing(p.who),copy);list.append(b)}
- root.append(list,node('p','side-note','Activity is local to this session.'))
+ for(const p of items){const key=keyOf(p),actions=[];if(liked.has(key))actions.push('Liked');if(comments.has(key)||memberEngagement.get(key)?.comments.some(c=>c.mine))actions.push('Commented');if(sessionReactions.has(key)||memberEngagement.get(key)?.reaction)actions.push('Reacted '+(memberEngagement.get(key)?.reaction||sessionReactions.get(key)));if(sessionReposts.has(key))actions.push('Reposted');if(saved.has(key))actions.push('Saved');const b=button('','activity-row',()=>openSocialPost(p),'Open '+p.title),copy=node('span');copy.append(node('strong','',p.title),node('small','',people[p.who].name+' · '+actions.join(' · ')));b.append(staticRing(p.who),copy);list.append(b)}
+ root.append(list,node('p','side-note','Activity shows interactions viewed in this session.'))
 }
 function renderFeed(){
  $('discover-tools').hidden=view!=='discover';$('stories').hidden=!['home','discover'].includes(view)||!!query;const gridOnly=view==='profile'&&profileMode==='grid'&&!query;document.querySelector('.section-title').hidden=gridOnly;$('feed').hidden=gridOnly;

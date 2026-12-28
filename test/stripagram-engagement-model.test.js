@@ -1,0 +1,22 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {stripagramPostRef,isPublicStripagramPost,engagementAction,REEL_REACTIONS} from '../lib/stripagram-engagement-model.js'
+const id='e1fc7255-afd5-4b4e-a7dc-52f3435490b9'
+test('published post identity is exact, demo IDs never become persisted posts',()=>{
+ assert.deepEqual(stripagramPostRef('erica',id),{area:'erica',id})
+ assert.equal(isPublicStripagramPost('erica',id),true)
+ assert.equal(isPublicStripagramPost('lucy',id),false)
+ assert.equal(stripagramPostRef('erica','ig-C7chci0BxcH').id,'ig-C7chci0BxcH')
+ assert.equal(stripagramPostRef('lucy','ig-C7chci0BxcH'),null)
+ assert.equal(stripagramPostRef('penny','lights'),null)
+ assert.equal(stripagramPostRef('not-creator',id),null)
+})
+test('all eight approved reactions, comment limits and explicit deletion',()=>{
+ for(const value of REEL_REACTIONS)assert.deepEqual(engagementAction({action:'reaction',value}),{action:'reaction',value})
+ assert.deepEqual(engagementAction({action:'reaction',value:null}),{action:'reaction',value:null})
+ assert.equal(engagementAction({action:'reaction',value:'bogus'}),null)
+ assert.deepEqual(engagementAction({action:'comment',clientId:id,body:'  hello  '}),{action:'comment',clientId:id,body:'hello'})
+ assert.equal(engagementAction({action:'comment',clientId:id,body:'x'.repeat(241)}),null)
+ assert.equal(engagementAction({action:'comment',clientId:'no',body:'a'}),null)
+ assert.deepEqual(engagementAction({action:'delete',commentId:id}),{action:'delete',commentId:id})
+})

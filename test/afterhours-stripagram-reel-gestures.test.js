@@ -29,12 +29,24 @@ async function until(fn,label,timeout=12000){
 
 test('mobile Chromium swipes up, adds a session reaction and comment, and preserves both while changing reels',{skip:!process.env.CHROME_BIN,timeout:90000},async()=>{
  const dir=await mkdtemp(join(tmpdir(),'wc-reel-'))
- const server=createServer((req,res)=>{
+ let signedIn=false,memberReaction=null,memberComments=[],memberWrites=0;
+ const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
   // Only the application HTML and existing viewport script are served.
   // No media files, external requests, account sessions or real posts.
   if(path==='/stripagram/'){res.setHeader('Content-Type','text/html');res.end(html)}
   else if(path==='/static/stripagram-viewport.js'){res.setHeader('Content-Type','text/javascript');res.end(viewport)}
+  else if(path==='/api/auth/me'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({account:signedIn?{id:'test-member'}:null}))}
+  else if(path==='/api/stripagram/engagement'){
+   res.setHeader('Content-Type','application/json');if(!signedIn){res.statusCode=401;res.end(JSON.stringify({error:'Sign in'}));return}
+   if(req.method==='POST'){
+    const parts=[];for await(const part of req)parts.push(part);const data=JSON.parse(Buffer.concat(parts));memberWrites++;
+    if(data.action==='reaction')memberReaction=data.value;
+    if(data.action==='comment')memberComments.push({id:data.clientId,body:data.body,handle:'member',mine:true,canDelete:true});
+    if(data.action==='delete')memberComments=memberComments.filter(c=>c.id!==data.commentId)
+   }
+   res.end(JSON.stringify({comments:memberComments,commentCount:memberComments.length,reactionCount:memberReaction?1:0,reaction:memberReaction}));
+  }
   else{res.statusCode=404;res.end('Fixture: no media or API')}
  })
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -109,8 +121,29 @@ test('mobile Chromium swipes up, adds a session reaction and comment, and preser
   assert.match(await evaluate("document.querySelector('#reel-reply-sheet .comments').textContent"),/Test reply/)
   await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').click()")
   assert.equal(await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').getAttribute('aria-pressed')"),'false')
-  console.log('Verified actual mobile reel swipe, local reaction, local comment, horizontal navigation, per-reel state and 390px layout.')
+  assert.equal(memberWrites,0,'guest demo never writes to the server')
+  signedIn=true;
+  async function openMemberReel(){
+   await call('Page.navigate',{url:origin+'/stripagram/?profile=erica&post=e5d73665-8585-4ee7-acc1-3b8073a82612'});
+   await until(()=>evaluate("!!document.querySelector('dialog[open] .reel-reply-trigger')"),'signed-in public reel');
+   await evaluate("document.querySelector('.reel-reply-trigger').click()");
+   await until(()=>evaluate("document.querySelector('#reel-reply-sheet small:last-child')?.textContent.includes('Saved to your WildCard account') && !document.querySelector('[aria-label=\"React: Fire\"]').disabled"),'saved interactions loaded');
+  }
+  await openMemberReel();
+  await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').click()");
+  await until(()=>evaluate("document.querySelector('[aria-label=\"React: Fire\"]').getAttribute('aria-pressed')==='true'"),'saved reaction');
+  await evaluate("(()=>{const form=document.querySelector('#reel-reply-sheet form');form.querySelector('input').value='Member reply';form.requestSubmit()})()");
+  await until(()=>evaluate("document.querySelector('#reel-reply-sheet .comments').textContent.includes('Member reply')"),'saved member reply');
+  assert.equal(memberWrites,2);assert.equal(memberReaction,'🔥');assert.equal(memberComments.length,1);
+  await openMemberReel();
+  assert.match(await evaluate("document.querySelector('#reel-reply-sheet .comments').textContent"),/@member Member reply/);
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"React: Fire\"]').getAttribute('aria-pressed')"),'true');
+  await evaluate("document.querySelector('#reel-reply-sheet [aria-label=\"Delete comment\"]').click()");
+  await until(()=>evaluate("!document.querySelector('#reel-reply-sheet .comments').textContent.includes('Member reply')"),'saved deletion');
+  assert.equal(memberWrites,3);assert.equal(memberComments.length,0);
+  console.log('Verified mobile guest gestures and signed-in reaction/comment/reload/deletion using a fixture API.');
  }finally{
   socket?.close();chrome.kill('SIGTERM');await Promise.race([new Promise(resolve=>chrome.once('exit',resolve)),pause(2000)]);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:200})
  }
 })
+
