@@ -4,7 +4,8 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import './comms.css'
 import NativeCall from './NativeCall.jsx'
 import ConversationMediaGallery from './ConversationMediaGallery.jsx'
-import {conversationMedia} from './conversation-gallery.js'
+import {conversationMedia,messageAttachments} from './conversation-gallery.js'
+import {MAX_MESSAGE_ATTACHMENTS} from '../../lib/comms-attachment-bundle.js'
 import ConversationMenu from './ConversationMenu.jsx'
 import { filterConversations, conversationTimestamp } from './inbox-model.js'
 
@@ -97,7 +98,9 @@ function dedupeMessages(items) {
 function previewText(message) {
   const body = message?.body?.replace(/\s+/g, ' ').trim()
   if (body) return body
-  if (message?.attachment?.name) return `📎 ${message.attachment.name}`
+  const attachments = messageAttachments(message)
+  if (attachments.length > 1) return `📎 ${attachments.length} attachments`
+  if (attachments[0]?.name) return `📎 ${attachments[0].name}`
   return 'No messages yet.'
 }
 
@@ -194,7 +197,7 @@ export default function CommsPanel({
   const [searchResults, setSearchResults] = useState([])
   const [searchBusy, setSearchBusy] = useState(false)
   const [otherReadThrough, setOtherReadThrough] = useState(null)
-  const [attachmentFile, setAttachmentFile] = useState(null)
+  const [attachmentFiles, setAttachmentFiles] = useState([])
   const [sendStage, setSendStage] = useState('')
   const [galleryAttachment,setGalleryAttachment]=useState(null)
   const galleryItems=conversationMedia(messages,selectedConversation?.id)
@@ -287,7 +290,7 @@ export default function CommsPanel({
     setSearchRan(false)
     setDraft('')
     draftsRef.current.clear()
-    setAttachmentFile(null)
+    setAttachmentFiles([])
     setSendStage('')
     setError('')
     selectedConversationRef.current = null
@@ -530,10 +533,10 @@ export default function CommsPanel({
     if (!conversation?.id || sendBusy) return
     const previousId = selectedConversationRef.current?.id
     if (previousId !== conversation.id) {
-      if (previousId) draftsRef.current.set(previousId, { draft, attachmentFile })
+      if (previousId) draftsRef.current.set(previousId, { draft, attachmentFiles })
       const saved = draftsRef.current.get(conversation.id)
       setDraft(saved?.draft || '')
-      setAttachmentFile(saved?.attachmentFile || null)
+      setAttachmentFiles(saved?.attachmentFiles || [])
       if (attachmentInputRef.current) attachmentInputRef.current.value = ''
     }
     setComposeOpen(false)
@@ -684,43 +687,44 @@ export default function CommsPanel({
     }
   }
 
-  function handleAttachmentSelection(event) {
-    const file = event.target.files?.[0] || null
-    if (!file) {
-      setAttachmentFile(null)
-      return
-    }
-
-    if (!isAllowedAttachmentType(file.type)) {
-      setError('That attachment type is not supported.')
-      event.target.value = ''
-      setAttachmentFile(null)
-      return
-    }
-
-    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_ATTACHMENT_BYTES) {
-      setError('Attachments must be between 1 byte and 10 MiB.')
-      event.target.value = ''
-      setAttachmentFile(null)
-      return
-    }
-
-    setError('')
-    setAttachmentFile(file)
+  function fingerprintFile(file) {
+    return [safeAttachmentName(file.name), file.type, file.size, file.lastModified]
   }
 
-  function removeAttachment() {
-    setAttachmentFile(null)
-    if (attachmentInputRef.current) {
-      attachmentInputRef.current.value = ''
+  function attachmentError(files) {
+    if (files.length > MAX_MESSAGE_ATTACHMENTS) return 'Attach up to eight files per message.'
+    if (files.some(file => !isAllowedAttachmentType(file.type))) return 'That attachment type is not supported.'
+    if (files.some(file => !Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_ATTACHMENT_BYTES))
+      return 'Attachments must be between 1 byte and 10 MiB.'
+    return ''
+  }
+
+  function handleAttachmentSelection(event) {
+    const selected = Array.from(event.target.files || [])
+    event.target.value = ''
+    if (!selected.length) return
+    const next = [...attachmentFiles]
+    const fingerprints = new Set(next.map(file => JSON.stringify(fingerprintFile(file))))
+    for (const file of selected) {
+      const fingerprint = JSON.stringify(fingerprintFile(file))
+      if (!fingerprints.has(fingerprint)) { next.push(file); fingerprints.add(fingerprint) }
     }
+    const invalid = attachmentError(next)
+    if (invalid) { setError(invalid); return }
+    setError('')
+    setAttachmentFiles(next)
+  }
+
+  function removeAttachment(index) {
+    setAttachmentFiles(current => current.filter((_, i) => i !== index))
+    if (attachmentInputRef.current) attachmentInputRef.current.value = ''
   }
 
   async function sendMessage() {
     const conversationId = selectedConversation?.id
     const body = draft.trim()
-    const file = attachmentFile
-    if (!conversationId || (!body && !file) || sendBusy) return
+    const files = attachmentFiles
+    if (!conversationId || (!body && !files.length) || sendBusy) return
 
     const messageLength = Array.from(body).length
     if (messageLength > 4000) {
@@ -728,38 +732,29 @@ export default function CommsPanel({
       return
     }
 
-    if (file) {
-      if (!isAllowedAttachmentType(file.type)) {
-        setError('That attachment type is not supported.')
-        return
-      }
-      if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_ATTACHMENT_BYTES) {
-        setError('Attachments must be between 1 byte and 10 MiB.')
-        return
-      }
-    }
+    const invalid = attachmentError(files)
+    if (invalid) { setError(invalid); return }
 
-    const safeName = file ? safeAttachmentName(file.name) : ''
-    const fileFingerprint = file
-      ? `${safeName}\u0000${file.type}\u0000${file.size}\u0000${file.lastModified}`
-      : ''
-    const pendingKey = `${conversationId}\u0000${body}\u0000${fileFingerprint}`
+    const pendingKey = JSON.stringify([conversationId, body, files.map(fingerprintFile)])
     let pending = pendingSendIdsRef.current.get(pendingKey)
 
     if (!pending) {
       pending = {
         clientMessageId: crypto.randomUUID(),
-        attachment: null,
+        attachments: [],
       }
       pendingSendIdsRef.current.set(pendingKey, pending)
     }
 
     setSendBusy(true)
-    setSendStage(file && !pending.attachment ? 'uploading' : 'sending')
+    setSendStage(pending.attachments.length < files.length ? 'uploading' : 'sending')
     setError('')
 
     try {
-      if (file && !pending.attachment) {
+      // Sequential uploads avoid competing for bandwidth. Successful uploads are reused on a retry.
+      for (let i = pending.attachments.length; i < files.length; i++) {
+        const file = files[i]
+        const safeName = safeAttachmentName(file.name)
         const authorization = await requestJson('/api/comms/attachment-upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -789,10 +784,10 @@ export default function CommsPanel({
           throw uploadError
         }
 
-        pending.attachment = {
+        pending.attachments.push({
           key: authorization.upload.key,
           originalName: safeName,
-        }
+        })
         pendingSendIdsRef.current.set(pendingKey, pending)
       }
 
@@ -805,7 +800,7 @@ export default function CommsPanel({
           conversationId,
           clientMessageId: pending.clientMessageId,
           body,
-          attachment: pending.attachment,
+          attachments: pending.attachments,
         }),
       })
 
@@ -818,7 +813,8 @@ export default function CommsPanel({
       setMessages((current) => dedupeMessages([...current, payload.message]))
       setDraft('')
       draftsRef.current.delete(conversationId)
-      removeAttachment()
+      setAttachmentFiles([])
+      if (attachmentInputRef.current) attachmentInputRef.current.value = ''
 
       if (!document.hidden) {
         queueConversationRead(conversationId, payload.message)
@@ -1047,7 +1043,8 @@ export default function CommsPanel({
 
                 {messages.map((message) => {
                   const outgoing = message.senderAccountId === account.id
-                  const attachment = message.attachment
+                  const attachments = messageAttachments(message)
+                  const attachment = attachments.length === 1 ? attachments[0] : null
                   const attachmentUrl = attachment?.id
                     ? `/api/comms/attachment?id=${encodeURIComponent(attachment.id)}`
                     : ''
@@ -1061,6 +1058,22 @@ export default function CommsPanel({
                       >
                         <time className="comms-message-time" dateTime={message.createdAt}>{conversationTimestamp(message.createdAt)}</time>
                         {message.body && <p>{message.body}</p>}
+                        {attachments.length > 1 && (
+                          <div className="comms-attachment-bundle" role="region" aria-label={`${attachments.length} message attachments`} tabIndex={0}>
+                            {attachments.map(item => {
+                              const url = `/api/comms/attachment?id=${encodeURIComponent(item.id)}`
+                              return <div key={item.id} className="comms-bundle-item">
+                                {item.isImage ? <button type="button" className="comms-image-open" onClick={()=>setGalleryAttachment(item.id)} aria-label={`Open ${item.name} in conversation gallery`}><img className="comms-attachment-image" src={url} alt={item.name} loading="lazy"/></button> : <>
+                                  <div className="comms-file-card"><strong>{item.isVideo?'▶':item.isAudio?'♫':'📎'} {item.name}</strong><small>{readableBytes(item.size)}</small></div>
+                                  {item.isVideo && canPlayAttachmentMedia(item) && <video className="comms-media-player comms-video-player" controls playsInline preload="none" src={url}/>}
+                                  {item.isAudio && canPlayAttachmentMedia(item) && <audio className="comms-media-player" controls preload="none" src={url}/>}
+                                  {item.isVideo && <button type="button" className="comms-gallery-open" onClick={()=>setGalleryAttachment(item.id)}>VIEW GALLERY</button>}
+                                  <a className="comms-file-download" href={url} download={item.name}>DOWNLOAD</a>
+                                </>}
+                              </div>
+                            })}
+                          </div>
+                        )}
                         {attachment?.isImage && attachmentUrl && (
                           <button type="button" className="comms-image-open" onClick={()=>setGalleryAttachment(attachment.id)} aria-label="Open photo in conversation gallery">
                             <img className="comms-attachment-image" src={attachmentUrl} alt={attachment.name} loading="lazy" />
@@ -1139,6 +1152,7 @@ export default function CommsPanel({
                   ref={attachmentInputRef}
                   className="comms-attachment-input"
                   type="file"
+                  multiple
                   accept={ATTACHMENT_ACCEPT}
                   onChange={handleAttachmentSelection}
                 />
@@ -1150,14 +1164,14 @@ export default function CommsPanel({
                   >
                     ATTACH
                   </button>
-                  {attachmentFile && (
-                    <span className="comms-pending-attachment">
-                      <b>{safeAttachmentName(attachmentFile.name)}</b>
-                      <small>{readableBytes(attachmentFile.size)}</small>
-                      <button type="button" onClick={removeAttachment} disabled={sendBusy}>
-                        REMOVE
-                      </button>
-                    </span>
+                  {attachmentFiles.length > 0 && (
+                    <div className="comms-pending-bundle" aria-label="Selected attachments">
+                      {attachmentFiles.map((file,index)=><span className="comms-pending-attachment" key={JSON.stringify(fingerprintFile(file))}>
+                        <b>{safeAttachmentName(file.name)}</b>
+                        <small>{readableBytes(file.size)}</small>
+                        <button type="button" onClick={()=>removeAttachment(index)} aria-label={'Remove '+safeAttachmentName(file.name)} disabled={sendBusy}>REMOVE</button>
+                      </span>)}
+                    </div>
                   )}
                 </div>
                 <div>
@@ -1165,7 +1179,7 @@ export default function CommsPanel({
                   <button
                     type="button"
                     onClick={sendMessage}
-                    disabled={sendBusy || (!draft.trim() && !attachmentFile)}
+                    disabled={sendBusy || (!draft.trim() && !attachmentFiles.length)}
                   >
                     {sendStage === 'uploading'
                       ? 'UPLOADING…'

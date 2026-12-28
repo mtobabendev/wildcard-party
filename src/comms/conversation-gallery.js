@@ -1,11 +1,17 @@
+export function messageAttachments(message){
+ const values=Array.isArray(message?.attachments)?message.attachments:message?.attachment?[message.attachment]:[]
+ return values.filter(a=>a?.id)
+}
 // Only messages already authorized and loaded into the selected conversation.
 export function conversationMedia(messages,conversationId){
  if(!conversationId)return []
  const items=[],seen=new Set()
  for(const message of messages||[]){
-  const a=message?.attachment
-  if(message?.conversationId!==conversationId||!a?.id||(!a.isImage&&!a.isVideo)||seen.has(a.id))continue
-  seen.add(a.id);items.push({id:a.id,name:a.name,contentType:a.contentType,isImage:a.isImage===true,isVideo:a.isVideo===true})
+  if(message?.conversationId!==conversationId)continue
+  for(const a of messageAttachments(message)){
+   if((!a.isImage&&!a.isVideo)||seen.has(a.id))continue
+   seen.add(a.id);items.push({id:a.id,name:a.name,contentType:a.contentType,isImage:a.isImage===true,isVideo:a.isVideo===true})
+  }
  }
  return items
 }

@@ -10,3 +10,10 @@ test('only current authorized loaded image/video messages enter a gallery, order
  assert.equal(galleryStep(items,'unknown',1),null)
  assert.equal(gallerySwipe(-90,10),1);assert.equal(gallerySwipe(90,10),-1);assert.equal(gallerySwipe(20,90),0)
 })
+
+test('bundled pictures and clips preserve selected order and do not duplicate the legacy first attachment',()=>{
+ const a={id:'a',isImage:true},b={id:'b',isVideo:true},c={id:'c',isAudio:true}
+ const items=conversationMedia([{conversationId:'chat',attachment:a,attachments:[a,b,c]},{conversationId:'chat',attachment:b}],'chat')
+ assert.deepEqual(items.map(x=>x.id),['a','b'])
+ assert.equal(galleryStep(items,'a',1),'b')
+})

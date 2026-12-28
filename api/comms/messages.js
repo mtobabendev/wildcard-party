@@ -11,6 +11,7 @@ import {
   respondAsPennyLine,
 } from '../../lib/comms-db.js'
 import { verifyUploadedAttachment } from '../../lib/comms-storage.js'
+import { parseAttachmentBundle } from '../../lib/comms-attachment-bundle.js'
 
 function bodyOf(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -33,19 +34,6 @@ function normalizedBody(value) {
   const length = Array.from(body).length
   if (length > 4000) return null
   return body
-}
-
-function attachmentDescriptor(value) {
-  if (!value || typeof value !== 'object') return null
-
-  const key = typeof value.key === 'string' ? value.key.trim() : ''
-  const originalName = typeof value.originalName === 'string'
-    ? value.originalName
-    : ''
-
-  if (!key || !originalName) return false
-
-  return { key, originalName }
 }
 
 export default async function handler(req, res) {
@@ -108,35 +96,38 @@ export default async function handler(req, res) {
     const conversationId = normalizeUuid(body.conversationId)
     const clientMessageId = normalizeUuid(body.clientMessageId)
     const text = normalizedBody(body.body)
-    const requestedAttachment = attachmentDescriptor(body.attachment)
+    const requestedAttachments = parseAttachmentBundle(body)
 
-    if (!conversationId || !clientMessageId || text === null || requestedAttachment === false) {
+    if (!conversationId || !clientMessageId || text === null || requestedAttachments === null) {
       return res.status(400).json({
-        error: 'Valid message identifiers, up to 4000 characters of text, and a valid attachment descriptor are required.',
+        error: 'Valid message identifiers, up to 4000 characters of text, and up to eight distinct valid attachment descriptors are required.',
       })
     }
 
-    if (!text && !requestedAttachment) {
+    if (!text && !requestedAttachments.length) {
       return res.status(400).json({
-        error: 'A message must contain text or one valid attachment.',
+        error: 'A message must contain text or at least one valid attachment.',
       })
     }
 
     try {
-      let attachment = null
+      const attachments = []
 
-      if (requestedAttachment) {
+      if (requestedAttachments.length) {
         const authorized = await conversationParticipantExists(account.id, conversationId)
         if (!authorized) {
           return res.status(404).json({ error: 'Conversation not found.' })
         }
 
-        attachment = await verifyUploadedAttachment({
-          key: requestedAttachment.key,
-          conversationId,
-          accountId: account.id,
-          originalName: requestedAttachment.originalName,
-        })
+        // Verify every private object before persisting any part of the message.
+        for (const requested of requestedAttachments) {
+          attachments.push(await verifyUploadedAttachment({
+            key: requested.key,
+            conversationId,
+            accountId: account.id,
+            originalName: requested.originalName,
+          }))
+        }
       }
 
       const result = await createMessage({
@@ -144,7 +135,7 @@ export default async function handler(req, res) {
         conversationId,
         clientMessageId,
         body: text,
-        attachment,
+        attachments,
       })
 
       try {
