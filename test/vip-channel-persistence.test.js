@@ -23,7 +23,7 @@ test('VIP channels persist unique member/read/reaction counts, optional replies,
  const act=(user,action,extra={},a=area)=>call('POST',user,{action,area:a,...extra})
  const post={id,text:'Welcome to the channel!',media:[mediaId],poll:['Art','Tech'],replies:true,live:true}
  assert.equal((await read(null)).code,401)
- assert.equal((await read(member,{})).data.channels.length,5)
+ assert.equal((await read(member,{})).data.channels.length,9)
  assert.equal((await read(member)).data.members,0)
  assert.equal((await act(member,'publish',post)).code,403)
  assert.equal((await call('POST',member,{area,action:'join'},{},'https://evil.test')).code,403)

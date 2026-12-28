@@ -4,7 +4,11 @@ export const STRIPAGRAM_PROFILES={
  kandy:{name:'Kandy',handle:'kandy',mark:'K',bio:'Music, art and violet-lit creative experiments. WildCard DEV.',role:'Featured artist'},
  ashley:{name:'Ashley',handle:'ashley',mark:'A',bio:'Remembering Ashley through her WildCard DEV creative legacy.',role:'Creator'},
  lucy:{name:'Lucy',handle:'lucy',mark:'L',bio:'WildCard DEV Athletic Director.',role:'Athletic Director'},
- erica:{name:'Erica',handle:'erica',mark:'E',bio:'WildCard DEV Director of IT.',role:'Director of IT'}
+ erica:{name:'Erica',handle:'erica',mark:'E',bio:'WildCard DEV Director of IT.',role:'Director of IT'},
+ beth:{name:"Beth",handle:'beth',mark:'B',bio:"Beth is Penny’s intern at WildCard DEV. Follow her creative work and behind-the-scenes updates.",role:"Penny's intern"},
+ jenna:{name:"Jenna",handle:'jenna',mark:'J',bio:"Jenna is Penny’s administrative assistant at WildCard DEV. Follow her office updates and creative projects.",role:"Penny's administrative assistant"},
+ annie:{name:"Annie",handle:'annie',mark:'A',bio:"Annie is Erica’s administrative assistant at WildCard DEV. Follow her IT team updates and creative projects.",role:"Erica's administrative assistant"},
+ ling:{name:"Ling",handle:'ling',mark:'L',bio:"Ling is Erica’s head server technician at WildCard DEV. Follow her server-room updates and creative projects.",role:"Head Server Technician"}
 }
 export const STRIPAGRAM_AREAS=Object.keys(STRIPAGRAM_PROFILES)
 export const STRIPAGRAM_REACTIONS=['😍','🔥','💜','😈','👏','❤️','🖤','😂']

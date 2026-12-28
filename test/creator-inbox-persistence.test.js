@@ -17,7 +17,7 @@ test('disposable PostgreSQL: creator-specific welcome, direct inbox identity, re
  await ensureIdentitySchema();await ensureSocialSchema();await ensureAfterHoursSchema();await ensureCommsSchema()
  const pool=new pg.Pool({connectionString:url}),sql=databaseSql(url)
  try{
-  for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','020_creator_subscriptions.sql'])await pool.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
+  for(const name of ['007_party_friendships.sql','008_party_profile_privacy.sql','009_party_post_engagement.sql','020_creator_subscriptions.sql','023_staff_creator_areas.sql'])await pool.query(readFileSync(new URL('../db/'+name,import.meta.url),'utf8'))
   const make=()=>registerAccount({handle:'creator_'+randomUUID().slice(0,8),displayName:'Inbox test member',password:'creator-test-password'})
   const a=await make(),b=await make()
   for(const area of Object.keys(CREATOR_BOTS)){
@@ -28,7 +28,7 @@ test('disposable PostgreSQL: creator-specific welcome, direct inbox identity, re
   }
   assert.equal(await changeCreatorSubscription(b.id,'erica',{action:'subscribe',followups:true},sql),null)
   const subscriptions=(await pool.query('SELECT area,conversation_id,bot_account_id,extract(epoch from next_followup_at-now())/3600 AS hours FROM party_social.creator_subscriptions WHERE account_id=$1',[a.id])).rows
-  assert.equal(subscriptions.length,5)
+  assert.equal(subscriptions.length,9)
   for(const sub of subscriptions){
    assert.equal(sub.bot_account_id,CREATOR_BOTS[sub.area].id)
    assert.ok(Math.abs(Number(sub.hours)-FIRST_FOLLOWUP_HOURS[sub.area])<0.1)
