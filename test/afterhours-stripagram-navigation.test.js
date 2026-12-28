@@ -101,7 +101,11 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   assert.equal(await evaluate("!!document.querySelector('#profile [aria-label=\"Open Girls get things done\"]')"),false)
   assert.equal(await evaluate("getComputedStyle(document.querySelector('#profile .gallery')).gridTemplateColumns.split(' ').length"),3)
   assert.match(await evaluate("document.querySelector('#profile .profile-message').getAttribute('href')"),/app=messenger/)
+  assert.equal(await evaluate("document.querySelector('#profile [aria-label=\"View Erica following\"] b').textContent"),'7')
   await click('#profile [aria-label="View Erica following"]')
+  for(const area of ['penny','lucy','ashley','kandy']){
+   assert.ok((await evaluate("document.querySelector('dialog a[href=\"/stripagram/?profile="+area+"\"]').textContent")).endsWith('@'+area))
+  }
   assert.equal(await evaluate("document.querySelector('dialog a[href=\"https://www.instagram.com/salmunoz/\"]').textContent"),'@salmunoz ↗')
   assert.equal(await evaluate("document.querySelector('dialog a[href=\"https://www.instagram.com/nixxi.cat/\"]').textContent"),'@nixxi.cat ↗')
   await click('#modal-close')

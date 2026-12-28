@@ -184,7 +184,9 @@ test('Erica’s shared reels, verified following link stay separate from managed
  const showModal=(title,body)=>{followingModal={title,body};return followingModal}
  const render=new Function('node','showModal','window','decorativeSource',source+';return {reels:ericaReels,following:ericaFollowing,card:ericaReelCard,modal:showEricaFollowing}')(node,showModal,{matchMedia:()=>({matches:false})},(video,src)=>{video.src=src})
  assert.deepEqual(render.reels.map(r=>r.id),['C7chci0BxcH'])
- assert.deepEqual(render.following.map(r=>r.handle),['its.averystrrr','salmunoz','nixxi.cat'])
+ assert.equal(render.following.length,7)
+ assert.deepEqual(render.following.filter(r=>r.area).map(r=>r.handle),['penny','lucy','ashley','kandy'])
+ assert.deepEqual(render.following.filter(r=>!r.area).map(r=>r.handle),['its.averystrrr','salmunoz','nixxi.cat'])
  for(const reel of render.reels){
   const card=render.card(reel)
   assert.equal(card.dataset.reel,reel.id)
@@ -195,6 +197,12 @@ test('Erica’s shared reels, verified following link stay separate from managed
  }
  render.modal()
  assert.equal(followingModal.title,'Following')
+ for(const area of ['penny','lucy','ashley','kandy']){
+  const link=followingModal.body.children.find(child=>child.href==='/stripagram/?profile='+area)
+  assert.ok(link)
+  assert.ok(link.textContent.endsWith('@'+area))
+  assert.equal(link.target,undefined)
+ }
  for(const handle of ['its.averystrrr','salmunoz','nixxi.cat'])assert.ok(followingModal.body.children.some(child=>child.href==='https://www.instagram.com/'+handle+'/'))
  assert.doesNotMatch(html,/Df49Kw7tc5c|Women who code|DffBvejhqOM|Girls get things done/)
  assert.doesNotMatch(readFileSync(new URL('../src/afterhours/OwnerContentEditor.jsx',import.meta.url),'utf8'),/ig-Df49Kw7tc5c|Women who code|ig-DffBvejhqOM|Girls get things done/)

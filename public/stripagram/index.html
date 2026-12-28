@@ -442,7 +442,13 @@ function profileCover(who,config){const existing=assetNode(who,config?.coverVide
 const ericaReels=[
  {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4'},
 ];
-const ericaFollowing=[...ericaReels.filter(r=>r.handle),{handle:'its.averystrrr'},{handle:'salmunoz',title:'Salome Munoz'},{handle:'nixxi.cat',title:'Nixxi Cat'}];
+const ericaFollowing=[
+ {area:'penny',handle:'penny',title:'Penny Bella Morningstar'},
+ {area:'lucy',handle:'lucy',title:'Lucy'},
+ {area:'ashley',handle:'ashley',title:'Ashley'},
+ {area:'kandy',handle:'kandy',title:'Kandy'},
+ ...ericaReels.filter(r=>r.handle),{handle:'its.averystrrr'},{handle:'salmunoz',title:'Salome Munoz'},{handle:'nixxi.cat',title:'Nixxi Cat'}
+];
 function instagramLink(url,label,cls=''){const a=node('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 function ericaReelCard(reel){
  const card=node('article','erica-reel');card.dataset.reel=reel.id;
@@ -457,7 +463,11 @@ function ericaReelCard(reel){
 }
 function showEricaFollowing(){
  const wrap=node('div','erica-follow-list');wrap.append(node('p','','Creators Erica and the WildCard DEV girls love.'));
- for(const creator of ericaFollowing)wrap.append(instagramLink('https://www.instagram.com/'+creator.handle+'/','@'+creator.handle+' ↗'));for(const reel of ericaReels.filter(r=>!r.handle))wrap.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/',reel.title+' · Original reel ↗'));
+ for(const creator of ericaFollowing){
+  if(creator.area){const link=node('a','',creator.title+' · @'+creator.handle);link.href='/stripagram/?profile='+encodeURIComponent(creator.area);wrap.append(link)}
+  else wrap.append(instagramLink('https://www.instagram.com/'+creator.handle+'/','@'+creator.handle+' ↗'));
+ }
+ for(const reel of ericaReels.filter(r=>!r.handle))wrap.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/',reel.title+' · Original reel ↗'));
  showModal('Following',wrap);
 }
 
