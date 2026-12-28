@@ -18,3 +18,8 @@ export function validParentEvent(event, origin, parent) {
 export function unreadCount(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : null
 }
+
+// Route the existing creator inbox only from Party's own embedded surface.
+export function allowsCreatorInboxRoute(embedded, declaredParent, origin) {
+  return !embedded || (origin === 'https://party.wildcarddev.com' && parentOrigin(declaredParent) === origin)
+}

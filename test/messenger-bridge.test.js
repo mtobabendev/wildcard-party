@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BRIDGE, parentOrigin, validParentEvent, unreadCount } from '../src/comms/messenger-bridge.js'
+import { BRIDGE, parentOrigin, validParentEvent, unreadCount, allowsCreatorInboxRoute } from '../src/comms/messenger-bridge.js'
 
 test('Messenger framing accepts only enumerated canonical origins', () => {
   assert.equal(parentOrigin('https://www.wildcarddev.com'), 'https://www.wildcarddev.com')
@@ -18,4 +18,11 @@ test('Messenger bridge rejects wrong origin, window, type and nonboolean state',
 test('Only nonnegative safe integer unread totals are valid', () => {
   for (const value of [0, 1, 100]) assert.equal(unreadCount(value), value)
   for (const value of [-1, NaN, Infinity, 1.5, '1', null]) assert.equal(unreadCount(value), null)
+})
+
+test('creator route can be preserved from Stripagram only in the same-origin embed',()=>{
+  assert.equal(allowsCreatorInboxRoute(false,null,'https://party.wildcarddev.com'),true)
+  assert.equal(allowsCreatorInboxRoute(true,'https://party.wildcarddev.com','https://party.wildcarddev.com'),true)
+  for(const parent of [null,'https://www.wildcarddev.com','https://evil.test','https://party.wildcarddev.com.evil.test']) assert.equal(allowsCreatorInboxRoute(true,parent,'https://party.wildcarddev.com'),false)
+  assert.equal(allowsCreatorInboxRoute(true,'https://www.wildcarddev.com','https://www.wildcarddev.com'),false)
 })

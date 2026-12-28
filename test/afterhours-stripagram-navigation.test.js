@@ -17,6 +17,8 @@ test('Stripagram has feed-first navigation without a hero or duplicate banner',(
  assert.match(html,/<nav class="bottom" id="bottom"/)
  assert.match(html,/<section class="discover-tools" id="discover-tools"/)
  assert.match(html,/b\.href='\/\?app=messenger'/)
+ assert.match(html,/<dialog id="messenger-dialog"/)
+ assert.match(html,/aria-label="Close Messenger"/)
  assert.match(html,/function globalReels\(\)/)
  assert.match(html,/function renderActivity\(\)/)
  assert.match(html,/showModal\('Menu',wrap\)/)
@@ -32,6 +34,7 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
  const server=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname
   if(path==='/stripagram/'){res.setHeader('Content-Type','text/html');res.end(html)}
+  else if(path==='/messenger-embed.html'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Fixture inbox</title><script>const o=location.origin;parent.postMessage({type:"wildcard:messenger:v1:ready"},o);addEventListener("message",e=>{if(e.origin===o&&e.source===parent&&e.data.type==="wildcard:messenger:v1:state"&&e.data.open){document.body.textContent="Fixture Messenger";parent.postMessage({type:"wildcard:messenger:v1:opened"},o)}})</script>')}
   else if(path==='/static/stripagram-viewport.js'){res.setHeader('Content-Type','text/javascript');res.end(viewport)}
   else if(path==='/assets/erica/erica-salmunoz-spotlight.mp4'||path==='/assets/erica/erica-salmunoz-spotlight.webp'){res.setHeader('Content-Type',path.endsWith('.mp4')?'video/mp4':'image/webp');res.end(readFileSync(new URL('../public'+path,import.meta.url)))}
   else{res.statusCode=404;res.end('Fixture: no private data or media')}
@@ -49,6 +52,17 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++serial,timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method))},12000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}))})
   async function evaluate(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
   const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()')
+  async function verifyMessenger(selector,creator){
+   const before=await evaluate("({url:location.href,scroll:scrollY,tab:document.querySelector('#profile [aria-selected=true]')?.textContent})")
+   await click(selector)
+   await until(()=>evaluate("document.querySelector('#messenger-dialog').open && document.querySelector('#messenger-status').hidden"),'embedded Messenger opens')
+   const box=await evaluate("(()=>{const d=document.querySelector('#messenger-dialog'),x=document.querySelector('#messenger-close').getBoundingClientRect(),frame=d.querySelector('iframe');return {url:location.href,route:new URL(frame.src).searchParams.get('creator'),full:document.querySelector('#messenger-full').getAttribute('href'),width:x.width,height:x.height,inside:x.right<=innerWidth&&x.bottom<=innerHeight,overflow:d.scrollWidth>d.clientWidth+1}})()")
+   assert.equal(box.url,before.url);assert.equal(box.route,creator);assert.ok(box.width>=44&&box.height>=44&&box.inside&&!box.overflow)
+   assert.match(box.full,/app=messenger/);if(creator)assert.ok(box.full.includes('creator='+creator))
+   await click('#messenger-close')
+   await until(()=>evaluate("!document.querySelector('#messenger-dialog').open && !document.querySelector('#messenger-frame-host iframe')"),'embedded Messenger closes and unloads')
+   assert.deepEqual(await evaluate("({url:location.href,scroll:scrollY,tab:document.querySelector('#profile [aria-selected=true]')?.textContent})"),before)
+  }
   const layout=()=>evaluate("(()=>{const rect=e=>e.getBoundingClientRect();return {viewport:innerWidth,scroll:document.documentElement.scrollWidth,header:rect(document.querySelector('.top')).width,feed:rect(document.querySelector('#feed')).width,rail:getComputedStyle(document.querySelector('#rail')).display,bottom:getComputedStyle(document.querySelector('#bottom')).display,returnLink:rect(document.querySelector('.dev-return')).height,stories:document.querySelectorAll('.story').length}})()")
   await call('Page.enable');await call('Network.enable');await call('Network.setBlockedURLs',{urls:['https://*']})
   await call('Emulation.setDeviceMetricsOverride',{width:1366,height:900,deviceScaleFactor:1,mobile:false})
@@ -58,6 +72,7 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   assert.ok(l.header<140&&l.feed<=540&&l.scroll<=l.viewport+1&&l.returnLink>=44)
   assert.equal(l.stories,9);assert.equal(l.bottom,'none')
   assert.match(await evaluate("document.querySelector('#rail [aria-label=Messages]').getAttribute('href')"),/app=messenger/)
+  await verifyMessenger('#rail [aria-label=Messages]',null)
   await click('#feed [aria-label="Like post"]')
   await click('#rail [aria-label=Activity]')
   assert.match(await evaluate("document.querySelector('#feed').textContent"),/Liked/)
@@ -91,6 +106,7 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
    l=await layout()
    assert.ok(l.scroll<=l.viewport+1&&l.feed<=l.viewport&&l.returnLink>=44,'no overflow or missing return at '+width)
    assert.equal(l.rail,'none');assert.notEqual(l.bottom,'none')
+   await verifyMessenger('#bottom [aria-label=Messages]',null)
    await click('#mobile-tools [aria-label=Menu]');assert.equal(await evaluate("document.querySelector('dialog').open"),true)
    await click('#modal-close')
   }
@@ -101,6 +117,7 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   assert.equal(await evaluate("!!document.querySelector('#profile [aria-label=\"Open Girls get things done\"]')"),false)
   assert.equal(await evaluate("getComputedStyle(document.querySelector('#profile .gallery')).gridTemplateColumns.split(' ').length"),3)
   assert.match(await evaluate("document.querySelector('#profile .profile-message').getAttribute('href')"),/app=messenger/)
+  await verifyMessenger('#profile .profile-message','erica')
   assert.equal(await evaluate("document.querySelector('#profile [aria-label=\"View Erica following\"] b').textContent"),'11')
   await click('#profile [aria-label="View Erica following"]')
   for(const area of ['penny','lucy','ashley','kandy','beth','jenna','annie','ling']){
