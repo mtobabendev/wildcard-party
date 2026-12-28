@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import CommsPanel from './CommsPanel.jsx'
 import PennyCore from './PennyCore.jsx'
+import {creatorInboxArea} from '../../lib/creator-inbox-model.js'
 import './messenger.css'
 
 async function request(path, options = {}) {
@@ -21,6 +22,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
   const [view, setView] = useState('comms')
   const [creatorAdminAccount, setCreatorAdminAccount] = useState(null)
   const formRef = useRef(null)
+  const requestedCreator=embedded?'':creatorInboxArea(new URLSearchParams(window.location.search).get('creator'))
 
   useEffect(() => {
     const previousTitle = document.title
@@ -110,8 +112,9 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
       ) : (
         <CommsPanel key={account.id} account={account} accountLoading={false}
           onRequireSignIn={() => { setAccount(null); setUnread(0); onStatus?.(0, false) }}
-          allowCalls={!embedded} onUnreadCountChange={count => { setUnread(count); onStatus?.(count, true) }} />
+          allowCalls={!embedded} requestedCreator={requestedCreator} onUnreadCountChange={count => { setUnread(count); onStatus?.(count, true) }} />
       )}
     </main>
   )
 }
+

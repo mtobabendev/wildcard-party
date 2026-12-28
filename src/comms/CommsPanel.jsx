@@ -8,6 +8,7 @@ import {conversationMedia,messageAttachments} from './conversation-gallery.js'
 import {MAX_MESSAGE_ATTACHMENTS} from '../../lib/comms-attachment-bundle.js'
 import ConversationMenu from './ConversationMenu.jsx'
 import { filterConversations, conversationTimestamp } from './inbox-model.js'
+import {CREATOR_BOTS,creatorInboxArea,creatorInboxTarget} from '../../lib/creator-inbox-model.js'
 
 const MAX_ATTACHMENT_BYTES = 10485760
 const ALLOWED_ATTACHMENT_TYPES = new Set([
@@ -177,6 +178,7 @@ export default function CommsPanel({
   onRequireSignIn,
   onUnreadCountChange,
   allowCalls = true,
+  requestedCreator = '',
 }) {
   const [conversations, setConversations] = useState([])
   const [selectedConversation, setSelectedConversation] = useState(null)
@@ -189,6 +191,8 @@ export default function CommsPanel({
   const [error, setError] = useState('')
   const [draft, setDraft] = useState('')
   const [inboxStatus, setInboxStatus] = useState('loading')
+  const [creatorInboxMissing,setCreatorInboxMissing] = useState('')
+  const creatorInboxHandledRef=useRef('')
   const [inboxQuery, setInboxQuery] = useState('')
   const [inboxFilter, setInboxFilter] = useState('all')
   const [composeOpen, setComposeOpen] = useState(false)
@@ -282,6 +286,8 @@ export default function CommsPanel({
     setMobilePane('list')
     setOtherReadThrough(null)
     setInboxStatus('loading')
+    setCreatorInboxMissing('')
+    creatorInboxHandledRef.current=''
     setInboxQuery('')
     setInboxFilter('all')
     setComposeOpen(false)
@@ -528,6 +534,15 @@ export default function CommsPanel({
       return await pollMessages(id,controller)
     },{interval:POLL.activeConversation,immediate:false})
   },[account?.id,selectedConversation?.id])
+
+  useEffect(()=>{
+    const area=creatorInboxArea(requestedCreator)
+    if(!account?.id||!area||inboxStatus!=='ready'||sendBusy||creatorInboxHandledRef.current===account.id+'/'+area)return
+    creatorInboxHandledRef.current=account.id+'/'+area
+    const target=creatorInboxTarget(conversations,area)
+    if(target&&!selectedConversationRef.current)selectConversation(target)
+    else if(!target)setCreatorInboxMissing(area)
+  },[account?.id,requestedCreator,inboxStatus,conversations,sendBusy])
 
   async function selectConversation(conversation) {
     if (!conversation?.id || sendBusy) return
@@ -912,6 +927,10 @@ export default function CommsPanel({
               {composeOpen ? 'Close' : '+ New message'}
             </button>
           </div>
+          {creatorInboxMissing && <p className="comms-empty" role="status">
+            No accessible {CREATOR_BOTS[creatorInboxMissing].name} updates conversation. Check Archived or Restricted, or visit <a href={'https://www.wildcarddev.com/'+creatorInboxMissing+'/after-hours'}>{CREATOR_BOTS[creatorInboxMissing].name} After Hours</a> to subscribe.
+            <button type="button" onClick={()=>setCreatorInboxMissing('')} aria-label="Dismiss creator inbox notice">×</button>
+          </p>}
           {composeOpen && (
             <div className="comms-new-chat-panel">
               <form className="comms-search" onSubmit={discoverAccounts}>
@@ -1202,3 +1221,4 @@ export default function CommsPanel({
     </section>
   )
 }
+
