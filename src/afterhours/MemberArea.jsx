@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ViewportClip from '../components/ViewportClip.jsx'
-import { groupPrivateMedia, validCollectionLabel } from './mediaCollections.js'
+import { groupPrivateMedia, linkedMediaViewer, validCollectionLabel } from './mediaCollections.js'
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
 import './MemberArea.css'
 
@@ -84,6 +84,7 @@ export default function MemberArea() {
   const embedded = new URLSearchParams(window.location.search).get('embed') === '1'
   const requestedCollection = new URLSearchParams(window.location.search).get('collection')
   const selectedCollection = validCollectionLabel(requestedCollection) ? requestedCollection : ''
+  const requestedItem = new URLSearchParams(window.location.search).get('item')
   const [status, setStatus] = useState('checking')
   const [media, setMedia] = useState([])
   const [view, setView] = useState(initialView)
@@ -137,7 +138,13 @@ export default function MemberArea() {
         if (!cancelled) setOwner(membership.creatorAdmin === true || membership.owner === true)
         const items = await fetchPrivateMediaPages(area, { signal: controller.signal })
         if (!cancelled) {
-          setMedia(items.filter(item => area !== 'penny' || !PENNY_FRIEND_ASSETS.has(item?.name)))
+          const available=items.filter(item => area !== 'penny' || !PENNY_FRIEND_ASSETS.has(item?.name))
+          setMedia(available)
+          if(requestedItem){
+            const linked=linkedMediaViewer(available,requestedItem)
+            setViewer(linked)
+            if(!linked)setUnlockMessage('This linked item is unavailable.')
+          }
           setStatus('approved')
         }
       } catch {
@@ -146,7 +153,7 @@ export default function MemberArea() {
     }
     check()
     return () => { cancelled = true; controller.abort() }
-  }, [area, retry])
+  }, [area, retry, requestedItem])
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -314,7 +321,7 @@ export default function MemberArea() {
         <p className="vault__breadcrumb">♠ WildCard DEV · Approved Members</p>
         <h1 className="vault__title">{name}'s Private Vault</h1>
         <p className="vault__subtitle">Private galleries and reels for members approved by WildCard DEV.</p>
-        {area === 'penny' && <p><a href="https://www.wildcarddev.com/penny/after-hours">← Back to Penny After Hours</a></p>}
+        {AREAS.includes(area) && <p><a href={'https://www.wildcarddev.com/'+area+'/after-hours'}>← Back to {name} After Hours</a></p>}
       </header>}
 
       {status !== 'approved' && <div className="vault__status">

@@ -35,6 +35,16 @@ export function describePrivateMedia(item) {
   return { ...item, collection, displayName, title }
 }
 
+// Resolve a linked item only within the authenticated creator's media catalog.
+export function linkedMediaViewer(media,id) {
+  if(typeof id!=='string'||!id)return null
+  for(const group of groupPrivateMedia(media,'galleries')) {
+    const index=group.items.findIndex(item=>item.id===id)
+    if(index>=0)return {items:group.items,index}
+  }
+  return null
+}
+
 export function groupPrivateMedia(media, type) {
   if (!Array.isArray(media)) return []
   const groups = new Map()

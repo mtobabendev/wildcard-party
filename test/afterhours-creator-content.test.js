@@ -67,3 +67,22 @@ test('creator media settings are optional, backward compatible and type checked'
  assert.equal(contentMediaValid(normalizeContent({...legacy,avatarId:id}),[{id,type:'image/webp'}]),true)
  assert.equal(normalizeContent({...legacy,avatarId:'bad'}),null)
 })
+
+test('paid attachment metadata reflects the signed-in member, never discloses download information',async()=>{
+ const paid='12345678-1234-1234-1234-123456789abd',free='12345678-1234-1234-1234-123456789abe'
+ const list=async()=>[{id:paid,name:'Private.mp4',type:'video/mp4',pnyPrice:25,storage_key:'secret'},{id:free,name:'Free.webp',type:'image/webp'}]
+ let ownershipReads=0
+ const options={...deps,list,owned:async account=>{assert.equal(account,id);ownershipReads++;return new Set()}}
+ let res=response();await createContentHandler(options)(req('GET'),res)
+ assert.equal(res.code,200)
+ assert.deepEqual(res.body.media,[{id:paid,name:'Private.mp4',type:'video/mp4',pnyPrice:25,unlocked:false},{id:free,name:'Free.webp',type:'image/webp'}])
+ assert.equal(ownershipReads,1)
+ res=response();await createContentHandler({...options,owned:async()=>new Set([paid])})(req('GET'),res)
+ assert.equal(res.body.media[0].unlocked,true)
+ res=response();await createContentHandler({...options,owner:()=>true})(req('GET'),res)
+ assert.equal(res.body.media[0].unlocked,true);assert.equal(ownershipReads,1)
+ res=response();await createContentHandler({...options,grant:async()=>false})(req('GET'),res)
+ assert.equal(res.code,403);assert.equal(ownershipReads,1)
+ res=response();await createContentHandler({...options,list:async()=>[{id:free,name:'Free.webp',type:'image/webp'}]})(req('GET'),res)
+ assert.equal(res.code,200);assert.equal(ownershipReads,1)
+})

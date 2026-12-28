@@ -8,6 +8,15 @@ import { BUILTIN_POSTS } from './builtinPosts.js'
 import { CATALOG_AREAS, CATALOG_SURFACES, createCatalog, parseCatalog, restoreDraft } from './catalogBackup.js'
 const AREAS=['penny','kandy','ashley','lucy','erica']
 const api=(area,surface)=>'/api/afterhours/creator-content?area='+area+'&surface='+surface
+function AttachmentPricing({area,item}) {
+  if(!item||!['image/','video/'].some(type=>item.type.startsWith(type)))return null
+  const url='/afterhours-members.html?area='+encodeURIComponent(area)+'&item='+encodeURIComponent(item.id)
+  return <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+    <strong>{item.pnyPrice>0?Number(item.pnyPrice).toLocaleString()+' PNY':'Free to members'}</strong>
+    <a href={url} target="_blank" rel="noopener noreferrer">Set PennyCoin price ↗</a>
+    <small>Price applies to this private file wherever used; choose dedicated post media, not cover or profile artwork.</small>
+  </div>
+}
 function MagazineSection({title,children}){
   const [open,setOpen]=useState(false)
   return <details className="magazine-editor__section" style={{margin:'8px 0',padding:12,border:'1px solid #785879',borderRadius:8}} onToggle={e=>setOpen(e.currentTarget.open)}>
@@ -237,7 +246,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
               <label>Title <input style={{width:'100%',boxSizing:'border-box'}} maxLength={120} value={override.title??p.title} onChange={e=>patchBuiltin(p.id,{title:e.target.value})}/></label>
               <label>Text <textarea style={{width:'100%',boxSizing:'border-box'}} rows={5} maxLength={3000} value={override.body??p.body} onChange={e=>patchBuiltin(p.id,{body:e.target.value})}/></label>
               <label>Attachment <select style={{width:'100%'}} value={mode} onChange={e=>patchBuiltin(p.id,{mediaMode:e.target.value,mediaId:null})}><option value="original">Keep original media and controls</option><option value="replace" disabled={!media.length}>Replace with uploaded media</option><option value="none">Text only</option></select></label>
-              {mode==='replace'&&<label>Replacement media {pick(override.mediaId,id=>patchBuiltin(p.id,{mediaId:id}))}</label>}
+              {mode==='replace'&&<><label>Replacement media {pick(override.mediaId,id=>patchBuiltin(p.id,{mediaId:id}))}</label><AttachmentPricing area={area} item={media.find(m=>m.id===override.mediaId)}/></>}
               <label>Optional internal link <input style={{width:'100%',boxSizing:'border-box'}} maxLength={300} value={override.link??''} placeholder="/creators" onChange={e=>patchBuiltin(p.id,{link:e.target.value})}/></label>
               <label><input type="checkbox" checked={Boolean(override.hidden)} onChange={e=>patchBuiltin(p.id,{hidden:e.target.checked})}/> Hide this original post</label>
               <button type="button" onClick={()=>resetBuiltin(p.id)}>Restore original post</button>
@@ -266,6 +275,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
           <label>Demo applause count <input type="number" min={0} max={1000000} value={p.likes} onChange={e=>patch(p.id,{likes:Number(e.target.value)})}/></label>
         </div>}
         <label>Attachment {pick(p.mediaId,id=>patch(p.id,{mediaId:id,...(strip?{posterId:null,...(id?{galleryIds:[]}: {})}: {})}))}</label>
+        {!strip&&<AttachmentPricing area={area} item={media.find(m=>m.id===p.mediaId)}/>}
         {strip&&<div style={{display:'grid',gap:8}}>
           {p.mediaId&&<label>Video thumbnail (optional) {pick(p.posterId,id=>patch(p.id,{posterId:id}),'image')}</label>}
           <strong>Swipeable photo gallery</strong>

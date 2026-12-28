@@ -3,11 +3,12 @@ import { canManageCreators } from '../../lib/creator-admin.js'
 import { validArea } from '../../lib/afterhours-access.js'
 import {hasCreatorAccess} from '../../lib/creator-subscriptions.js'
 import { listAllPrivateMedia } from '../../lib/afterhours-media.js'
+import { ownedContent } from '../../lib/pny-content.js'
 import { readContent, saveContent, readStripagram, saveStripagram } from '../../lib/creator-content.js'
 import { normalizeContent, contentMediaValid } from '../../src/afterhours/contentModel.js'
 import { normalizeStripagram } from '../../src/afterhours/stripagramModel.js'
 const READ_ORIGINS=new Set(['https://wildcarddev.com','https://www.wildcarddev.com'])
-export function createContentHandler({account=currentAccount,owner=canManageCreators,grant=hasCreatorAccess,list=listAllPrivateMedia,read=readContent,save=saveContent,stripRead=readStripagram,stripSave=saveStripagram}={}) {
+export function createContentHandler({account=currentAccount,owner=canManageCreators,grant=hasCreatorAccess,list=listAllPrivateMedia,read=readContent,save=saveContent,stripRead=readStripagram,stripSave=saveStripagram,owned=ownedContent}={}) {
  return async function handler(req,res) {
   res.setHeader('Cache-Control','private, no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
@@ -36,7 +37,9 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
       const byId=new Map(media.map(x=>[x.id,x.type]))
       const content={...result.content}
       if(!own && content.magazine?.published!==true)delete content.magazine
-      return res.status(200).json({revision:result.revision,content,media:media.map(x=>({id:x.id,name:x.name,type:x.type})),
+      const entitlements=!own&&media.some(x=>x.pnyPrice>0)?await owned(user.id):null
+      return res.status(200).json({revision:result.revision,content,media:media.map(x=>({id:x.id,name:x.name,type:x.type,
+        ...(x.pnyPrice>0?{pnyPrice:x.pnyPrice,unlocked:own||entitlements?.has(x.id)===true}:{})})),
         bannerType:byId.get(content.bannerId)||null})
     }
     let body=req.body
