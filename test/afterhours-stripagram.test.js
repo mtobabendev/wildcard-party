@@ -180,10 +180,11 @@ test('Erica’s shared reels, verified following link stay separate from managed
  const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8')
  const source=html.slice(html.indexOf('const ericaReels='),html.indexOf('function renderProfile('))
  const node=(tag,cls,txt)=>({tagName:tag.toUpperCase(),className:cls,textContent:txt,children:[],dataset:{},append(...children){this.children.push(...children)},setAttribute(key,value){this[key]=value}})
- const showModal=(title,body)=>({title,body})
+ let followingModal
+ const showModal=(title,body)=>{followingModal={title,body};return followingModal}
  const render=new Function('node','showModal','window','decorativeSource',source+';return {reels:ericaReels,following:ericaFollowing,card:ericaReelCard,modal:showEricaFollowing}')(node,showModal,{matchMedia:()=>({matches:false})},(video,src)=>{video.src=src})
- assert.deepEqual(render.reels.map(r=>r.id),['C7chci0BxcH','DffBvejhqOM'])
- assert.deepEqual(render.following.map(r=>r.handle),['its.averystrrr','salmunoz'])
+ assert.deepEqual(render.reels.map(r=>r.id),['C7chci0BxcH'])
+ assert.deepEqual(render.following.map(r=>r.handle),['its.averystrrr','salmunoz','nixxi.cat'])
  for(const reel of render.reels){
   const card=render.card(reel)
   assert.equal(card.dataset.reel,reel.id)
@@ -192,9 +193,11 @@ test('Erica’s shared reels, verified following link stay separate from managed
   else{assert.equal(frame.tagName,'IFRAME');assert.equal(frame.loading,'lazy');assert.equal(frame.src,'https://www.instagram.com/reel/'+reel.id+'/embed/')}
   assert.equal(card.children[3].children[0].href,'https://www.instagram.com/reel/'+reel.id+'/')
  }
- assert.equal(render.card(render.reels[1]).children[3].children[1].href,'https://www.instagram.com/its.averystrrr/')
- assert.doesNotMatch(html,/Df49Kw7tc5c|Women who code/)
- assert.doesNotMatch(readFileSync(new URL('../src/afterhours/OwnerContentEditor.jsx',import.meta.url),'utf8'),/ig-Df49Kw7tc5c|Women who code/)
+ render.modal()
+ assert.equal(followingModal.title,'Following')
+ for(const handle of ['its.averystrrr','salmunoz','nixxi.cat'])assert.ok(followingModal.body.children.some(child=>child.href==='https://www.instagram.com/'+handle+'/'))
+ assert.doesNotMatch(html,/Df49Kw7tc5c|Women who code|DffBvejhqOM|Girls get things done/)
+ assert.doesNotMatch(readFileSync(new URL('../src/afterhours/OwnerContentEditor.jsx',import.meta.url),'utf8'),/ig-Df49Kw7tc5c|Women who code|ig-DffBvejhqOM|Girls get things done/)
  assert.match(html,/label==='following'\?button\('','following-control',person==='erica'\?showEricaFollowing/)
  assert.match(html,/view==='profile'&&person==='erica'&&!query/)
 })

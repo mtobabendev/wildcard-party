@@ -241,7 +241,7 @@ const mobileNav=new Set(['home','reels','discover','messages','profile']);
 let view='home',person='penny',query='',toastTimer,avatarExpanded=false,profileTab='posts',profileMode='grid';const liked=new Set(),saved=new Set(),sessionReposts=new Set(),comments=new Map(),sessionReactions=new Map();const modal=$('modal');let reelDirty=false;
 const memberEngagement=new Map();let memberSession;
 const sessionReady=fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'}).then(async r=>r.ok?(await r.json()).account:null).catch(()=>null).then(account=>{memberSession=account||null;return memberSession});
-function supportsMemberEngagement(p){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)||p.who==='erica'&&['ig-C7chci0BxcH','ig-DffBvejhqOM'].includes(p.id)}
+function supportsMemberEngagement(p){return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)||p.who==='erica'&&p.id==='ig-C7chci0BxcH'}
 async function requestEngagement(p,action){
  const url='/api/stripagram/engagement?'+new URLSearchParams({area:p.who,postId:p.id});
  const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...(action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)}:{})});
@@ -441,9 +441,8 @@ function profileCover(who,config){const existing=assetNode(who,config?.coverVide
 // Only verified handles receive profile links. Instagram retains control of playback.
 const ericaReels=[
  {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4'},
- {id:'DffBvejhqOM',title:'Girls get things done',note:'Now THIS is why we love working with the girls at WildCard DEV. They know how to get things done! 😂💜 — Erica & Penny',handle:'its.averystrrr'},
 ];
-const ericaFollowing=[...ericaReels.filter(r=>r.handle),{handle:'salmunoz',title:'Salome Munoz'}];
+const ericaFollowing=[...ericaReels.filter(r=>r.handle),{handle:'its.averystrrr'},{handle:'salmunoz',title:'Salome Munoz'},{handle:'nixxi.cat',title:'Nixxi Cat'}];
 function instagramLink(url,label,cls=''){const a=node('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
 function ericaReelCard(reel){
  const card=node('article','erica-reel');card.dataset.reel=reel.id;
