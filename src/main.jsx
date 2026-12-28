@@ -37,6 +37,6 @@ createRoot(document.getElementById('root')).render(
     ) : isLive ? (
       <Suspense fallback={<main className="page-shell">Opening Live studio…</main>}><BroadcastStudio /></Suspense>
     ) : <App />}
-    {!isAccessAdmin && !isLive && <PennyContactRouter videoSource="https://www.wildcarddev.com/static/PennyContactAssistVideo.webm" />}
+    {!isLive && (!isAccessAdmin && <PennyContactRouter videoSource="https://www.wildcarddev.com/static/PennyContactAssistVideo.webm" />)}
   </StrictMode>,
 )

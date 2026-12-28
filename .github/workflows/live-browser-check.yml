@@ -1,0 +1,32 @@
+name: Native live broadcast browser checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/live/**'
+      - 'api/afterhours/live.js'
+      - 'lib/live-broadcast-*.js'
+      - 'scripts/live-browser-smoke.mjs'
+      - '.github/workflows/live-browser-check.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Verify exact candidate and run fake-device native media
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$CHROME_BIN"
+          node scripts/live-browser-smoke.mjs
