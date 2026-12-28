@@ -58,8 +58,9 @@ export default function BroadcastStudio(){
  },[area])
  useEffect(()=>{
   if(!video.current)return
-  video.current.srcObject=media
-  if(media)video.current.play()?.catch(()=>{if(mounted.current)setBlocked(true)})
+  const node=video.current
+  if(node.srcObject!==media)node.srcObject=media
+  if(media)node.play()?.catch(()=>{if(mounted.current&&node.srcObject===media)setBlocked(true)})
   else setBlocked(false)
  },[media])
  function attachPeer(s,id){

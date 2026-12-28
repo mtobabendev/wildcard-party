@@ -24,7 +24,7 @@ window.runBroadcastCheck=async()=>{
    onSignal:s=>hostSignal=s,onError:e=>errors.push(e.message)})
   viewer=createBroadcastPeer({host:false,configuration:{iceServers:[]},
    Peer:class extends RTCPeerConnection{constructor(config){super(config);viewerPC=this}},
-   onSignal:s=>viewerSignal=s,onRemote:s=>{video.srcObject=s;video.play().catch(e=>errors.push(e.message))},onError:e=>errors.push(e.message)})
+   onSignal:s=>viewerSignal=s,onRemote:s=>{if(video.srcObject!==s){video.srcObject=s;video.play().catch(e=>errors.push(e.message))}},onError:e=>errors.push(e.message)})
   await viewer.start();await host.start()
   const deadline=Date.now()+25000
   let inbound=[]
