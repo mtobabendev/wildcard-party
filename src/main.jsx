@@ -7,10 +7,12 @@ import './styles.css'
 const Messenger = lazy(() => import('./comms/Messenger.jsx'))
 const PennyCollection = lazy(() => import('./afterhours/PennyCollection.jsx'))
 const OwnerAccess = lazy(() => import('./afterhours/OwnerAccess.jsx'))
+const BroadcastStudio = lazy(() => import('./live/BroadcastStudio.jsx'))
 const app = new URLSearchParams(window.location.search).get('app')
 const isMessenger = app === 'messenger'
 const isAccessAdmin = app === 'afterhours-admin'
 const isCollection = app === 'pny-collection'
+const isLive = app === 'live'
 
 // The existing public Party dock stays intact; Messenger gets the shared concierge.
 if (isMessenger) {
@@ -32,7 +34,9 @@ createRoot(document.getElementById('root')).render(
       </Suspense>
     ) : isCollection ? (
       <Suspense fallback={<main className="page-shell">Opening My Collection…</main>}><PennyCollection /></Suspense>
+    ) : isLive ? (
+      <Suspense fallback={<main className="page-shell">Opening Live studio…</main>}><BroadcastStudio /></Suspense>
     ) : <App />}
-    {!isAccessAdmin && <PennyContactRouter videoSource="https://www.wildcarddev.com/static/PennyContactAssistVideo.webm" />}
+    {!isAccessAdmin && !isLive && <PennyContactRouter videoSource="https://www.wildcarddev.com/static/PennyContactAssistVideo.webm" />}
   </StrictMode>,
 )

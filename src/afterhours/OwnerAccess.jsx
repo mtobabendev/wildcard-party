@@ -114,6 +114,7 @@ export default function OwnerAccess() {
           <button style={styles.button} disabled={busy}>Create member</button>
         </form>
       </section>}
+      <p><a style={{color:'#ffb8e4'}} href="/?app=live">Open creator Live studio ↗</a></p>
       <OwnerMedia owner={owner} />
       {owner && <section style={styles.panel}>
         <h2>Member permissions</h2>

@@ -1,0 +1,13 @@
+.live-studio{max-width:760px;margin:0 auto;padding:24px 16px 80px;color:#f4dff1;background:#180f23;min-height:100vh;box-sizing:border-box}
+.live-studio h1{font-size:1.65rem;margin:12px 0;color:#ffd2f0}.live-studio h2{font-size:1.1rem}
+.live-studio a{color:#f4a7dc}.live-studio label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.live-studio button,.live-studio select,.live-studio input{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #b47cae;background:#30203e;color:#fff;box-sizing:border-box}
+.live-studio button{cursor:pointer;font-weight:700}.live-studio button:disabled{opacity:.5;cursor:default}
+.live-studio button:focus-visible,.live-studio a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.live-studio__status{font-weight:700;color:#f2b5e0;margin:18px 0}.live-studio__video{margin-top:16px}
+.live-studio video{display:block;width:100%;max-height:65vh;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#08070c}
+.live-studio__controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.live-studio .live-studio__end{background:#742745}
+.live-studio__chat{border:1px solid #765271;margin-top:16px;border-radius:12px;padding:12px}
+.live-studio__messages{max-height:220px;overflow:auto;overflow-wrap:anywhere}.live-studio__messages p{margin:.45rem 0}
+.live-studio__chat form{display:flex;flex-wrap:wrap;gap:8px}.live-studio__chat form label{flex:1;min-width:0}.live-studio input{flex:1;min-width:0}
+.live-studio__note{font-size:.85rem;color:#c8b0ca}
