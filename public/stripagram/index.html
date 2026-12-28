@@ -161,6 +161,18 @@ body{background:var(--bg)}
 @media(max-width:640px){#profile .profile{padding:9px 3px 12px;border-color:transparent;border-radius:0}#profile .profile-top{gap:10px}#profile .profile-top .ring{width:75px;height:75px}#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}#profile .profile h2{font-size:20px}#profile .stats{gap:5px}#profile .stats b{font-size:16px}#profile .stats span,#profile .stats button{font-size:11px}#profile .gallery{gap:3px}}
 @media(max-width:330px){#profile .profile-top{gap:6px}#profile .profile-top .ring{width:52px;height:52px}#profile .profile-top.is-avatar-expanded .ring{width:100%;height:auto}#profile .profile h2{font-size:16px}#profile .profile-handle,#profile .profile-role{font-size:10px}#profile .stats{gap:2px}#profile .stats span,#profile .stats button{font-size:9px}#profile .stats b{font-size:14px}#profile .creator-toolbar>*{font-size:10px}#profile .profile-tabs button{font-size:10px;gap:3px}#profile .profile-tabs svg{width:18px;height:18px}#profile .gallery .tile-badge{width:21px;height:21px;font-size:12px;right:3px;top:3px}}
 .comment-remove{margin-left:6px;min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}.reel-reply-status:empty{display:none}
+
+/* Messenger uses the existing authenticated inbox, without leaving the feed. */
+#messenger-dialog{box-sizing:border-box;width:min(940px,calc(100vw - 24px));max-width:940px;height:min(820px,calc(100vh - 24px));height:min(820px,calc(100dvh - 24px));max-height:100dvh;margin:auto;padding:0;overflow:hidden;border:1px solid #825486;border-radius:14px;background:#100b20;color:var(--text)}
+#messenger-dialog[open]{display:flex;flex-direction:column}
+.messenger-dialog-head{display:flex;flex:none;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #825486;background:#171020}
+.messenger-dialog-head h2{flex:1;min-width:0;margin:0;font:700 14px/1.3 system-ui;color:#f5b9e7;overflow-wrap:anywhere}
+.messenger-dialog-head a{color:#f5b9e7;font-size:12px;text-decoration:underline;min-height:44px;display:flex;align-items:center}
+#messenger-close{flex:none;width:44px;height:44px;border:1px solid #825486;border-radius:9px;background:#2a1c34;color:var(--text);font-size:24px;line-height:1}
+#messenger-status{flex:none;margin:0;padding:12px;color:var(--muted)}
+#messenger-frame-host{flex:1;min-height:0;display:flex}
+#messenger-frame-host iframe{width:100%;height:100%;min-height:0;border:0;display:block;flex:1;background:#100b20}
+@media(max-width:640px){#messenger-dialog{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding-bottom:env(safe-area-inset-bottom,0px)}.messenger-dialog-head{gap:6px;padding:8px}.messenger-dialog-head h2{font-size:12px}.messenger-dialog-head a{font-size:11px}}
 </style>
   <link rel="icon" type="image/x-icon" href="/wildcard-skull.ico" />
   <link rel="icon" type="image/png" sizes="64x64" href="/wildcard-skull.png" />
@@ -183,6 +195,7 @@ body{background:var(--bg)}
 </div>
 <nav class="bottom" id="bottom" aria-label="Mobile navigation"></nav>
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div class="modal-content" id="modal-content"></div></dialog><div class="toast" id="toast" role="status" hidden></div>
+<dialog id="messenger-dialog" aria-labelledby="messenger-title"><header class="messenger-dialog-head"><h2 id="messenger-title">♠ WILDCARD MESSENGER</h2><a id="messenger-full" href="/?app=messenger" target="_blank" rel="noopener noreferrer">Open full Messenger</a><button id="messenger-close" type="button" aria-label="Close Messenger" autofocus>×</button></header><p id="messenger-status" role="status">Opening WildCard Messenger…</p><div id="messenger-frame-host"></div></dialog>
 <script src="/static/stripagram-viewport.js"></script>
 <script>
 (()=>{
@@ -261,7 +274,41 @@ function avatar(who){const p=people[who],e=node('span','portrait '+p.className),
 function ring(who){const e=node('span','ring');e.append(avatar(who));return e}
 function publicPostImage(src,cls){const img=node('img',cls);img.src=src;img.alt='';img.loading='lazy';img.decoding='async';return img}
 function art(p){if(p.reel)return ericaReelCard(p.reel);if(p.publicGallery?.length||p.galleryIds?.length)return photoGallery(p);if(p.publicVideo){const video=node('video','managed-post-media');video.poster=p.publicPoster;video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.preload='none';video.autoplay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;video.setAttribute('aria-label',p.title);if(video.autoplay)decorativeSource(video,p.publicVideo);else{video.src=p.publicVideo;video.controls=true;video.disablePictureInPicture=true}return video}const asset=assetNode(p.who,postMediaId(p),'managed-post-media',true);if(asset?.tagName==='VIDEO'&&p.posterId&&getAsset(p.who,p.posterId)?.type.startsWith('image/'))asset.poster=mediaUrl(p.posterId);if(asset&&asset.tagName!=='AUDIO')return asset;if(!asset&&p.who==='penny'&&(p.id==='lights'||p.id==='00000000-0000-4000-8000-000000000003')){const video=node('video','managed-post-media');video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.preload='metadata';decorativeSource(video,'/assets/penny/5479-panel.mp4');video.setAttribute('aria-label','Penny mirror selfie animation');return video}const a=node('div','art');a.style.setProperty('--spot',p.spot);const c=node('div','art-content');c.append(node('div','art-mark',p.mark),node('div','rule'),node('h3','',p.title),node('p','',p.subtitle));a.append(c);const isMirror=p.who==='kandy'&&['mirror','00000000-0000-4000-8000-000000000007'].includes(p.id);if(isMirror&&!asset&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const video=node('video','managed-post-media kandy-mirror-video');video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.preload='metadata';decorativeSource(video,'/assets/kandy-fun-mirror.mp4');video.setAttribute('aria-label','Kandy '+p.title+' animation');video.addEventListener('error',()=>video.replaceWith(a),{once:true});return video}if(asset){const wrap=node('div','');const musicVideo=p.who==='kandy'?({'mirror':'kandy-fun-mirror.mp4','00000000-0000-4000-8000-000000000007':'kandy-fun-mirror.mp4','encore':'kandy-encore.mp4','00000000-0000-4000-8000-000000000006':'kandy-encore.mp4','violet':'kandy-violet-frequency.mp4','00000000-0000-4000-8000-000000000002':'kandy-violet-frequency.mp4'})[p.id]:null;if(musicVideo&&asset.tagName==='AUDIO'){const media=getAsset(p.who,postMediaId(p));const title=(media?.name||'').replace(/^wc-vault__[a-zA-Z0-9 _-]{1,48}__/,'').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()||'Untitled track';const label=node('div','kandy-song-title',title);asset.setAttribute('aria-label','Play '+title);const reduced=typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced){wrap.append(a,label,asset)}else{const video=node('video',isMirror?'managed-post-media kandy-mirror-video':'managed-post-media');video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;video.autoplay=true;video.preload='metadata';decorativeSource(video,'/assets/'+musicVideo);video.setAttribute('aria-label','Kandy '+p.title+' animation');video.addEventListener('error',()=>video.replaceWith(a),{once:true});wrap.append(video,label,asset)}return wrap}wrap.append(a,asset);return wrap}return a}
+
 function showModal(title,content){$('modal-title').textContent=title;$('modal-content').replaceChildren(content);if(!modal.open)modal.showModal()}
+const messengerDialog=$('messenger-dialog'), messengerPrefix='wildcard:messenger:v1:';
+let messengerFrame=null,messengerOpener=null,messengerReady=false,messengerTimeout;
+function messengerState(){if(messengerReady&&messengerFrame)messengerFrame.contentWindow?.postMessage({type:messengerPrefix+'state',open:messengerDialog.open,visible:!document.hidden},location.origin)}
+function openMessenger(anchor){
+ if(messengerDialog.open)return;
+ const route=new URL(anchor.href,location.href);
+ const embed=new URL('/messenger-embed.html',location.origin);embed.searchParams.set('parent',location.origin);
+ const creator=route.searchParams.get('creator');if(Object.hasOwn(people,creator))embed.searchParams.set('creator',creator);
+ messengerOpener=anchor;messengerReady=false;$('messenger-full').href=route.href;$('messenger-status').hidden=false;$('messenger-status').textContent='Opening WildCard Messenger…';
+ const frame=node('iframe');frame.title='WildCard Messenger inbox';frame.referrerPolicy='origin';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');messengerFrame=frame;
+ messengerDialog.showModal();$('messenger-close').focus();frame.src=embed.href;$('messenger-frame-host').replaceChildren(frame);
+ messengerTimeout=setTimeout(()=>{if(messengerDialog.open&&!$('messenger-status').hidden)$('messenger-status').textContent='Messenger could not connect. Use Open full Messenger above.'},10000)
+}
+document.addEventListener('click',event=>{
+ const anchor=event.target instanceof Element?event.target.closest('a.profile-message, a.nav-item[aria-label="Messages"]'):null;
+ if(!anchor||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||typeof messengerDialog.showModal!=='function')return;
+ event.preventDefault();openMessenger(anchor)
+});
+$('messenger-close').onclick=()=>messengerDialog.close();
+messengerDialog.addEventListener('close',()=>{
+ clearTimeout(messengerTimeout);messengerFrame?.remove();messengerFrame=null;messengerReady=false;
+ if(messengerOpener?.isConnected)messengerOpener.focus({preventScroll:true});messengerOpener=null
+});
+window.addEventListener('message',event=>{
+ if(!messengerDialog.open||event.origin!==location.origin||event.source!==messengerFrame?.contentWindow)return;
+ const type=event.data?.type;
+ if(type===messengerPrefix+'ready'){messengerReady=true;messengerState()}
+ else if(type===messengerPrefix+'opened'){clearTimeout(messengerTimeout);$('messenger-status').hidden=true}
+ else if(type===messengerPrefix+'error'){clearTimeout(messengerTimeout);$('messenger-status').hidden=false;$('messenger-status').textContent='Messenger could not load. Use Open full Messenger above.'}
+ else if(type===messengerPrefix+'close')messengerDialog.close()
+});
+document.addEventListener('visibilitychange',messengerState);
+
 function profile(who){const entering=isEntranceCreator(who)&&(person!==who||view!=='profile');if(person!==who)avatarExpanded=false;if(person!==who){profileTab='posts';profileMode='grid'}person=who;go('profile',entering)}
 function isEntranceCreator(who){return who==='erica'||who==='lucy'}
 function openCreatorEntrance(who){if(!isEntranceCreator(who))return;import('/static/creator-entrance.js').then(({playCreatorEntrance})=>{if(view==='profile'&&person===who)return playCreatorEntrance(who==='erica'?'Erica':'Lucy','https://www.wildcarddev.com/static/'+who+'-entrance.mp4')}).catch(()=>{})}

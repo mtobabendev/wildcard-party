@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import CommsPanel from './CommsPanel.jsx'
 import PennyCore from './PennyCore.jsx'
 import {creatorInboxArea} from '../../lib/creator-inbox-model.js'
+import {allowsCreatorInboxRoute} from './messenger-bridge.js'
 import './messenger.css'
 import VipChannels,{useVipDirectory} from '../vip/VipChannels.jsx'
 
@@ -29,7 +30,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
   useEffect(()=>{if(account)onStatus?.(totalUnread,true)},[account,totalUnread])
   const [creatorAdminAccount, setCreatorAdminAccount] = useState(null)
   const formRef = useRef(null)
-  const requestedCreator=embedded?'':creatorInboxArea(new URLSearchParams(window.location.search).get('creator'))
+  const requestedCreator=allowsCreatorInboxRoute(embedded,params.get('parent'),window.location.origin)?creatorInboxArea(params.get('creator')):''
 
   useEffect(() => {
     const previousTitle = document.title
