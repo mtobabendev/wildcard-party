@@ -20,7 +20,7 @@ function request(method = 'GET', query = {}, headers = {}) {
 }
 
 test('exact area allowlist and stable UUID input validation', () => {
-  assert.deepEqual(AFTER_HOURS_AREAS, ['penny', 'kandy', 'ashley', 'lucy', 'erica'])
+  assert.deepEqual(AFTER_HOURS_AREAS, ['penny', 'kandy', 'ashley', 'lucy', 'erica', 'beth', 'jenna', 'annie', 'ling'])
   assert.equal(validArea('Penny'), '')
   assert.equal(validArea('penny/../'), '')
   assert.equal(validArea('penny'), 'penny')

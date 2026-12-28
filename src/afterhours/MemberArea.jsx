@@ -4,7 +4,7 @@ import { groupPrivateMedia, linkedMediaViewer, validCollectionLabel } from './me
 import { fetchPrivateMediaPages } from './privateMediaPages.js'
 import './MemberArea.css'
 
-const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica']
+const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica', 'beth', 'jenna', 'annie', 'ling']
 const VIEWS = ['galleries', 'reels', 'music']
 const PNY_HUB = 'https://www.wildcarddev.com/pennycoin/'
 const COLLECTION = '/?app=pny-collection'

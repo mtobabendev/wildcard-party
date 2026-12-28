@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {createBroadcastPeer} from './broadcast-peer.js'
 import './BroadcastStudio.css'
-const AREAS=['penny','kandy','ashley','lucy','erica']
+const AREAS=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling']
 const REACTIONS=['❤️','🔥','👏','🤯']
 const endpoint='/api/afterhours/live'
 const title=area=>area[0].toUpperCase()+area.slice(1)

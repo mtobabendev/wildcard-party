@@ -73,3 +73,13 @@ test('read-only recovery prevents writes to the displaced v2 bucket',()=>{
   assert.throws(()=>requireOriginalMediaStorage(row.storage_key,env),{code:'STORAGE_NOT_CONFIGURED'})
   assert.doesNotThrow(()=>requireOriginalMediaStorage('afterhours/penny/legacy.mp4',env))
 })
+
+test('staff namespaces sign exact keys without permitting unregistered areas',async()=>{
+ const now=10000
+ for(const area of ['beth','jenna','annie','ling']){
+  const key=row.storage_key.replace('/penny/','/'+area+'/')
+  const url=await signedR2MediaUrl({...row,storage_key:key},env,now)
+  assert.deepEqual(await verifyR2ReadTicket(new URL(url),secret,now),{key,type:row.content_type})
+ }
+ assert.equal(await signedR2MediaUrl({...row,storage_key:row.storage_key.replace('/penny/','/unknown/')},env),null)
+})
