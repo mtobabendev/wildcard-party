@@ -114,7 +114,7 @@ export default function OwnerAccess() {
           <button style={styles.button} disabled={busy}>Create member</button>
         </form>
       </section>}
-      <p><a style={{color:'#ffb8e4'}} href="/?app=live">Open creator Live studio ↗</a></p>
+      <p><a style={{color:'#ffb8e4'}} href="/?app=live">Open creator Live studio ↗</a> · <a style={{color:'#ffb8e4'}} href="/?app=messenger&view=vip">Manage VIP channels ↗</a></p>
       <OwnerMedia owner={owner} />
       {owner && <section style={styles.panel}>
         <h2>Member permissions</h2>
@@ -159,3 +159,4 @@ export default function OwnerAccess() {
     </> : <p role="status" style={styles.panel}>{error || 'Checking creator access…'}</p>}
   </main>
 }
+

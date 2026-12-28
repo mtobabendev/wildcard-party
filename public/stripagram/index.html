@@ -146,6 +146,7 @@ body{background:var(--bg)}
 #profile .stats b{font-size:18px;line-height:1.15;margin:0 0 3px;color:var(--text)}
 #profile .creator-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 9px}
 #profile .creator-toolbar>*{min-height:44px;min-width:0;font-size:12px;padding:7px 3px;text-align:center;display:grid;place-items:center;line-height:1.25;border-radius:9px}
+#profile .profile-vip-link{display:inline-flex;align-items:center;margin:8px 0 3px;padding:9px 14px;border:1px solid #a577c1;border-radius:10px;background:#32213e;color:#f3d5f4;text-decoration:none;font-weight:600;min-height:24px}
 #profile .profile-message{text-decoration:none;background:#4d2d68;color:#fff;border:1px solid #a577c1}
 #profile .creator-rail{padding:7px 0 8px;gap:10px}
 #profile .creator-rail button{min-width:62px}
@@ -467,7 +468,7 @@ function renderProfile(){
  info.append(node('h2','',p.name),node('div','profile-handle','@'+p.handle),node('div','profile-role',p.role));top.append(profileAvatar(person,top),info);
  const stats=node('div','stats');for(const [n,label] of [[ownPosts.length,'posts'],[ownPosts.filter(isReel).length,'reels'],[person==='erica'?ericaFollowing.length:0,'following']]){const s=label==='following'?button('','following-control',person==='erica'?showEricaFollowing:()=>showModal('Following',node('p','','No verified following links have been added yet.')),'View '+p.name+' following'):node('span');s.append(node('b','',n),document.createTextNode(label));stats.append(s)}info.append(stats);
  card.append(top,node('p','',p.bio),node('small','',managed.has(person)?'Member profile · Owner managed':'Public demo · Sign in for member content'));
- const controls=node('div','creator-toolbar'),msg=node('a','primary profile-message','Messages');msg.href='/?app=messenger&creator='+encodeURIComponent(person);msg.setAttribute('aria-label','Open '+p.name+' automated inbox');const mode=button(profileMode==='grid'?'List view':'Grid view','outline',()=>{profileMode=profileMode==='grid'?'list':'grid';renderProfile();renderFeed()},profileMode==='grid'?'Show post list':'Show media grid');controls.append(msg,button('Share','outline',()=>{const u=new URL('/stripagram/',location.origin);u.searchParams.set('profile',person);const share={title:p.name+' · Stripagram',url:u.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(u.href).then(()=>toast('Profile link copied')).catch(()=>{})},'Share profile'),mode);card.append(controls);
+ const controls=node('div','creator-toolbar'),msg=node('a','primary profile-message','Messages');msg.href='/?app=messenger&creator='+encodeURIComponent(person);msg.setAttribute('aria-label','Open '+p.name+' automated inbox');const mode=button(profileMode==='grid'?'List view':'Grid view','outline',()=>{profileMode=profileMode==='grid'?'list':'grid';renderProfile();renderFeed()},profileMode==='grid'?'Show post list':'Show media grid');controls.append(msg,button('Share','outline',()=>{const u=new URL('/stripagram/',location.origin);u.searchParams.set('profile',person);const share={title:p.name+' · Stripagram',url:u.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(u.href).then(()=>toast('Profile link copied')).catch(()=>{})},'Share profile'),mode);card.append(controls);const vip=node('a','profile-vip-link','♠ '+p.name.split(' ')[0]+' VIP channel');vip.href='/?app=messenger&view=vip&area='+encodeURIComponent(person);card.append(vip);
  const rail=node('div','creator-rail');rail.setAttribute('aria-label','Explore WildCard creators');for(const who of Object.keys(people).filter(who=>who!==person)){const b=button('','',()=>profile(who),'Visit '+people[who].name);b.append(staticRing(who),node('span','',people[who].name.split(' ')[0]));rail.append(b)}card.append(rail);
  const tabs=node('div','profile-tabs');tabs.setAttribute('role','tablist');const g=node('div','gallery');g.setAttribute('role','tabpanel');g.hidden=profileMode!=='grid';
  for(const [id,label,icon] of [['posts','Posts','grid'],['reels','Reels','reel'],['reposts','Reposts','repost']]){const b=button('','',()=>{profileTab=id;renderProfile();renderFeed()},label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(profileTab===id));b.append(socialIcon(icon),node('span','',label));tabs.append(b)}
@@ -530,4 +531,5 @@ loadManaged().then(()=>{const requested=new URLSearchParams(location.search).get
 <script defer src="https://www.wildcarddev.com/static/ask-penny.js"></script>
 </body>
 </html>
+
 

@@ -3,6 +3,7 @@ import CommsPanel from './CommsPanel.jsx'
 import PennyCore from './PennyCore.jsx'
 import {creatorInboxArea} from '../../lib/creator-inbox-model.js'
 import './messenger.css'
+import VipChannels,{useVipDirectory} from '../vip/VipChannels.jsx'
 
 async function request(path, options = {}) {
   const response = await fetch(path, { ...options, credentials: 'same-origin', cache: 'no-store' })
@@ -19,7 +20,13 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
   const [handle, setHandle] = useState('')
   const [password, setPassword] = useState('')
   const [unread, setUnread] = useState(0)
-  const [view, setView] = useState('comms')
+  const params=new URLSearchParams(window.location.search)
+  const [view, setView] = useState(!embedded&&params.get('view')==='vip'?'vip':'comms')
+  const [vipUnread,setVipUnread]=useState(0)
+  const vipDirectory=useVipDirectory(Boolean(account)&&view!=='vip')
+  const channelUnread=view==='vip'?vipUnread:vipDirectory.filter(c=>!c.muted).reduce((sum,c)=>sum+c.unread,0)
+  const totalUnread=unread+channelUnread
+  useEffect(()=>{if(account)onStatus?.(totalUnread,true)},[account,totalUnread])
   const [creatorAdminAccount, setCreatorAdminAccount] = useState(null)
   const formRef = useRef(null)
   const requestedCreator=embedded?'':creatorInboxArea(new URLSearchParams(window.location.search).get('creator'))
@@ -74,6 +81,7 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
       await request('/api/auth/logout', { method: 'POST' })
       setAccount(null)
       setUnread(0)
+      setVipUnread(0)
       onStatus?.(0, false)
       setView('comms')
       setPassword('')
@@ -85,12 +93,13 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
     <main className={embedded ? "messenger-app messenger-app--embedded" : "messenger-app"}>
       <header className="messenger-bar">
         <div><span className="messenger-brand">♠ WILDCARD MESSENGER</span>
-          <small>PRIVATE COMMS{account && unread > 0 ? ' · ' + unread + ' unread' : ''}</small></div>
+          <small>PRIVATE COMMS{account && totalUnread > 0 ? ' · ' + totalUnread + ' unread' : ''}</small></div>
         <nav aria-label="Messenger navigation">
           {!embedded && <a href="/">Party</a>}
           {!embedded && <a href="https://www.wildcarddev.com/">WildCard DEV</a>}
           {account && <>
             <button type="button" aria-pressed={view === 'comms'} onClick={() => setView('comms')}>Messages</button>
+            <button type="button" aria-pressed={view==='vip'} onClick={()=>setView('vip')}>VIP channels{channelUnread>0?' · '+channelUnread:''}</button>
             {!embedded && <button type="button" aria-pressed={view === 'penny'} onClick={() => setView('penny')}>Penny Core</button>}
             {creatorAdminAccount === account.id && <a href="/?app=afterhours-admin" target={embedded ? "_blank" : undefined} rel={embedded ? "noopener noreferrer" : undefined}>Creator Manager</a>}
             <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
@@ -107,14 +116,17 @@ export default function Messenger({ embedded = false, onStatus } = {}) {
           <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           <a href="https://party.wildcarddev.com/" target={embedded ? "_blank" : undefined} rel="noopener noreferrer">Create an account in WildCard Party</a>
         </form>
+      ) : view === 'vip' ? (
+        <VipChannels key={account.id} initialArea={embedded?null:params.get('area')} onUnread={setVipUnread} />
       ) : view === 'penny' ? (
         <PennyCore key={account.id} />
       ) : (
         <CommsPanel key={account.id} account={account} accountLoading={false}
           onRequireSignIn={() => { setAccount(null); setUnread(0); onStatus?.(0, false) }}
-          allowCalls={!embedded} requestedCreator={requestedCreator} onUnreadCountChange={count => { setUnread(count); onStatus?.(count, true) }} />
+          allowCalls={!embedded} requestedCreator={requestedCreator} onUnreadCountChange={count => { setUnread(count) }} />
       )}
     </main>
   )
 }
+
 
