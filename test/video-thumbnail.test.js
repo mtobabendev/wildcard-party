@@ -20,6 +20,19 @@ test('all shipped thumbnails are bounded real still WebP files',()=>{
  const invalid=Buffer.from(still);invalid.writeUInt32LE(0,4)
  assert.equal(validThumbnail(invalid),false)
 })
+test('Chromium-style extended WebP accepts only a bounded flagged color profile',()=>{
+ // Canvas WebP has VP8X, ICCP, VP8 in this order. Reuse a real shipped VP8 frame.
+ const main=still.subarray(12),vp8x=Buffer.alloc(18),iccp=Buffer.alloc(136)
+ vp8x.write('VP8X');vp8x.writeUInt32LE(10,4);vp8x[8]=32
+ vp8x.writeUIntLE(359,12,3);vp8x.writeUIntLE(479,15,3)
+ iccp.write('ICCP');iccp.writeUInt32LE(128,4)
+ const header=Buffer.from(still.subarray(0,12)),bytes=Buffer.concat([header,vp8x,iccp,main])
+ bytes.writeUInt32LE(bytes.length-8,4)
+ assert.ok(validThumbnail(bytes))
+ const unflagged=Buffer.from(bytes);unflagged[20]=0;assert.equal(validThumbnail(unflagged),false)
+ const animated=Buffer.from(bytes);animated[20]|=2;assert.equal(validThumbnail(animated),false)
+ const oversized=Buffer.from(bytes);oversized.writeUIntLE(480,24,3);assert.equal(validThumbnail(oversized),false)
+})
 test('profile grid uses stills, honors override and denies thumbnails of locked videos',()=>{
  const code=html.slice(html.indexOf('function gridPoster('),html.indexOf('function tileFor('))
  const media={video:{type:'video/mp4',hasThumbnail:true},locked:{type:'video/mp4',hasThumbnail:true,unlocked:false},image:{type:'image/webp'},old:{type:'video/mp4'}}
