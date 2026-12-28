@@ -277,7 +277,7 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
         <label>Attachment {pick(p.mediaId,id=>patch(p.id,{mediaId:id,...(strip?{posterId:null,...(id?{galleryIds:[]}: {})}: {})}))}</label>
         {!strip&&<AttachmentPricing area={area} item={media.find(m=>m.id===p.mediaId)}/>}
         {strip&&<div style={{display:'grid',gap:8}}>
-          {p.mediaId&&<label>Video thumbnail (optional) {pick(p.posterId,id=>patch(p.id,{posterId:id}),'image')}</label>}
+          {p.mediaId&&<label>Video thumbnail override (optional; generated preview is the default) {pick(p.posterId,id=>patch(p.id,{posterId:id}),'image')}</label>}
           <strong>Swipeable photo gallery</strong>
           {(p.galleryIds??[]).map((id,i)=><div key={i} style={{display:'grid',gap:4}}>{pick(id,next=>{if(next&&!p.galleryIds.includes(next))patch(p.id,{galleryIds:p.galleryIds.map((v,j)=>j===i?next:v),mediaId:null,posterId:null})},'image')}<button type="button" onClick={()=>patch(p.id,{galleryIds:p.galleryIds.filter((v,j)=>j!==i)})}>Remove photo {i+1}</button></div>)}
           <label>Add photo <select value="" onChange={e=>{if(e.target.value)patch(p.id,{galleryIds:[...(p.galleryIds??[]),e.target.value],mediaId:null,posterId:null})}} disabled={(p.galleryIds??[]).length>=12} style={{width:'100%'}}><option value="">Choose image</option>{media.filter(m=>m.type.startsWith('image/')&&!(p.galleryIds??[]).includes(m.id)).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
@@ -293,3 +293,4 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
     </fieldset>}
   </section>
 }
+

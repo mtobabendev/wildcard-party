@@ -4,8 +4,9 @@ import { isOwner } from '../../lib/penny-owner.js'
 import { canManageCreators } from '../../lib/creator-admin.js'
 import { validArea, validAccountId } from '../../lib/afterhours-access.js'
 import { validCollectionLabel } from '../../src/afterhours/mediaCollections.js'
+import { decodeVideoThumbnail } from '../../lib/video-thumbnail.js'
 import { decodeRelayBytes } from '../../lib/afterhours-upload-bytes.js'
-import { finishPrivateUpload, startPrivateUpload, privateMediaByName, validMediaSize, validMediaType, privateMediaAvailable, privateUploadProvider, privateStorageProvider, privateUploadLimit } from '../../lib/afterhours-media.js'
+import { finishPrivateUpload, startPrivateUpload, privateMediaByName, validMediaSize, validMediaType, privateMediaAvailable, privateUploadProvider, privateStorageProvider, privateUploadLimit, saveVideoThumbnail } from '../../lib/afterhours-media.js'
 import { issueUploadToken, ownerFromUploadToken, revokeOwnerUploadTokens } from '../../lib/afterhours-agent-token.js'
 
 function bodyOf(req) {
@@ -92,6 +93,14 @@ export default async function handler(req, res) {
       return removed ? res.status(200).json({ ok: true }) : res.status(404).json({ error: 'Media not found.' })
     }
 
+    if (body.action === 'thumbnail') {
+      // Browser sessions require same origin; paired tokens retain upload-only scope.
+      if (managerBrowser && !req.headers.origin) return res.status(403).json({error:'Owner browser origin required.'})
+      const bytes=decodeVideoThumbnail(body.base64,body.byteSize)
+      if(!validArea(body.area)||!validAccountId(body.id)||!bytes)return res.status(400).json({error:'Invalid video thumbnail.'})
+      const saved=await saveVideoThumbnail({area:body.area,id:body.id,bytes,pairedOwnerId:managerBrowser?null:account.id})
+      return saved?res.status(200).json({ok:true}):res.status(409).json({error:'Video not found, not owned by uploader, or thumbnail already present.'})
+    }
     if (body.action === 'check') {
       const area = validArea(body.area)
       if (!area || (body.name != null && !validName(body.name))) {
@@ -101,6 +110,7 @@ export default async function handler(req, res) {
       const exists=await mediaStage('storage-verify',()=>privateMediaAvailable(existing))
       return res.status(200).json({
         ok: true, area, exists, type: existing?.content_type || null,
+        ...(exists?{id:existing.id,byteSize:Number(existing.byte_size),hasThumbnail:existing.has_thumbnail===true}:{}),
         uploadProvider: privateUploadProvider(), maxBytes: privateUploadLimit(),
         storageProvider: existing ? privateStorageProvider(existing.storage_key) : null,
         restore: existing && !exists ? {type:existing.content_type,size:Number(existing.byte_size)} : null
@@ -145,3 +155,4 @@ export default async function handler(req, res) {
     return res.status(503).json(authorized?diagnostic:{error:'Private media session service unavailable.'})
   }
 }
+

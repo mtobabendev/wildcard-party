@@ -39,6 +39,7 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
       if(!own && content.magazine?.published!==true)delete content.magazine
       const entitlements=!own&&media.some(x=>x.pnyPrice>0)?await owned(user.id):null
       return res.status(200).json({revision:result.revision,content,media:media.map(x=>({id:x.id,name:x.name,type:x.type,
+        ...(x.hasThumbnail?{hasThumbnail:true}:{}),
         ...(x.pnyPrice>0?{pnyPrice:x.pnyPrice,unlocked:own||entitlements?.has(x.id)===true}:{})})),
         bannerType:byId.get(content.bannerId)||null})
     }
@@ -52,3 +53,4 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
  }
 }
 export default createContentHandler()
+

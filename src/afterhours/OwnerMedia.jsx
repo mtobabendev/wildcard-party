@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { makeVideoThumbnail } from './videoThumbnail.js'
 import OwnerContentEditor from './OwnerContentEditor.jsx'
 import { browserMediaType } from './ownerEditorRecovery.js'
 import { createCollectionName } from './mediaCollections.js'
@@ -83,13 +84,16 @@ export default function OwnerMedia({ owner = true }) {
           if (existing.restore && (existing.restore.type !== contentType || existing.restore.size !== file.size)) {
             throw new Error('Use the original backup for this filename, or choose a new stored filename for a replacement.')
           }
+          let readyVideoId=null
           if (existing.exists) {
             next.push({ name: name || chosenName || file.name, status: 'Skipped (already exists)' })
+            if(!existing.hasThumbnail&&existing.type===contentType&&existing.byteSize===file.size)readyVideoId=existing.id
           } else if (file.size <= RELAY_MAX_BYTES) {
             stage='Read and relay small file'
             const result = await api({ action: 'relay', area, name, contentType, byteSize: file.size, base64: await fileBase64(file) })
             if (result.ok !== true) throw new Error('Upload not verified.')
             next.push({ name, status: 'Uploaded' })
+            if(contentType.startsWith('video/')){try{readyVideoId=(await api({action:'check',area,name})).id}catch{next[next.length-1].thumbnail='Preview pending — retry the original file.'}}
           } else {
           stage='Request upload ticket'
           const { upload: ticket } = await api({
@@ -104,6 +108,17 @@ export default function OwnerMedia({ owner = true }) {
           const finished = await api({ action: 'finish', id: ticket.id })
           if (finished.ok !== true) throw new Error('Upload not verified.')
           next.push({ name: name || chosenName || file.name, status: 'Uploaded' })
+          readyVideoId=ticket.id
+          }
+          if(contentType.startsWith('video/')&&readyVideoId){
+            setProgress('Creating video preview: '+chosenName)
+            try {
+              const still=await makeVideoThumbnail(file)
+              await api({action:'thumbnail',area,id:readyVideoId,byteSize:still.size,base64:await fileBase64(still)})
+              next[next.length-1].thumbnail='Preview ready'
+            } catch(error) {
+              next[next.length-1].thumbnail='Preview unavailable — original video is safe. '+error.message
+            }
           }
         } catch (error) {
           next.push({ name: name || chosenName || file.name, status: 'Failed: ' + stage + ': ' + error.message })
@@ -170,7 +185,7 @@ export default function OwnerMedia({ owner = true }) {
 
   return <><section id="private-media-upload" style={{ maxWidth: 920, margin: '16px auto', padding: 20, border: '1px solid #99688f', borderRadius: 16, background: '#22152c' }}>
     <h2>Private media vault</h2><p><a href="#october-magazine">Return to magazine editor</a> ? Select Penny as the upload area for magazine images.</p>
-    <p>Upload private photos, videos, and MP3 songs directly from your phone or computer. Choose the area and collection once. Existing files are skipped; failed files remain selected for retry.</p>
+    <p>Upload private photos, videos, and MP3 songs directly from your phone or computer. Choose the area and collection once. Existing files are skipped; failed files remain selected for retry. Video previews are generated locally. To add a missing preview, select the original video again with its same stored name and size.</p>
     <form onSubmit={upload} style={{ display: 'grid', gap: 12 }}>
       <label>Area{' '}
         <select aria-label="Private media area" value={area} disabled={busy} onChange={e => setArea(e.target.value)}>
@@ -200,7 +215,7 @@ export default function OwnerMedia({ owner = true }) {
     {progress && <p role="status" aria-live="polite">{progress}</p>}
     {message && <p role="status">{message}</p>}
     {results.length > 0 && <details open><summary>Upload results ({results.length})</summary>
-      <ul>{results.map((item, i) => <li key={i}>{item.name}: {item.status}</li>)}</ul>
+      <ul>{results.map((item, i) => <li key={i}>{item.name}: {item.status}{item.thumbnail?' · '+item.thumbnail:''}</li>)}</ul>
     </details>}
     <p style={{ marginTop: 20 }}>Member view: <a href={'/afterhours-members.html?area=' + area} target="_blank" rel="noopener noreferrer" style={{ color: '#ffb8e4' }}>Open {area}'s private galleries and reels</a></p>
     {owner && <><details style={{ marginTop: 20 }}>
@@ -220,3 +235,4 @@ export default function OwnerMedia({ owner = true }) {
     </details></>}
   </section><OwnerContentEditor mediaRevision={mediaRevision} /></>
 }
+

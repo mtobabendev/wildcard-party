@@ -6,7 +6,7 @@ param(
   [switch]$PairFromClipboard,
   [switch]$Unpair,
   [ValidateSet('check','upload')][string]$Mode='check',
-  [ValidateSet('penny','kandy','ashley','lucy','erica')][string]$Area='penny',
+  [ValidateSet('penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling')][string]$Area='penny',
   [string]$File='',
   [string]$Name='',
   [switch]$NewVersion
@@ -70,3 +70,4 @@ try {
   [Array]::Clear($plain,0,$plain.Length)
   [Array]::Clear($encrypted,0,$encrypted.Length)
 }
+

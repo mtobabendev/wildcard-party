@@ -210,11 +210,12 @@ const ericaPublicPosts=[
  {id:'e1fc7255-afd5-4b4e-a7dc-52f3435490b9',who:'erica',place:'Creator spotlight',type:'backstage',title:'Creator spotlight · Sal Munoz',subtitle:'Shared with credit',mark:'E',spot:'#653b94',caption:'A little love for Sal Munoz (@salmunoz). I love the playful styling and confidence she brings to her creative work. Go check out her page! 💜 — Erica',likes:0,creditHandle:'salmunoz',publicVideo:'/assets/erica/erica-salmunoz-spotlight.mp4',publicPoster:'/assets/erica/erica-salmunoz-spotlight.webp'}
 ];
 const managed=new Map(),mediaUrl=id=>'/api/afterhours/media?id='+encodeURIComponent(id);
+const thumbnailUrl=id=>mediaUrl(id)+'&thumbnail=1';
 function getAsset(who,id){return managed.get(who)?.media.find(m=>m.id===id)||null}
 function assetNode(who,id,cls,controls=false){
  const item=getAsset(who,id);if(!item)return null;
  if(item.type.startsWith('image/')){const img=node('img',cls);img.src=mediaUrl(id);img.alt='';img.loading='lazy';img.decoding='async';return img}
- if(['video/mp4','video/webm'].includes(item.type)){const video=node('video',cls);video.controls=false;video.muted=true;video.loop=true;video.playsInline=true;video.preload='none';video.autoplay=true;decorativeSource(video,mediaUrl(id));return video}
+ if(['video/mp4','video/webm'].includes(item.type)){const video=node('video',cls);video.controls=false;video.muted=true;video.loop=true;video.playsInline=true;video.preload='none';video.autoplay=true;decorativeSource(video,mediaUrl(id));if(item.hasThumbnail&&item.unlocked!==false)video.poster=thumbnailUrl(id);return video}
  if(controls&&item.type==='audio/mpeg'){const audio=node('audio',cls);audio.src=mediaUrl(id);audio.controls=true;audio.preload='none';audio.setAttribute('aria-label','Play attached music');return audio}
  return null
 }
@@ -345,7 +346,27 @@ function photoGallery(p){
  sync(0);wrap.append(track,counter,arrows,dots);return wrap
 }
 function sharePost(p){const url=new URL('/stripagram/',location.origin);url.searchParams.set('profile',p.who);url.searchParams.set('post',p.id);const share={title:p.title,url:url.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(url.href).then(()=>toast('Post link copied')).catch(()=>toast('Open the creator profile to share'))}
-function tileFor(p,repostedBy){const b=button(p.mark||'♠','',()=>openSocialPost(p,repostedBy),'Open '+p.title);b.style.setProperty('--spot',p.spot);const poster=p.posterId||p.galleryIds?.[0]||p.mediaId,media=getAsset(p.who,poster);if(p.publicPoster||p.publicGallery?.[0]){b.textContent='';b.append(publicPostImage(p.publicPoster||p.publicGallery[0],'managed-gallery-image'))}else if(media?.type.startsWith('image/')){b.textContent='';b.append(assetNode(p.who,poster,'managed-gallery-image'))}else if(isReel(p))b.textContent='▶';else if(media?.type==='audio/mpeg')b.textContent='♫';if(p.publicGallery?.length||p.galleryIds?.length||isReel(p)||repostedBy)b.append(node('span','tile-badge',repostedBy?'↻':isReel(p)?'▶':'▧'));b.append(node('small','',p.title));return b}
+function gridPoster(p){
+ if(p.publicPoster||p.publicGallery?.[0])return p.publicPoster||p.publicGallery[0];
+ if(p.reel?.poster)return p.reel.poster;
+ const poster=p.posterId||p.galleryIds?.[0]||postMediaId(p),item=getAsset(p.who,poster);
+ if(item?.type.startsWith('image/')&&item.unlocked!==false)return mediaUrl(poster);
+ const video=getAsset(p.who,postMediaId(p));
+ if(video?.hasThumbnail&&video.unlocked!==false)return thumbnailUrl(postMediaId(p));
+ // Known, shipped WCDEV clips only; never borrow artwork for an external reel or a replacement.
+ if(!video&&p.who==='penny'&&['lights','00000000-0000-4000-8000-000000000003'].includes(p.id))return '/assets/thumbnails/penny-mirror.webp';
+ if(p.who==='kandy'){
+  const mirror=['mirror','00000000-0000-4000-8000-000000000007'].includes(p.id);
+  if((!video||video.type==='audio/mpeg')&&mirror)return '/assets/thumbnails/kandy-mirror.webp';
+  if(video?.type==='audio/mpeg'&&['encore','00000000-0000-4000-8000-000000000006'].includes(p.id))return '/assets/thumbnails/kandy-encore.webp';
+  if(video?.type==='audio/mpeg'&&['violet','00000000-0000-4000-8000-000000000002'].includes(p.id))return '/assets/thumbnails/kandy-violet.webp';
+ }
+ return null
+}
+function tileFor(p,repostedBy){const b=button(p.mark||'♠','',()=>openSocialPost(p,repostedBy),'Open '+p.title);b.style.setProperty('--spot',p.spot);const reel=isReel(p),poster=gridPoster(p),fallback=reel?'▶':getAsset(p.who,postMediaId(p))?.type==='audio/mpeg'?'♫':p.mark||'♠';
+ b.textContent=fallback;
+ if(poster){const img=publicPostImage(poster,'managed-gallery-image');b.textContent='';img.addEventListener('error',()=>{img.remove();b.prepend(document.createTextNode(fallback))},{once:true});b.append(img)}
+ if(p.publicGallery?.length||p.galleryIds?.length||reel||repostedBy)b.append(node('span','tile-badge',repostedBy?'↻':reel?'▶':'▧'));b.append(node('small','',p.title));return b}
 
 
 function postCard(p,repostedBy,options={}){
@@ -445,7 +466,7 @@ function profileCover(who,config){const existing=assetNode(who,config?.coverVide
 
 // Only verified handles receive profile links. Instagram retains control of playback.
 const ericaReels=[
- {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4'},
+ {id:'C7chci0BxcH',title:'Creative spotlight',note:'I absolutely love these girls and their creative work. Talent, imagination, and a little attitude — what’s not to love? 💜 — Erica',handle:null,fallback:'/assets/erica-creative-spotlight.mp4',poster:'/assets/thumbnails/creative-spotlight.webp'},
 ];
 const ericaExternalFollowing=[...ericaReels.filter(r=>r.handle),{handle:'its.averystrrr'},{handle:'salmunoz',title:'Salome Munoz'},{handle:'nixxi.cat',title:'Nixxi Cat'}];
 function followingFor(who){
@@ -458,7 +479,7 @@ function ericaReelCard(reel){
  const title=node('h3','',reel.title);let frame;
  // The original embed reports this reel unavailable. Play the supplied local copy,
  // retaining its attribution and original link rather than guessing cross-origin status.
- if(reel.fallback){frame=node('video','spotlight-video');frame.muted=true;frame.defaultMuted=true;frame.loop=true;frame.playsInline=true;frame.preload='none';frame.autoplay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;frame.setAttribute('aria-label',reel.title+' — supplied video copy');if(frame.autoplay)decorativeSource(frame,reel.fallback);else{frame.src=reel.fallback;frame.controls=true;frame.disablePictureInPicture=true}}
+ if(reel.fallback){frame=node('video','spotlight-video');if(reel.poster)frame.poster=reel.poster;frame.muted=true;frame.defaultMuted=true;frame.loop=true;frame.playsInline=true;frame.preload='none';frame.autoplay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;frame.setAttribute('aria-label',reel.title+' — supplied video copy');if(frame.autoplay)decorativeSource(frame,reel.fallback);else{frame.src=reel.fallback;frame.controls=true;frame.disablePictureInPicture=true}}
  else{frame=node('iframe');frame.title=reel.title+' — Instagram reel';frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay; fullscreen; encrypted-media';frame.allowFullscreen=true;frame.src='https://www.instagram.com/reel/'+reel.id+'/embed/';}
  const links=node('div','erica-reel-links');links.append(instagramLink('https://www.instagram.com/reel/'+reel.id+'/','Watch original on Instagram ↗'));
  if(reel.handle)links.append(instagramLink('https://www.instagram.com/'+reel.handle+'/','@'+reel.handle+' ↗'));
@@ -543,5 +564,6 @@ loadManaged().then(()=>{const requested=new URLSearchParams(location.search).get
 <script defer src="https://www.wildcarddev.com/static/ask-penny.js"></script>
 </body>
 </html>
+
 
 

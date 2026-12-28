@@ -2,11 +2,12 @@ import { currentAccount, databaseNotConfigured } from '../../lib/auth-db.js'
 import { canManageCreators } from '../../lib/creator-admin.js'
 import { validAccountId, validArea } from '../../lib/afterhours-access.js'
 import {hasCreatorAccess} from '../../lib/creator-subscriptions.js'
-import { listPrivateMedia, privateMediaDownload, privateMediaByName, signedPrivateMediaUrl } from '../../lib/afterhours-media.js'
+import { listPrivateMedia, privateMediaDownload, privateMediaByName, signedPrivateMediaUrl, readVideoThumbnail } from '../../lib/afterhours-media.js'
 import { hasContentUnlock, ownedContent } from '../../lib/pny-content.js'
 import { parseMediaPage, nextMediaPage } from '../../lib/media-paging.js'
 
-export default async function handler(req, res) {
+export function createMediaHandler({authenticate=currentAccount,manages=canManageCreators,granted=hasCreatorAccess,unlocked=hasContentUnlock,download=privateMediaDownload,thumbnail=readVideoThumbnail,sign=signedPrivateMediaUrl}={}){
+ return async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
@@ -15,6 +16,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'GET only.' })
   }
   const mediaId = req.query?.id
+  const still=req.query?.thumbnail
+  if(still!==undefined&&(still!=='1'||!validAccountId(mediaId)))return res.status(400).json({error:'Invalid thumbnail request.'})
   const name = req.query?.name
   const area = validArea(req.query?.area)
   const page = parseMediaPage(req.query?.page)
@@ -28,27 +31,35 @@ export default async function handler(req, res) {
   }
 
   try {
-    const account = await currentAccount(req)
+    const account = await authenticate(req)
     if (!account) return res.status(401).json({ error: 'Messenger login required.' })
 
-    const manager = await canManageCreators(account, process.env)
+    const manager = await manages(account, process.env)
     if (mediaId) {
-      const item = await privateMediaDownload(mediaId)
+      const item = await download(mediaId)
       if (!item) return res.status(404).json({ error: 'Media not found.' })
-      const allowed = manager || await hasCreatorAccess(account.id, item.area)
-      if (!allowed || (item.pny_price > 0 && !manager && !await hasContentUnlock(account.id,item.id))) return res.status(404).json({ error: 'Media not found.' })
+      const allowed = manager || await granted(account.id, item.area)
+      if (!allowed || (item.pny_price > 0 && !manager && !await unlocked(account.id,item.id))) return res.status(404).json({ error: 'Media not found.' })
+      if(still==='1'){
+        const bytes=await thumbnail(item.id)
+        if(!bytes)return res.status(404).json({error:'Thumbnail not found.'})
+        res.setHeader('Content-Type','image/webp')
+        res.setHeader('Content-Length',String(bytes.length))
+        res.statusCode=200
+        return res.end(bytes)
+      }
       res.statusCode = 302
-      res.setHeader('Location', await signedPrivateMediaUrl(item))
+      res.setHeader('Location', await sign(item))
       return res.end()
     }
 
-    const allowed = manager || await hasCreatorAccess(account.id, area)
+    const allowed = manager || await granted(account.id, area)
     if (!allowed) return res.status(403).json({ error: 'Owner approval required.' })
     if (name != null) {
       const item = await privateMediaByName(area, name)
-      if (!item || (item.pny_price > 0 && !manager && !await hasContentUnlock(account.id,item.id))) return res.status(404).json({ error: 'Media not found.' })
+      if (!item || (item.pny_price > 0 && !manager && !await unlocked(account.id,item.id))) return res.status(404).json({ error: 'Media not found.' })
       res.statusCode = 302
-      res.setHeader('Location', await signedPrivateMediaUrl(item))
+      res.setHeader('Location', await sign(item))
       return res.end()
     }
     let media = await listPrivateMedia(area, page)
@@ -65,3 +76,5 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Private media service unavailable.' })
   }
 }
+}
+export default createMediaHandler()
