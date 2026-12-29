@@ -70,7 +70,7 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   await until(()=>evaluate("document.querySelectorAll('#feed>.post').length>0"),'feed')
   let l=await layout()
   assert.ok(l.header<140&&l.feed<=540&&l.scroll<=l.viewport+1&&l.returnLink>=44)
-  assert.equal(l.stories,9);assert.equal(l.bottom,'none')
+  assert.equal(l.stories,10);assert.equal(l.bottom,'none')
   assert.match(await evaluate("document.querySelector('#rail [aria-label=Messages]').getAttribute('href')"),/app=messenger/)
   await verifyMessenger('#rail [aria-label=Messages]',null)
   await click('#feed [aria-label="Like post"]')
@@ -118,9 +118,9 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
   assert.equal(await evaluate("getComputedStyle(document.querySelector('#profile .gallery')).gridTemplateColumns.split(' ').length"),3)
   assert.match(await evaluate("document.querySelector('#profile .profile-message').getAttribute('href')"),/app=messenger/)
   await verifyMessenger('#profile .profile-message','erica')
-  assert.equal(await evaluate("document.querySelector('#profile [aria-label=\"View Erica following\"] b').textContent"),'11')
+  assert.equal(await evaluate("document.querySelector('#profile [aria-label=\"View Erica following\"] b').textContent"),'12')
   await click('#profile [aria-label="View Erica following"]')
-  for(const area of ['penny','lucy','ashley','kandy','beth','jenna','annie','ling']){
+  for(const area of ['penny','lucy','ashley','kandy','beth','jenna','annie','ling','jenn']){
    assert.ok((await evaluate("document.querySelector('dialog a[href=\"/stripagram/?profile="+area+"\"]').textContent")).endsWith('@'+area))
   }
   assert.equal(await evaluate("document.querySelector('dialog a[href=\"https://www.instagram.com/salmunoz/\"]').textContent"),'@salmunoz ↗')
@@ -143,15 +143,15 @@ test('desktop, mobile and narrow Stripagram navigation reaches real views and pr
    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector('#profile .gallery').scrollWidth<=document.querySelector('#profile .gallery').clientWidth+1"),'profile fits '+width+' px')
   }
   await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844})
-  for(const [area,name] of [['beth','Beth'],['jenna','Jenna'],['annie','Annie'],['ling','Ling']]){
+  for(const [area,name] of [['beth','Beth'],['jenna','Jenna'],['annie','Annie'],['ling','Ling'],['jenn','Jenn']]){
    await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/stripagram/?profile='+area})
    await until(()=>evaluate("document.querySelector('#profile h2')?.textContent==="+JSON.stringify(name)),name+' profile')
    assert.equal(await evaluate("document.querySelector('#profile .profile-handle').textContent"),'@'+area)
-   assert.equal(await evaluate("document.querySelector('#profile .stats .following-control b').textContent"),'8')
+   assert.equal(await evaluate("document.querySelector('#profile .stats .following-control b').textContent"),'9')
    assert.equal(await evaluate("document.querySelector('#profile .profile-message').getAttribute('href')"),'/?app=messenger&creator='+area)
    assert.ok(await evaluate("!!document.querySelector('#profile a[href=\\\"https://www.wildcarddev.com/"+area+"/after-hours\\\"]')"))
    await click('#profile .following-control')
-   assert.equal(await evaluate("document.querySelectorAll('dialog[open] a[href^=\\\"/stripagram/?profile=\\\"]').length"),8)
+   assert.equal(await evaluate("document.querySelectorAll('dialog[open] a[href^=\\\"/stripagram/?profile=\\\"]').length"),9)
    await click('#modal-close')
   }
  }finally{socket?.close();chrome.kill();await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true}).catch(()=>{})}

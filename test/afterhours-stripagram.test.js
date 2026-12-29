@@ -5,7 +5,7 @@ import {Script} from 'node:vm'
 import {emptyStripagram,normalizeStripagram,withKandyMirrorPost} from '../src/afterhours/stripagramModel.js'
 import {createContentHandler} from '../api/afterhours/creator-content.js'
 test('three separate creator defaults and existing demo fields are editable',()=>{
- for(const area of ['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling']){const c=emptyStripagram(area);assert.equal(c.profile.handle,area);assert.deepEqual(normalizeStripagram(c),c)}
+ for(const area of ['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling','jenn']){const c=emptyStripagram(area);assert.equal(c.profile.handle,area);assert.deepEqual(normalizeStripagram(c),c)}
  assert.equal(emptyStripagram('penny').posts.length,3)
  assert.equal(emptyStripagram('kandy').posts.length,4)
  assert.equal(emptyStripagram('ashley').posts.length,0)
@@ -184,10 +184,10 @@ test('Erica’s shared reels, verified following link stay separate from managed
  const showModal=(title,body)=>{followingModal={title,body};return followingModal}
  const render=new Function('node','showModal','window','decorativeSource',source+';return {reels:ericaReels,following:followingFor,card:ericaReelCard,modal:showFollowing}')(node,showModal,{matchMedia:()=>({matches:false})},(video,src)=>{video.src=src})
  assert.deepEqual(render.reels.map(r=>r.id),['C7chci0BxcH'])
- const areas=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling']
+ const areas=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling','jenn']
  for(const area of areas){
   const following=render.following(area)
-  assert.equal(following.length,area==='erica'?11:8)
+  assert.equal(following.length,area==='erica'?12:9)
   assert.deepEqual(following.filter(r=>r.area).map(r=>r.area),areas.filter(x=>x!==area))
   render.modal(area)
   for(const followed of areas.filter(x=>x!==area)){
@@ -206,7 +206,7 @@ test('Erica’s shared reels, verified following link stay separate from managed
  }
  render.modal('erica')
  assert.equal(followingModal.title,'Following')
- for(const area of ['penny','lucy','ashley','kandy','beth','jenna','annie','ling']){
+ for(const area of ['penny','lucy','ashley','kandy','beth','jenna','annie','ling','jenn']){
   const link=followingModal.body.children.find(child=>child.href==='/stripagram/?profile='+area)
   assert.ok(link)
   assert.ok(link.textContent.endsWith('@'+area))

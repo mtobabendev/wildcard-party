@@ -24,7 +24,7 @@ test('delegated creator administrator is bound to a single account UUID, not a n
  assert.equal(await revokeCreatorAdmin(kandy,env),false)
 })
 test('delegated administrator can read every vault and save profile content without gaining Owner identity',async()=>{
- for(const area of ['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling']){
+ for(const area of ['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling','jenn']){
   const r=response()
   await createAccessHandler({getAccount:async()=>kandy,ownerCheck:permission,hasGrant:async()=>false,env})({method:'GET',query:{area}},r)
   assert.equal(r.statusCode,200);assert.equal(r.body.creatorAdmin,true);assert.equal(r.body.owner,false)

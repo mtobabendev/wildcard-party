@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {CREATOR_BOTS,creatorInboxArea,creatorInboxTarget} from '../lib/creator-inbox-model.js'
 import {creatorInboxReply,creatorUpdateCommand,FIRST_FOLLOWUP_HOURS,followupMessages} from '../lib/creator-inbox-replies.js'
-test('nine inbox targets require exact identity and never open archived or restricted chats',()=>{
+test('ten inbox targets require exact identity and never open archived or restricted chats',()=>{
  for(const [area,bot] of Object.entries(CREATOR_BOTS)){
   const correct={id:'real-'+area,otherAccount:{id:bot.id,handle:bot.handle,isCreatorAssistant:true}}
   const spoof={id:'spoof',otherAccount:{id:'wrong',handle:bot.handle,isCreatorAssistant:true}}
@@ -19,9 +19,9 @@ test('nine inbox targets require exact identity and never open archived or restr
  assert.match(messenger,/requestedCreator=\{requestedCreator\}/)
 })
 test('creator-specific replies and staggered bounded optional check-ins',()=>{
- const topics={penny:'wildcard labs',kandy:'music',ashley:'time capsule',lucy:'athletics',erica:'coding',beth:'intern',jenna:'office',annie:'assistant',ling:'servers'}
+ const topics={penny:'wildcard labs',kandy:'music',ashley:'time capsule',lucy:'athletics',erica:'coding',beth:'intern',jenna:'office',annie:'assistant',ling:'servers',jenn:'animation'}
  const greetings=Object.keys(CREATOR_BOTS).map(area=>creatorInboxReply(area,'hello'))
- assert.equal(new Set(greetings).size,9)
+ assert.equal(new Set(greetings).size,10)
  for(const [area,question] of Object.entries(topics)){
   assert.match(creatorInboxReply(area,question),new RegExp('/'+area+'/after-hours'))
   assert.match(creatorInboxReply(area,'hello'),/Automated .* inbox/)
@@ -33,7 +33,7 @@ test('creator-specific replies and staggered bounded optional check-ins',()=>{
   assert.equal(followupMessages(area).length,3)
   assert.ok(followupMessages(area).every(s=>s.includes('Reply STOP')&&s.includes('/'+area+'/after-hours')))
  }
- assert.equal(new Set(Object.values(FIRST_FOLLOWUP_HOURS)).size,9)
+ assert.equal(new Set(Object.values(FIRST_FOLLOWUP_HOURS)).size,10)
  assert.match(creatorInboxReply('ashley','time capsule'),/not a live or personal message from Ashley/)
  assert.equal(creatorInboxReply('invalid','hello'),null)
 })

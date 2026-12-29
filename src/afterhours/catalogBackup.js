@@ -1,6 +1,6 @@
 import {normalizeContent,contentMediaValid} from './contentModel.js'
 import {normalizeStripagram} from './stripagramModel.js'
-export const CATALOG_AREAS=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling']
+export const CATALOG_AREAS=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling','jenn']
 export const CATALOG_SURFACES=['afterhours','stripagram']
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const normalize=(surface,content,area)=>surface==='stripagram'?normalizeStripagram(content,area):normalizeContent(content,area)
@@ -14,7 +14,7 @@ function mediaList(value){
  })
 }
 export function parseCatalog(value){
- if(!value||value.format!=='wildcard-catalog'||value.version!==1||!Array.isArray(value.pages)||![6,10,18].includes(value.pages.length))throw Error('Expected a version 1 catalog containing six or ten legacy pages, or eighteen current pages.')
+ if(!value||value.format!=='wildcard-catalog'||value.version!==1||!Array.isArray(value.pages)||![6,10,18,20].includes(value.pages.length))throw Error('Expected a version 1 catalog containing six, ten or eighteen legacy pages, or twenty current pages.')
  const expectedAreas=CATALOG_AREAS.slice(0,value.pages.length/2)
  const seen=new Set()
  const pages=value.pages.map(page=>{

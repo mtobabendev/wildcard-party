@@ -69,7 +69,7 @@ test('compact embedded vault preserves Party-only authentication and exposes hei
 test('all creator gallery tiles and viewers omit file-derived names while retaining accessible media controls', () => {
   const view = readFileSync(new URL('../src/afterhours/MemberArea.jsx', import.meta.url), 'utf8')
   const css = readFileSync(new URL('../src/afterhours/MemberArea.css', import.meta.url), 'utf8')
-  assert.match(view, /const AREAS = \['penny', 'kandy', 'ashley', 'lucy', 'erica', 'beth', 'jenna', 'annie', 'ling'\]/)
+  assert.match(view, /const AREAS = \['penny', 'kandy', 'ashley', 'lucy', 'erica', 'beth', 'jenna', 'annie', 'ling', 'jenn'\]/)
   assert.doesNotMatch(view, /vault__tile-title|\bitem\.title\b|\bcurrent\.title\b/)
   assert.doesNotMatch(css, /vault__tile-title/)
   assert.match(view, /aria-label=\{'Open ' \+ \(item\.type\.startsWith\('image\/'\) \? 'photo ' : 'video '\) \+ \(index \+ 1\) \+ ' of ' \+ group\.items\.length\}/)

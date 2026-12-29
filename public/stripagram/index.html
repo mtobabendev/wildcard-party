@@ -205,7 +205,8 @@ const people={penny:{name:'Penny Bella Morningstar',handle:'penny',mark:'♠',cl
  beth:{name:"Beth",handle:'beth',className:'',mark:'B',bio:"Beth is Penny’s intern at WildCard DEV. Follow her creative work and behind-the-scenes updates.",role:"Penny's intern"},
  jenna:{name:"Jenna",handle:'jenna',className:'',mark:'J',bio:"Jenna is Penny’s administrative assistant at WildCard DEV. Follow her office updates and creative projects.",role:"Penny's administrative assistant"},
  annie:{name:"Annie",handle:'annie',className:'',mark:'A',bio:"Annie is Erica’s administrative assistant at WildCard DEV. Follow her IT team updates and creative projects.",role:"Erica's administrative assistant"},
- ling:{name:"Ling",handle:'ling',className:'',mark:'L',bio:"Ling is Erica’s head server technician at WildCard DEV. Follow her server-room updates and creative projects.",role:"Head Server Technician"}
+ ling:{name:"Ling",handle:'ling',className:'',mark:'L',bio:"Ling is Erica’s head server technician at WildCard DEV. Follow her server-room updates and creative projects.",role:"Head Server Technician"},
+ jenn:{name:"Jenn",handle:'jenn',className:'',mark:'J',bio:"Explore original AI animations, HeroClix-inspired characters and creative artwork.",role:"Original art & animation"}
 };
 let posts=[
 {id:'mirror',who:'kandy',place:'Backstage',type:'backstage',title:'Just for Fun',subtitle:'Mirror moment',mark:'K',spot:'#b64583',caption:'A little pink, a little personality, and a break from the studio.',likes:0},
@@ -561,7 +562,7 @@ function renderProfile(){
  // Feature clips still use the existing viewport controller, and remain accessible below the media grid.
  const feature=node('details','profile-feature');feature.append(node('summary','','Profile highlights'));const mediaWrap=node('div','profile-feature-content');feature.append(mediaWrap);
  feature.addEventListener('toggle',()=>{if(!feature.open){mediaWrap.replaceChildren();return}const cover=profileCover(person,config),video=assetNode(person,config?.profileVideoId,'managed-profile-video',true)||publicDirectorMedia(person,'managed-profile-video');if(cover)mediaWrap.append(cover);if(video){if(person==='kandy'&&video.tagName==='VIDEO')video.classList.add('kandy-profile-feature');mediaWrap.append(video)}});
- if(!['beth','jenna','annie','ling'].includes(person)||config?.bannerId||config?.coverVideoId||config?.profileVideoId)card.append(feature);root.append(card)
+ if(!['beth','jenna','annie','ling','jenn'].includes(person)||config?.bannerId||config?.coverVideoId||config?.profileVideoId)card.append(feature);root.append(card)
 }
 function render(){renderNav();renderProfile();renderFeed()}
 

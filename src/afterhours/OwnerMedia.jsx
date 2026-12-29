@@ -4,7 +4,7 @@ import OwnerContentEditor from './OwnerContentEditor.jsx'
 import { browserMediaType } from './ownerEditorRecovery.js'
 import { createCollectionName } from './mediaCollections.js'
 
-const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica', 'beth', 'jenna', 'annie', 'ling']
+const AREAS = ['penny', 'kandy', 'ashley', 'lucy', 'erica', 'beth', 'jenna', 'annie', 'ling', 'jenn']
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'audio/mpeg'])
 const MAX_BYTES = 150 * 1024 * 1024
 const RELAY_MAX_BYTES = 2 * 1024 * 1024

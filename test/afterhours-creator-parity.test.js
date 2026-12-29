@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-test('all nine creator choices expose the same profile and orbit settings',()=>{
+test('all ten creator choices expose the same profile and orbit settings',()=>{
  const s=readFileSync(new URL('../src/afterhours/OwnerContentEditor.jsx',import.meta.url),'utf8')
- assert.match(s,/AREAS=\['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling'\]/)
+ assert.match(s,/AREAS=\['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling','jenn'\]/)
  // October is a Penny-specific editorial feature, not a shared profile setting.
  assert.match(s,/area==='penny'&&<section id="october-magazine"/)
  assert.doesNotMatch(s.replace(/area==='penny'&&<section id="october-magazine"/g,''),/area==='penny'&&<section/)

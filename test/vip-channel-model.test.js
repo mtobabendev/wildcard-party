@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {normalizeVipAction,VIP_AREAS} from '../lib/vip-channel-model.js'
 test('VIP actions are scoped, bounded and explicit',()=>{
  const id=randomUUID(),area='erica'
- assert.equal(VIP_AREAS.length,9)
+ assert.equal(VIP_AREAS.length,10)
  assert.equal(normalizeVipAction({area:'unknown',action:'join'}),null)
  assert.equal(normalizeVipAction({area,action:'publish',id,text:'',media:[],poll:[],replies:false}),null)
  assert.equal(normalizeVipAction({area,action:'publish',id,text:'x',media:[],poll:['a','a'],replies:false}),null)

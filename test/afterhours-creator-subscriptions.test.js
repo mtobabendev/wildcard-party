@@ -23,8 +23,8 @@ test('free subscriptions require login, prior approval, exact creator and explic
  assert.equal((await call('POST','erica',{action:'unsubscribe'})).data.allowed,false)
  assert.equal((await call('GET')).data.reason,'subscription-required')
 })
-test('nine distinct identified service inboxes, bounded messages and strict actions',()=>{
- assert.equal(new Set(Object.values(CREATOR_BOTS).map(x=>x.id)).size,9)
+test('ten distinct identified service inboxes, bounded messages and strict actions',()=>{
+ assert.equal(new Set(Object.values(CREATOR_BOTS).map(x=>x.id)).size,10)
  for(const area of Object.keys(CREATOR_BOTS)){
   assert.match(welcomeMessage(area),/Automated creator welcome/)
   assert.match(welcomeMessage(area),new RegExp('/'+area+'/after-hours'))

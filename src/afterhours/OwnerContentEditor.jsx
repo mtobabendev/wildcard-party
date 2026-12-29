@@ -6,7 +6,7 @@ import { emptyContent, emptyOrbitCards, emptyMagazine, magazineSlots, magazineSt
 import { STRIPAGRAM_POST_DEFAULTS, STRIPAGRAM_REACTIONS } from './stripagramModel.js'
 import { BUILTIN_POSTS } from './builtinPosts.js'
 import { CATALOG_AREAS, CATALOG_SURFACES, createCatalog, parseCatalog, restoreDraft } from './catalogBackup.js'
-const AREAS=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling']
+const AREAS=['penny','kandy','ashley','lucy','erica','beth','jenna','annie','ling','jenn']
 const api=(area,surface)=>'/api/afterhours/creator-content?area='+area+'&surface='+surface
 function AttachmentPricing({area,item}) {
   if(!item||!['image/','video/'].some(type=>item.type.startsWith(type)))return null
@@ -165,8 +165,8 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
     <p><a href={'/afterhours-members.html?area='+area} target="_blank" rel="noopener noreferrer">Manage collections (move or remove)</a>{' · '}<a href={strip?'/stripagram/?profile='+area:'https://www.wildcarddev.com/'+area+'/after-hours'} target="_blank" rel="noopener noreferrer">Open creator page</a></p>
     <details style={{margin:'12px 0'}}>
       <summary>Portable catalog backup / restore</summary>
-      <p>Export all eighteen saved layouts and filename references to a local JSON file. Media bytes and account credentials are not included. This is not an atomic database snapshot. Import never saves automatically.</p>
-      <button type="button" disabled={catalogBusy||busy||!ready} onClick={exportCatalog}>Export eighteen saved layouts</button>{' '}
+      <p>Export all twenty saved layouts and filename references to a local JSON file. Media bytes and account credentials are not included. This is not an atomic database snapshot. Import never saves automatically.</p>
+      <button type="button" disabled={catalogBusy||busy||!ready} onClick={exportCatalog}>Export twenty saved layouts</button>{' '}
       <label>Load catalog file <input type="file" accept=".json,application/json" disabled={catalogBusy||busy} onChange={readCatalog}/></label>{' '}
       <button type="button" disabled={!catalog||!ready||catalogBusy||busy} onClick={loadCatalogDraft}>Load selected page as draft</button>
       <p role="status" style={{overflowWrap:'anywhere'}}>{catalogStatus}</p>

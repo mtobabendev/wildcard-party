@@ -51,6 +51,7 @@ export const BUILTIN_POSTS = {
   "beth": [{"id":"spotlight","title":"Meet Beth","body":"Beth is Penny’s intern at WildCard DEV. Follow her creative work and behind-the-scenes updates."}],
   "jenna": [{"id":"spotlight","title":"Meet Jenna","body":"Jenna is Penny’s administrative assistant at WildCard DEV. Follow her office updates and creative projects."}],
   "annie": [{"id":"spotlight","title":"Meet Annie","body":"Annie is Erica’s administrative assistant at WildCard DEV. Follow her IT team updates and creative projects."}],
-  "ling": [{"id":"spotlight","title":"Meet Ling","body":"Ling is Erica’s head server technician at WildCard DEV. Follow her server-room updates and creative projects."}]
+  "ling": [{"id":"spotlight","title":"Meet Ling","body":"Ling is Erica’s head server technician at WildCard DEV. Follow her server-room updates and creative projects."}],
+  "jenn": [{"id":"spotlight","title":"Meet Jenn","body":"Explore original AI animations, HeroClix-inspired characters and creative artwork."}]
 }
 export const builtinPostIds = area => (BUILTIN_POSTS[area] || []).map(p=>p.id)
