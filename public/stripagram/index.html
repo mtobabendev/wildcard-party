@@ -173,6 +173,34 @@ body{background:var(--bg)}
 #messenger-frame-host{flex:1;min-height:0;display:flex}
 #messenger-frame-host iframe{width:100%;height:100%;min-height:0;border:0;display:block;flex:1;background:#100b20}
 @media(max-width:640px){#messenger-dialog{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding-bottom:env(safe-area-inset-bottom,0px)}.messenger-dialog-head{gap:6px;padding:8px}.messenger-dialog-head h2{font-size:12px}.messenger-dialog-head a{font-size:11px}}
+/* WildCard account relationship sheet: independent of creator access. */
+#profile .creator-toolbar{grid-template-columns:repeat(4,minmax(0,1fr))}
+#profile .profile-relationship[aria-expanded=true]{border-color:var(--rose);color:var(--gold)}
+#profile .profile-relationship:disabled{opacity:.6}
+@media(max-width:330px){#profile .creator-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#relationship-sheet{position:fixed;inset:auto 0 0;box-sizing:border-box;width:min(100%,520px);max-width:100%;margin:0 auto;max-height:88vh;max-height:88dvh;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;border:1px solid #ae72aa;border-bottom:0;border-radius:24px 24px 0 0;background:linear-gradient(150deg,#28172f,#170e20 70%);color:var(--text);box-shadow:0 -12px 48px #08051088}
+#relationship-sheet[open]{animation:relationship-enter .23s cubic-bezier(.2,.8,.2,1) both}
+#relationship-sheet::backdrop{background:#09060baf;backdrop-filter:none}
+@keyframes relationship-enter{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#relationship-sheet[open]{animation:none}}
+.relationship-sheet-header{position:relative;padding:8px 4px 12px;border-bottom:1px solid #74496688}
+.relationship-grip{height:25px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.relationship-grip::before{content:'';width:48px;height:4px;border-radius:8px;background:#c292bd}
+#relationship-title{margin:1px 42px 0;font:700 19px/1.25 Georgia,serif;color:#f7d3ea;overflow-wrap:anywhere}
+#relationship-close{position:absolute;right:0;top:27px;width:44px;height:44px;font-size:24px;border-radius:12px;color:var(--text)}
+.relationship-list{display:grid;gap:5px;padding:9px 0}
+.relationship-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%;min-height:48px;padding:8px 10px;border:1px solid transparent;border-radius:12px;color:var(--text);font:600 14px/1.3 system-ui}
+.relationship-row:hover,.relationship-row:focus-visible{background:#49284b;border-color:#a36a9c}
+.relationship-row[aria-pressed=true]{background:#462842;border-color:#ae72aa}
+.relationship-row:disabled{opacity:.5;cursor:not-allowed}
+.relationship-row-icon{font-size:21px;text-align:center;color:#ec9fd1}
+.relationship-row-state{font-size:12px;color:#e6c3dd;text-align:right}
+.relationship-row.unfollow{color:#ffb5c4;border-top:1px solid #74496688;border-radius:0 0 12px 12px}
+#relationship-status{margin:0 8px 5px;min-height:1.2em;font-size:12px;color:#e8c1d8}
+.relationship-feed-filters{display:flex;gap:7px;overflow:auto;padding:0 0 8px;scrollbar-width:thin}
+.relationship-feed-filters[hidden]{display:none}
+.relationship-feed-filters button{flex:none;min-height:44px;white-space:nowrap;border:1px solid #805174;border-radius:12px;padding:7px 12px;font-size:12px;color:var(--text)}
+.relationship-feed-filters [aria-pressed=true]{background:#47223d;color:var(--gold);border-color:#d49bbc}
 </style>
   <link rel="icon" type="image/x-icon" href="/wildcard-skull.ico" />
   <link rel="icon" type="image/png" sizes="64x64" href="/wildcard-skull.png" />
@@ -188,13 +216,13 @@ body{background:var(--bg)}
 <main class="center" id="main">
   <section class="discover-tools" id="discover-tools" aria-label="Discover posts and creators" hidden><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search posts and creators" placeholder="Search creators or posts"></label><div class="discover-categories" aria-label="Browse WildCard collections"><button type="button" data-view="stage">Stage</button><button type="button" data-view="vip">VIP</button><button type="button" data-view="backstage">Backstage</button></div></section>
   <section class="spotlights" id="stories" aria-label="Creator profiles"></section>
-  <section id="profile" hidden></section><div class="section-title"><h2 id="heading">Home</h2><span id="count" aria-live="polite">Demo posts</span></div><section id="feed" aria-label="Demo posts"></section>
+  <section id="profile" hidden></section><div class="section-title"><h2 id="heading">Home</h2><span id="count" aria-live="polite">Demo posts</span></div><div id="relationship-feed-filters" class="relationship-feed-filters" aria-label="Feed preferences" hidden></div><section id="feed" aria-label="Demo posts"></section>
   <p class="footer-note">STRIPAGRAM · WildCard DEV creative community. Demo applause and guest interactions are staged; signed-in comments and reactions on published posts are saved.</p>
 </main>
 <aside class="aside" aria-label="Suggested creators"><h2>Discover creators</h2><div class="suggestion-list" id="suggestions"></div><p class="side-note">WildCard DEV creative community</p></aside>
 </div>
 <nav class="bottom" id="bottom" aria-label="Mobile navigation"></nav>
-<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div class="modal-content" id="modal-content"></div></dialog><div class="toast" id="toast" role="status" hidden></div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div class="modal-content" id="modal-content"></div></dialog><dialog id="relationship-sheet" aria-labelledby="relationship-title"><header class="relationship-sheet-header"><div id="relationship-grip" class="relationship-grip" aria-hidden="true"></div><h2 id="relationship-title"></h2><button type="button" id="relationship-close" aria-label="Close follow settings">×</button></header><div class="relationship-list" id="relationship-list"></div><p id="relationship-status" role="status"></p></dialog><div class="toast" id="toast" role="status" hidden></div>
 <dialog id="messenger-dialog" aria-labelledby="messenger-title"><header class="messenger-dialog-head"><h2 id="messenger-title">♠ WILDCARD MESSENGER</h2><a id="messenger-full" href="/?app=messenger" target="_blank" rel="noopener noreferrer">Open full Messenger</a><button id="messenger-close" type="button" aria-label="Close Messenger" autofocus>×</button></header><p id="messenger-status" role="status">Opening WildCard Messenger…</p><div id="messenger-frame-host"></div></dialog>
 <script src="/static/stripagram-viewport.js"></script>
 <script>
@@ -270,6 +298,93 @@ async function requestEngagement(p,action){
 function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function button(txt,cls,fn,label){const e=node('button',cls,txt);e.type='button';if(label)e.setAttribute('aria-label',label);e.onclick=fn;return e}
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
+// Viewer follows are private account preferences, not After Hours subscriptions.
+const relationshipSheet=$('relationship-sheet'),relationships=new Map();
+let relationshipStatus='loading',relationshipPending=false,relationshipArea=null,relationshipFilter='all',relationshipOpener=null;
+const relationshipFor=who=>relationships.get(who)||{};
+async function relationshipRequest(patch){
+ const r=await fetch('/api/stripagram/relationships',{credentials:'same-origin',cache:'no-store',...(patch?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)}:{})});
+ const data=await r.json().catch(()=>null);if(!r.ok||!data)throw Error(data?.error||'Follow settings are unavailable.');return data
+}
+async function loadRelationships(){
+ relationshipStatus='loading';syncRelationshipControl();
+ try{
+  if(!await sessionReady){relationshipStatus='guest';return}
+  const data=await relationshipRequest();if(!data.relationships||typeof data.relationships!=='object')throw Error('Follow settings unavailable.');
+  for(const who of Object.keys(people)){const state=data.relationships[who];if(!state||typeof state.following!=='boolean')throw Error('Follow settings unavailable.');relationships.set(who,state)}
+  relationshipStatus='ready';
+ }catch{relationshipStatus='error'}
+ finally{syncRelationshipControl();if(['home','reels'].includes(view)&&relationshipStatus==='ready')renderFeed()}
+}
+function syncRelationshipControl(){
+ const b=document.querySelector('#profile .profile-relationship');if(!b)return;
+ const who=b.dataset.creator,s=relationshipFor(who);
+ b.disabled=relationshipStatus==='loading'||relationshipPending;
+ b.textContent=relationshipStatus==='loading'?'Loading…':relationshipStatus==='guest'?'Sign in to follow':relationshipStatus==='error'?'Retry follow':s.following?'Following ▾':'Follow';
+ b.className='profile-relationship '+(s.following?'outline':'primary');
+ b.setAttribute('aria-expanded',String(relationshipSheet.open&&relationshipArea===who));
+ b.setAttribute('aria-haspopup','dialog');
+}
+function relationshipControl(who){
+ const b=button('Loading…','profile-relationship primary',async()=>{
+  if(relationshipStatus==='guest'){location.href='/?app=messenger';return}
+  if(relationshipStatus==='error'){await loadRelationships();return}
+  if(relationshipStatus!=='ready'||relationshipPending)return;
+  if(relationshipFor(who).following){openRelationshipSheet(who,b);return}
+  await saveRelationship(who,'following',true)
+ });b.dataset.creator=who;b.disabled=true;return b
+}
+function openRelationshipSheet(who,opener){
+ relationshipArea=who;relationshipOpener=opener;$('relationship-title').textContent=people[who].name;
+ $('relationship-status').textContent='';renderRelationshipSheet();relationshipSheet.showModal();syncRelationshipControl();$('relationship-close').focus({preventScroll:true})
+}
+function renderRelationshipSheet(){
+ const root=$('relationship-list'),s=relationshipFor(relationshipArea);root.replaceChildren();
+ function row(key,label,icon,enabled=true,description=''){
+  const active=Boolean(s[key]),b=button('','relationship-row',()=>saveRelationship(relationshipArea,key,!active));
+  b.dataset.relationshipKey=key;b.setAttribute('aria-pressed',String(active));
+  b.disabled=relationshipPending||!enabled;
+  const symbol=node('span','relationship-row-icon',icon);symbol.setAttribute('aria-hidden','true');
+  b.append(symbol,node('span','',label),node('span','relationship-row-state',enabled?(active?'On':'Off'):'No inbox'));if(description)b.title=description;root.append(b)
+ }
+ row('closeFriend','Close Friends','✧');row('favorite','Favorites','☆');
+ row('mutePosts','Mute posts','◫');row('muteReels','Mute reels','▷');
+ row('muteNotifications','Mute inbox notifications','♧',s.inboxAvailable,'Mute notifications from this creator inbox');
+ row('restricted','Restrict creator inbox','⊘',s.inboxAvailable,'Restrict this creator conversation and suppress its updates');
+ const unfollow=button('','relationship-row unfollow',()=>saveRelationship(relationshipArea,'following',false));
+ unfollow.dataset.relationshipKey='unfollow';unfollow.disabled=relationshipPending;const icon=node('span','relationship-row-icon','−');icon.setAttribute('aria-hidden','true');unfollow.append(icon,node('span','','Unfollow'));root.append(unfollow)
+}
+async function saveRelationship(who,key,value){
+ if(relationshipPending||relationshipStatus!=='ready')return;
+ relationshipPending=true;syncRelationshipControl();if(relationshipSheet.open){$('relationship-status').textContent='Saving…';renderRelationshipSheet()}
+ try{
+  const data=await relationshipRequest({area:who,key,value});if(typeof data.relationship?.following!=='boolean')throw Error('Follow settings could not be saved.');
+  relationships.set(who,data.relationship);
+  if(relationshipSheet.open&&relationshipArea===who){$('relationship-status').textContent='Saved';if(key==='following'&&!value)relationshipSheet.close()}
+  if(key==='following')toast(value?'Following '+people[who].name:'Unfollowed '+people[who].name);
+  if(['home','reels'].includes(view))renderFeed()
+ }catch(error){if(relationshipSheet.open)$('relationship-status').textContent=error.message;else toast(error.message)}
+ finally{relationshipPending=false;syncRelationshipControl();if(relationshipSheet.open)renderRelationshipSheet()}
+}
+$('relationship-close').onclick=()=>relationshipSheet.close();
+relationshipSheet.addEventListener('click',e=>{if(e.target!==relationshipSheet)return;const r=relationshipSheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)relationshipSheet.close()});
+relationshipSheet.addEventListener('close',()=>{
+ syncRelationshipControl();const target=relationshipOpener?.isConnected?relationshipOpener:document.querySelector('#profile .profile-relationship');target?.focus({preventScroll:true});relationshipOpener=null;relationshipArea=null
+});
+const grip=$('relationship-grip');let sheetStart=null;
+grip.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;sheetStart={id:e.pointerId,x:e.clientX,y:e.clientY};grip.setPointerCapture(e.pointerId)});
+grip.addEventListener('pointerup',e=>{if(sheetStart?.id!==e.pointerId)return;const dx=e.clientX-sheetStart.x,dy=e.clientY-sheetStart.y;sheetStart=null;if(dy>60&&dy>Math.abs(dx)*1.25)relationshipSheet.close()});
+grip.addEventListener('pointercancel',()=>{sheetStart=null});
+function relationshipFeed(items,scope){
+ if(relationshipStatus!=='ready'||query||!['home','reels'].includes(scope))return items;
+ return items.filter(p=>{const s=relationshipFor(p.who);return !(isReel(p)?s.muteReels:s.mutePosts)&&(relationshipFilter==='all'||Boolean(s[relationshipFilter]))})
+}
+function renderRelationshipFilters(){
+ const root=$('relationship-feed-filters');root.hidden=relationshipStatus!=='ready'||!['home','reels'].includes(view)||Boolean(query);root.replaceChildren();if(root.hidden)return;
+ for(const [key,label] of [['all','All'],['following','Following'],['favorite','Favorites'],['closeFriend','Close Friends']]){
+  const b=button(label,'',()=>{relationshipFilter=key;renderFeed()});b.setAttribute('aria-pressed',String(relationshipFilter===key));root.append(b)
+ }
+}
 function publicDirectorMedia(who,cls){const p=people[who];if(!p?.intro)return null;const v=node('video',cls);v.poster=p.poster;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';v.autoplay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;decorativeSource(v,p.intro);return v}
 function avatar(who){const p=people[who],e=node('span','portrait '+p.className),asset=assetNode(who,managed.get(who)?.content.avatarId,'managed-avatar');e.append(asset||publicDirectorMedia(who,'managed-avatar')||document.createTextNode(p.mark));return e}
 function ring(who){const e=node('span','ring');e.append(avatar(who));return e}
@@ -372,7 +487,7 @@ function bindReelGesture(surface,handle){
 const REEL_REACTIONS=[['😂','Laugh'],['😮','Wow'],['😍','Love'],['😢','Sad'],['👏','Applause'],['🔥','Fire'],['🍆','Eggplant'],['🤯','Mind blown']];
 function openSocialPost(p,repostedBy){
  if(!isReel(p)){showModal(p.title,postCard(p,repostedBy));return}
- const candidates=(repostedBy?creatorReposts(repostedBy):view==='reels'?globalReels():sessionPosts().filter(item=>item.who===p.who)).filter(isReel);
+ const candidates=(repostedBy?creatorReposts(repostedBy):view==='reels'?relationshipFeed(globalReels(),'reels'):sessionPosts().filter(item=>item.who===p.who)).filter(isReel);
  const queue=[...new Map(candidates.map(item=>[keyOf(item),item])).values()];
  let index=queue.findIndex(item=>keyOf(item)===keyOf(p));if(index<0){queue.unshift(p);index=0}
  function step(delta){const next=index+delta;if(next<0||next>=queue.length)return;index=next;show(true)}
@@ -549,7 +664,7 @@ function renderProfile(){
  info.append(node('h2','',p.name),node('div','profile-handle','@'+p.handle),node('div','profile-role',p.role));top.append(profileAvatar(person,top),info);
  const stats=node('div','stats');for(const [n,label] of [[ownPosts.length,'posts'],[ownPosts.filter(isReel).length,'reels'],[followingFor(person).length,'following']]){const s=label==='following'?button('','following-control',()=>showFollowing(person),'View '+p.name+' following'):node('span');s.append(node('b','',n),document.createTextNode(label));stats.append(s)}info.append(stats);
  card.append(top,node('p','',p.bio),node('small','',managed.has(person)?'Member profile · Owner managed':'Public demo · Sign in for member content'));
- const controls=node('div','creator-toolbar'),msg=node('a','primary profile-message','Messages');msg.href='/?app=messenger&creator='+encodeURIComponent(person);msg.setAttribute('aria-label','Open '+p.name+' automated inbox');const mode=button(profileMode==='grid'?'List view':'Grid view','outline',()=>{profileMode=profileMode==='grid'?'list':'grid';renderProfile();renderFeed()},profileMode==='grid'?'Show post list':'Show media grid');controls.append(msg,button('Share','outline',()=>{const u=new URL('/stripagram/',location.origin);u.searchParams.set('profile',person);const share={title:p.name+' · Stripagram',url:u.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(u.href).then(()=>toast('Profile link copied')).catch(()=>{})},'Share profile'),mode);card.append(controls);const vip=node('a','profile-vip-link','♠ '+p.name.split(' ')[0]+' VIP channel');vip.href='/?app=messenger&view=vip&area='+encodeURIComponent(person);card.append(vip);const after=node('a','profile-vip-link',p.name.split(' ')[0]+' After Hours');after.href='https://www.wildcarddev.com/'+encodeURIComponent(person)+'/after-hours';after.style.marginLeft='8px';card.append(after);
+ const controls=node('div','creator-toolbar'),msg=node('a','primary profile-message','Messages');msg.href='/?app=messenger&creator='+encodeURIComponent(person);msg.setAttribute('aria-label','Open '+p.name+' automated inbox');const mode=button(profileMode==='grid'?'List view':'Grid view','outline',()=>{profileMode=profileMode==='grid'?'list':'grid';renderProfile();renderFeed()},profileMode==='grid'?'Show post list':'Show media grid');controls.append(relationshipControl(person),msg,button('Share','outline',()=>{const u=new URL('/stripagram/',location.origin);u.searchParams.set('profile',person);const share={title:p.name+' · Stripagram',url:u.href};if(navigator.share){navigator.share(share).catch(()=>{});return}navigator.clipboard?.writeText(u.href).then(()=>toast('Profile link copied')).catch(()=>{})},'Share profile'),mode);card.append(controls);const vip=node('a','profile-vip-link','♠ '+p.name.split(' ')[0]+' VIP channel');vip.href='/?app=messenger&view=vip&area='+encodeURIComponent(person);card.append(vip);const after=node('a','profile-vip-link',p.name.split(' ')[0]+' After Hours');after.href='https://www.wildcarddev.com/'+encodeURIComponent(person)+'/after-hours';after.style.marginLeft='8px';card.append(after);
  const rail=node('div','creator-rail');rail.setAttribute('aria-label','Explore WildCard creators');for(const who of Object.keys(people).filter(who=>who!==person)){const b=button('','',()=>profile(who),'Visit '+people[who].name);b.append(staticRing(who),node('span','',people[who].name.split(' ')[0]));rail.append(b)}card.append(rail);
  const tabs=node('div','profile-tabs');tabs.setAttribute('role','tablist');const g=node('div','gallery');g.setAttribute('role','tabpanel');g.hidden=profileMode!=='grid';
  for(const [id,label,icon] of [['posts','Posts','grid'],['reels','Reels','reel'],['reposts','Reposts','repost']]){const b=button('','',()=>{profileTab=id;renderProfile();renderFeed()},label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(profileTab===id));b.append(socialIcon(icon),node('span','',label));tabs.append(b)}
@@ -562,7 +677,7 @@ function renderProfile(){
  // Feature clips still use the existing viewport controller, and remain accessible below the media grid.
  const feature=node('details','profile-feature');feature.append(node('summary','','Profile highlights'));const mediaWrap=node('div','profile-feature-content');feature.append(mediaWrap);
  feature.addEventListener('toggle',()=>{if(!feature.open){mediaWrap.replaceChildren();return}const cover=profileCover(person,config),video=assetNode(person,config?.profileVideoId,'managed-profile-video',true)||publicDirectorMedia(person,'managed-profile-video');if(cover)mediaWrap.append(cover);if(video){if(person==='kandy'&&video.tagName==='VIDEO')video.classList.add('kandy-profile-feature');mediaWrap.append(video)}});
- if(!['beth','jenna','annie','ling','jenn'].includes(person)||config?.bannerId||config?.coverVideoId||config?.profileVideoId)card.append(feature);root.append(card)
+ if(!['beth','jenna','annie','ling','jenn'].includes(person)||config?.bannerId||config?.coverVideoId||config?.profileVideoId)card.append(feature);root.append(card);syncRelationshipControl()
 }
 function render(){renderNav();renderProfile();renderFeed()}
 
@@ -577,12 +692,13 @@ function renderActivity(){
  root.append(list,node('p','side-note','Activity shows interactions viewed in this session.'))
 }
 function renderFeed(){
- $('discover-tools').hidden=view!=='discover';$('stories').hidden=!['home','discover'].includes(view)||!!query;const gridOnly=view==='profile'&&profileMode==='grid'&&!query;document.querySelector('.section-title').hidden=gridOnly;$('feed').hidden=gridOnly;
+ renderRelationshipFilters(); $('discover-tools').hidden=view!=='discover';$('stories').hidden=!['home','discover'].includes(view)||!!query;const gridOnly=view==='profile'&&profileMode==='grid'&&!query;document.querySelector('.section-title').hidden=gridOnly;$('feed').hidden=gridOnly;
  if(gridOnly){$('heading').textContent=people[person].name+' · '+(profileTab==='reels'?'Reels':profileTab==='reposts'?'Reposts':'Posts');$('feed').replaceChildren();return}
  const labels={home:'Home',reels:'Reels',discover:'Discover',activity:'Activity',stage:'Stage posters',vip:'VIP lounge',backstage:'Backstage',saved:'Saved & session reposts',profile:people[person].name+' · '+(profileTab==='reels'?'Reels':profileTab==='reposts'?'Reposts':'Posts')};
  if(view==='activity'){$('heading').textContent=labels[view];$('feed').replaceChildren();renderActivity();return}
  $('heading').textContent=query?'Search results':labels[view];const shared=view==='profile'&&person==='erica'&&!query&&profileTab!=='reposts';
- const items=view==='reels'?globalReels():!query&&view==='profile'&&profileTab==='reposts'?creatorReposts(person):(['saved','profile'].includes(view)?sessionPosts():allPosts()).filter(p=>(!p.reel||shared||view==='saved'||view==='discover'||Boolean(query))&&(query||view==='home'||view==='discover'||(view==='profile'&&p.who===person&&(profileTab!=='reels'||isReel(p)))||(view==='saved'&&(saved.has(keyOf(p))||sessionReposts.has(keyOf(p))))||p.type===view)&&(!query||[p.title,p.caption,p.place,people[p.who].name,people[p.who].handle].join(' ').toLowerCase().includes(query)));
+ let items=view==='reels'?globalReels():!query&&view==='profile'&&profileTab==='reposts'?creatorReposts(person):(['saved','profile'].includes(view)?sessionPosts():allPosts()).filter(p=>(!p.reel||shared||view==='saved'||view==='discover'||Boolean(query))&&(query||view==='home'||view==='discover'||(view==='profile'&&p.who===person&&(profileTab!=='reels'||isReel(p)))||(view==='saved'&&(saved.has(keyOf(p))||sessionReposts.has(keyOf(p))))||p.type===view)&&(!query||[p.title,p.caption,p.place,people[p.who].name,people[p.who].handle].join(' ').toLowerCase().includes(query)));
+ items=relationshipFeed(items,view);
  const total=items.length;$('count').textContent=total+' '+(total===1?'post':'posts');$('feed').replaceChildren();
  if(view==='discover'&&query){const matches=Object.keys(people).filter(who=>[people[who].name,people[who].handle,people[who].role].join(' ').toLowerCase().includes(query));if(matches.length){const creators=node('section','suggestion-list');creators.setAttribute('aria-label','Matching creators');creators.append(node('h3','','Creators'));for(const who of matches){const b=button('','suggestion-row',()=>profile(who),'View '+people[who].name+' profile'),copy=node('span');copy.append(node('strong','',people[who].name),node('small','','@'+people[who].handle));b.append(staticRing(who),copy);creators.append(b)}$('feed').append(creators)}}
  if(!total)$('feed').append(node('p','empty',query?'No matching posts.':'Nothing here yet. Explore the main floor.'));
@@ -594,6 +710,7 @@ async function loadManaged(){
  for(const [who,d] of managed){people[who]={...people[who],...d.content.profile};posts=posts.filter(p=>p.who!==who).concat(d.content.posts.map(p=>({...p,who,caption:p.body})))}
  if(managed.size){renderStories();render()}
 }
+loadRelationships();
 loadManaged().then(()=>{const requested=new URLSearchParams(location.search).get('post');const item=sessionPosts().find(p=>p.who===requestedProfile&&p.id===requested);if(item)openSocialPost(item)})
 })();
 </script>
