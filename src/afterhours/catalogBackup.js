@@ -8,7 +8,7 @@ function mediaList(value){
  if(!Array.isArray(value)||value.length>1000)throw Error('Invalid media inventory.')
  const ids=new Set()
  return value.map(m=>{
-  if(!m||typeof m.id!=='string'||!uuid.test(m.id)||ids.has(m.id)||typeof m.name!=='string'||!m.name||m.name.length>180||typeof m.type!=='string'||! /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm))$/.test(m.type))throw Error('Invalid or duplicate inventory entry.')
+  if(!m||typeof m.id!=='string'||!uuid.test(m.id)||ids.has(m.id)||typeof m.name!=='string'||!m.name||m.name.length>180||typeof m.type!=='string'||! /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm)|audio\/mpeg)$/.test(m.type))throw Error('Invalid or duplicate inventory entry.')
   ids.add(m.id)
   return {id:m.id,name:m.name,type:m.type}
  })
@@ -25,7 +25,7 @@ export function parseCatalog(value){
   const content=normalize(page.surface,page.content,page.area)
   if(!content)throw Error('Invalid layout for '+key)
   const media=mediaList(page.media)
-  if(!contentMediaValid(content,media))throw Error('Backup has unresolved media references for '+key+'.')
+  if(!contentMediaValid(content,media,{allowAudio:page.surface==='stripagram'}))throw Error('Backup has unresolved media references for '+key+'.')
   return {area:page.area,surface:page.surface,content,media}
  })
  return {format:'wildcard-catalog',version:1,pages}
@@ -62,6 +62,6 @@ export function restoreDraft(catalog,area,surface,currentMedia){
  }
  if(failures.size)throw Error('Resolve media before restoring: '+[...failures].join('; '))
  const checked=normalize(surface,draft,area)
- if(!checked||!contentMediaValid(checked,current))throw Error('Restored draft failed validation.')
+ if(!checked||!contentMediaValid(checked,current,{allowAudio:surface==='stripagram'}))throw Error('Restored draft failed validation.')
  return checked
 }

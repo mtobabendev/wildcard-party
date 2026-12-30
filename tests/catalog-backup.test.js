@@ -28,3 +28,25 @@ test('post IDs preserved and original unmodified',()=>{
  const result=restoreDraft(c,'penny','afterhours',[{...item,id:replacement}])
  assert.equal(result.posts[0].id,third);assert.equal(result.posts[0].mediaId,replacement);assert.equal(result.orbitCards[0],replacement);assert.equal(p.content.bannerId,id)
 })
+
+const song={id:replacement,name:'sample.mp3',type:'audio/mpeg'}
+test('all twenty layouts export and restore with MP3 inventory',()=>{
+ const pages=fixture().pages.map(p=>({...p,media:[...p.media,song]}))
+ const backup=createCatalog(pages)
+ assert.equal(backup.pages.length,20)
+ assert.deepEqual(parseCatalog(JSON.parse(JSON.stringify(backup))),backup)
+ assert.equal(restoreDraft(backup,'penny','afterhours',[item,song]).bannerId,id)
+})
+test('Stripagram audio post restores to matching replacement without relaxing After Hours or image rules',()=>{
+ const pages=fixture().pages.map(p=>({...p,media:[...p.media,song]}))
+ const p=pages.find(p=>p.area==='kandy'&&p.surface==='stripagram')
+ p.content.posts=[{id:third,title:'Sample',body:'',mediaId:replacement,link:'',place:'Main Stage',type:'stage',subtitle:'',mark:'K',spot:'#653b94',likes:0}]
+ const backup=createCatalog(pages)
+ const newSong={...song,id:'44444444-4444-4444-8444-444444444444'}
+ assert.equal(restoreDraft(backup,'kandy','stripagram',[item,newSong]).posts[0].mediaId,newSong.id)
+ const invalid=structuredClone(pages)
+ invalid.find(p=>p.area==='kandy'&&p.surface==='afterhours').content.posts=[{id:third,title:'Sample',body:'',mediaId:replacement,link:''}]
+ assert.throws(()=>createCatalog(invalid),/unresolved media/)
+ p.content.bannerId=replacement
+ assert.throws(()=>createCatalog(pages),/unresolved media/)
+})
