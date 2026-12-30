@@ -1,5 +1,6 @@
 import { verifyR2ReadTicket } from '../../lib/afterhours-r2-ticket.js'
 import { verifyR2UploadTicket } from '../../lib/afterhours-r2-upload.js'
+import { creatorLayoutRoute } from '../../lib/creator-layout-files.js'
 
 const ORIGINS = new Set(['https://wildcarddev.com','https://www.wildcarddev.com','https://party.wildcarddev.com'])
 function headersFor(request) {
@@ -36,6 +37,7 @@ export default {
   async fetch(request,env) {
     const headers=headersFor(request)
     const url=new URL(request.url)
+    if(url.pathname==='/creator-layout')return creatorLayoutRoute(request,env)
     if(url.pathname==='/upload'){
       const origin=request.headers.get('Origin')
       if(origin&&!ORIGINS.has(origin))return new Response(null,{status:403,headers})
@@ -102,3 +104,4 @@ export default {
     }
   }
 }
+
