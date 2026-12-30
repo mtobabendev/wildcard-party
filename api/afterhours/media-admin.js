@@ -68,20 +68,6 @@ export default async function handler(req, res) {
     const account = managerBrowser ? browserAccount : pairedAccount
     if (!managerBrowser && !isOwner(account, process.env)) return res.status(403).json({ error: 'Owner only.' })
 
-    // Only the currently authenticated Owner browser can run this exact recovery set.
-    if (body.action === 'recover-original') {
-      if (!ownerBrowser || !req.headers.origin || !String(req.headers['content-type']||'').toLowerCase().startsWith('application/json')) return res.status(403).json({error:'Owner browser JSON request required.'})
-      const {RECOVERY_TARGETS}=await import('../../lib/afterhours-restore-originals.js')
-      if(!Number.isInteger(body.index)||body.index<0||body.index>=RECOVERY_TARGETS.length)return res.status(400).json({error:'Invalid recovery target.'})
-      const {restoreApprovedOriginal}=await import('../../lib/afterhours-media.js')
-      try{return res.status(200).json(await restoreApprovedOriginal(body.index))}
-      catch(error){
-        // Redact provider errors, secrets and signed URLs. Machine-readable stage only.
-        console.error('approved private media recovery stopped',error?.code==='RECOVERY_NOT_VERIFIED'?'verification': 'provider')
-        return res.status(503).json({error:error?.code==='RECOVERY_NOT_VERIFIED'?error.message:'Source or destination storage unavailable; no catalog change.'})
-      }
-    }
-
     // Gallery moves require the Owner browser, never a workstation upload token.
     if (body.action === 'move') {
       if (!managerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
