@@ -139,6 +139,24 @@ export default function OwnerMedia({ owner = true }) {
     }
   }
 
+  async function recoverApprovedOriginals() {
+    if(busy||!owner)return
+    setBusy(true)
+    setMessage('Checking approved source and destination objects…')
+    let restored=0,verified=0
+    try {
+      for(let index=0;index<11;index++){
+        setMessage('Recovering original '+(index+1)+' of 11…')
+        const result=await api({action:'recover-original',index})
+        if(!result.ok||!['restored','already-verified'].includes(result.status))throw new Error('Recovery not verified.')
+        if(result.status==='restored')restored++
+        verified++
+      }
+      setMessage('Recovery complete: '+verified+'/11 byte-for-byte verified; '+restored+' restored, '+(verified-restored)+' already verified.')
+    }catch(error){setMessage('Recovery stopped after '+verified+'/11 verified: '+error.message)}
+    finally{setBusy(false);setMediaRevision(value=>value+1)}
+  }
+
   async function pairWorkstation() {
     setPairingBusy(true)
     try {
@@ -227,6 +245,11 @@ export default function OwnerMedia({ owner = true }) {
         <button type="button" onClick={() => navigator.clipboard.writeText(pairingToken).then(() => setPairingStatus('Copied.')).catch(() => setPairingStatus('Select and copy the key manually.'))}>Copy key</button></div>}
       <p>Never share workstation keys in chat or logs. Pair locally using scripts/afterhours-upload.ps1 -Pair.</p>
       {pairingStatus && <p role="status">{pairingStatus}</p>}
+    </details>
+    <details style={{ marginTop: 20 }}>
+      <summary>Recover eleven verified missing originals</summary>
+      <p>Copy only the audited missing originals to their existing private keys, without changing the catalog or overwriting files.</p>
+      <button type="button" disabled={busy} onClick={recoverApprovedOriginals}>Recover and verify eleven originals</button>
     </details>
     <details style={{ marginTop: 20 }}>
       <summary>Advanced: import 39 existing Penny media files</summary>
