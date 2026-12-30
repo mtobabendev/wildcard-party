@@ -61,7 +61,7 @@ test('signed-in mobile follow sheet opens at bottom, persists settings, dismisse
   const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()')
   const follow='.profile-relationship',sheet='#relationship-sheet',row=key=>'[data-relationship-key="'+key+'"]'
   const waitText=(selector,txt)=>until(()=>evaluate('document.querySelector('+JSON.stringify(selector)+')?.textContent.includes('+JSON.stringify(txt)+')'),txt)
-  const waitOpen=open=>until(()=>evaluate("document.querySelector('#relationship-sheet').open==="+open),'sheet open='+open)
+  const waitOpen=open=>until(()=>evaluate("document.querySelector('#relationship-sheet').open==="+open+(open?'':" && document.querySelector('.profile-relationship').getAttribute('aria-expanded')==='false'")),'sheet open='+open)
   const setScreen=(width,height)=>call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true,screenWidth:width,screenHeight:height})
   const geometry=()=>evaluate("(()=>{const e=document.querySelector('#relationship-sheet'),r=e.getBoundingClientRect();return {bottom:r.bottom,screen:innerHeight,left:r.left,right:r.right,width:innerWidth,fit:e.scrollWidth<=e.clientWidth+1}})()")
   await call('Page.enable');await call('Network.enable');await call('Network.setBlockedURLs',{urls:['https://*']})
@@ -76,7 +76,7 @@ test('signed-in mobile follow sheet opens at bottom, persists settings, dismisse
    await click(row(key));await until(()=>evaluate('document.querySelector('+JSON.stringify(row(key))+')?.getAttribute("aria-pressed")==="true"&&!document.querySelector('+JSON.stringify(row(key))+').disabled'),key)
   }
   await call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await waitOpen(false)
-  assert.equal(await evaluate('document.activeElement.classList.contains("profile-relationship")'),true)
+  await until(()=>evaluate('document.activeElement.classList.contains("profile-relationship")'),'focus restored to Follow control')
   await call('Page.reload');await until(()=>evaluate("document.readyState==='complete'&&document.querySelector('.profile-relationship')?.textContent==='Following ▾'&&!document.querySelector('.profile-relationship').disabled"),'restored following');await click(follow);await waitOpen(true)
   for(const key of ['favorite','closeFriend','mutePosts','muteReels','muteNotifications','restricted'])assert.equal(await evaluate('document.querySelector('+JSON.stringify(row(key))+').getAttribute("aria-pressed")'),'true')
   await setScreen(240,430);await pause(300);g=await geometry();assert.ok(Math.abs(g.bottom-g.screen)<2&&g.fit,JSON.stringify(g))

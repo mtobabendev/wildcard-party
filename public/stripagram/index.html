@@ -222,7 +222,7 @@ body{background:var(--bg)}
 <aside class="aside" aria-label="Suggested creators"><h2>Discover creators</h2><div class="suggestion-list" id="suggestions"></div><p class="side-note">WildCard DEV creative community</p></aside>
 </div>
 <nav class="bottom" id="bottom" aria-label="Mobile navigation"></nav>
-<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div class="modal-content" id="modal-content"></div></dialog><dialog id="relationship-sheet" aria-labelledby="relationship-title"><header class="relationship-sheet-header"><div id="relationship-grip" class="relationship-grip" aria-hidden="true"></div><h2 id="relationship-title"></h2><button type="button" id="relationship-close" aria-label="Close follow settings">×</button></header><div class="relationship-list" id="relationship-list"></div><p id="relationship-status" role="status"></p></dialog><div class="toast" id="toast" role="status" hidden></div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div class="modal-content" id="modal-content"></div></dialog><dialog id="relationship-sheet" aria-labelledby="relationship-title" closedby="any"><header class="relationship-sheet-header"><div id="relationship-grip" class="relationship-grip" aria-hidden="true"></div><h2 id="relationship-title"></h2><button type="button" id="relationship-close" aria-label="Close follow settings">×</button></header><div class="relationship-list" id="relationship-list"></div><p id="relationship-status" role="status"></p></dialog><div class="toast" id="toast" role="status" hidden></div>
 <dialog id="messenger-dialog" aria-labelledby="messenger-title"><header class="messenger-dialog-head"><h2 id="messenger-title">♠ WILDCARD MESSENGER</h2><a id="messenger-full" href="/?app=messenger" target="_blank" rel="noopener noreferrer">Open full Messenger</a><button id="messenger-close" type="button" aria-label="Close Messenger" autofocus>×</button></header><p id="messenger-status" role="status">Opening WildCard Messenger…</p><div id="messenger-frame-host"></div></dialog>
 <script src="/static/stripagram-viewport.js"></script>
 <script>
@@ -367,7 +367,10 @@ async function saveRelationship(who,key,value){
  finally{relationshipPending=false;syncRelationshipControl();if(relationshipSheet.open)renderRelationshipSheet()}
 }
 $('relationship-close').onclick=()=>relationshipSheet.close();
-relationshipSheet.addEventListener('click',e=>{if(e.target!==relationshipSheet)return;const r=relationshipSheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)relationshipSheet.close()});
+// Native light-dismiss where supported; pointer fallback for older Android browsers.
+function outsideRelationshipSheet(e){const r=relationshipSheet.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom}
+relationshipSheet.addEventListener('pointerdown',e=>{if(e.target===relationshipSheet&&outsideRelationshipSheet(e)){e.preventDefault();relationshipSheet.close()}});
+relationshipSheet.addEventListener('click',e=>{if(e.target===relationshipSheet&&outsideRelationshipSheet(e))relationshipSheet.close()});
 relationshipSheet.addEventListener('close',()=>{
  syncRelationshipControl();const target=relationshipOpener?.isConnected?relationshipOpener:document.querySelector('#profile .profile-relationship');target?.focus({preventScroll:true});relationshipOpener=null;relationshipArea=null
 });
