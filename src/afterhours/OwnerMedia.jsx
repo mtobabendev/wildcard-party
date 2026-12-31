@@ -139,6 +139,27 @@ export default function OwnerMedia({ owner = true }) {
     }
   }
 
+  async function compactExactDuplicates() {
+    if (busy) return
+    setBusy(true)
+    setMessage('Checking duplicate storage…')
+    let count=0, bytes=0, failures=0
+    try {
+      const {candidates}=await api({action:'compact-candidates'})
+      if(!Array.isArray(candidates))throw Error('Duplicate inventory unavailable.')
+      for(let i=0;i<candidates.length;i++){
+        const {keepId,dropId,byteSize}=candidates[i]
+        setMessage('Comparing stored bytes '+(i+1)+'/'+candidates.length+'…')
+        try{
+          const result=await api({action:'compact-verify',keepId,dropId})
+          if(result.compacted){count++;bytes+=byteSize}
+        }catch{failures++}
+      }
+      setMessage(count+' duplicate objects consolidated; '+(bytes/1000000).toFixed(2)+' MB eligible for cleanup. All posts retained; physical duplicates not yet deleted.'+(failures?' '+failures+' checks failed and were left unchanged.':''))
+    }catch(error){setMessage('Storage check stopped: '+error.message)}
+    finally{setBusy(false);setMediaRevision(v=>v+1)}
+  }
+
   async function pairWorkstation() {
     setPairingBusy(true)
     try {
@@ -218,7 +239,7 @@ export default function OwnerMedia({ owner = true }) {
       <ul>{results.map((item, i) => <li key={i}>{item.name}: {item.status}{item.thumbnail?' · '+item.thumbnail:''}</li>)}</ul>
     </details>}
     <p style={{ marginTop: 20 }}>Member view: <a href={'/afterhours-members.html?area=' + area} target="_blank" rel="noopener noreferrer" style={{ color: '#ffb8e4' }}>Open {area}'s private galleries and reels</a></p>
-    {owner && <><details style={{ marginTop: 20 }}>
+    {owner && <><button type="button" disabled={busy} onClick={compactExactDuplicates}>Consolidate exact duplicate files</button><details style={{ marginTop: 20 }}>
       <summary>Advanced: optional workstation pairing</summary>
       <p>Only needed for automated laptop uploads. Browser uploads above require no pairing key.</p>
       <button type="button" disabled={pairingBusy} onClick={pairWorkstation}>Create workstation pairing key</button>{' '}
@@ -235,4 +256,3 @@ export default function OwnerMedia({ owner = true }) {
     </details></>}
   </section><OwnerContentEditor mediaRevision={mediaRevision} /></>
 }
-

@@ -63,6 +63,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ revoked })
     }
 
+    // Owner only: verify and consolidate identical private originals. No object deletion.
+    if(body.action==='compact-candidates'||body.action==='compact-verify'){
+      if(!ownerBrowser||!req.headers.origin)return res.status(403).json({error:'Owner browser required.'})
+      const {mediaFilesEnabled}=await import('../../lib/media-catalog-mode.js')
+      if(!mediaFilesEnabled())return res.status(409).json({error:'Private JSON catalog required.'})
+      const {mediaCatalogFiles}=await import('../../lib/media-catalog-files.js')
+      const {duplicateCandidates,identicalPrivateObjects}=await import('../../lib/private-media-compaction.js')
+      const catalog=mediaCatalogFiles()
+      if(body.action==='compact-candidates')return res.status(200).json({candidates:duplicateCandidates(await catalog.read())})
+      if(!validAccountId(body.keepId)||!validAccountId(body.dropId)||body.keepId===body.dropId)
+        return res.status(400).json({error:'Invalid duplicate pair.'})
+      const compacted=await catalog.consolidate(body.keepId,body.dropId,identicalPrivateObjects)
+      return res.status(200).json({compacted})
+    }
+
     // Existing Owner UI still uses its cookie. Automated local uploads
     // use a narrowly scoped 90-day credential valid ONLY in this API.
     const account = managerBrowser ? browserAccount : pairedAccount
