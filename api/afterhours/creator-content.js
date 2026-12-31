@@ -31,7 +31,7 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
     const own=await owner(user,process.env)
     if (req.method==='POST' && !own) return res.status(403).json({error:'Owner only.'})
     if (!own && !await grant(user.id,area)) return res.status(403).json({error:'Membership required.'})
-    const media=await list(area)
+    const media=await list(area,undefined,{includePrice:req.method==='GET'})
     if (req.method==='GET') {
       const result=await (strip?stripRead:read)(area)
       const byId=new Map(media.map(x=>[x.id,x.type]))
@@ -53,4 +53,5 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
  }
 }
 export default createContentHandler()
+
 

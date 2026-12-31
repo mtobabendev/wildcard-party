@@ -49,6 +49,13 @@ export default async function handler(req, res) {
     }
 
     stage=body.action
+    if(body.action==='seed-media-catalog'){
+      if(!ownerBrowser||!req.headers.origin)return res.status(403).json({error:'Owner browser required.'})
+      const {mediaCatalogMode}=await import('../../lib/media-catalog-mode.js')
+      if(mediaCatalogMode()!=='staging')return res.status(409).json({error:'Media catalog migration is not active.'})
+      const {seedMediaCatalog}=await import('../../lib/seed-media-catalog.js')
+      return res.status(200).json(await seedMediaCatalog())
+    }
     // Pairing and revocation always require the existing browser Owner
     // login. Scoped bearer credentials can NEVER mint more credentials.
     if (body.action === 'pair' || body.action === 'revoke-pairings') {
@@ -106,7 +113,7 @@ export default async function handler(req, res) {
       if (!area || (body.name != null && !validName(body.name))) {
         return res.status(400).json({ error: 'Invalid media metadata.' })
       }
-      const existing = body.name ? await mediaStage('catalog-check',()=>privateMediaByName(area, body.name)) : null
+      const existing = body.name ? await mediaStage('catalog-check',()=>privateMediaByName(area, body.name,{includePrice:false})) : null
       const exists=await mediaStage('storage-verify',()=>privateMediaAvailable(existing))
       return res.status(200).json({
         ok: true, area, exists, type: existing?.content_type || null,
@@ -155,4 +162,5 @@ export default async function handler(req, res) {
     return res.status(503).json(authorized?diagnostic:{error:'Private media session service unavailable.'})
   }
 }
+
 

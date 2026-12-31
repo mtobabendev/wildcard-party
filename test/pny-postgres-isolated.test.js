@@ -179,3 +179,36 @@ test('real PostgreSQL: PNY content prices, atomic gallery unlocks, ownership and
  await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:true})
  assert.equal((await call(unlocks,'GET',bc,null,{collection:'1'})).data.items.length,2)
 })
+
+test('real PostgreSQL: file-backed media keeps PennyCoin prices and debits atomic',async()=>{
+ const {seedPriceLedger,pricesForArea,assignMediaPrices,tombstoneMediaPrice}=await import('../lib/pny-media-prices.js')
+ const {changeAreaGrant}=await import('../lib/afterhours-access.js')
+ const {changeCreatorSubscription}=await import('../lib/creator-subscriptions.js')
+ const owner=await registerAccount({handle:'file_price_owner',displayName:'Test Owner',password:'test-file-owner'})
+ const buyer=await registerAccount({handle:'file_price_buyer',displayName:'Test Buyer',password:'test-file-buyer'})
+ const area='beth',a=randomUUID(),b=randomUUID()
+ const old=process.env.PARTY_MEDIA_CATALOG_FILES
+ process.env.PARTY_MEDIA_CATALOG_FILES='1'
+ try{
+  await seedPriceLedger([{id:a,area,state:'ready',pny_price:50},{id:b,area,state:'ready',pny_price:51}])
+  assert.deepEqual(await pricesForArea(area),{[a]:50,[b]:51})
+  await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:true})
+  await changeCreatorSubscription(buyer.id,area,{action:'subscribe',followups:false})
+  const store=await openWalletStore(),wallet=await store.get(buyer.id)
+  const action={game:'content-unlock',area},result={mediaIds:[a],cost:50}
+  const next={...wallet.state,balance:wallet.state.balance-50}
+  assert.ok(await store.commitContent(buyer.id,wallet.version,randomUUID(),action,result,next,[{id:a,price:50}]))
+  assert.equal((await store.get(buyer.id)).state.balance,6616)
+  assert.deepEqual(await store.ownedContent(buyer.id),[a])
+  assert.equal(await tombstoneMediaPrice(area,b),true)
+  assert.equal(await assignMediaPrices(area,[{id:a,price:99},{id:b,price:99}]),false)
+  assert.equal((await pricesForArea(area))[a],50)
+  const after=await store.get(buyer.id)
+  assert.equal(await store.commitContent(buyer.id,after.version,randomUUID(),action,{mediaIds:[b]}, {...after.state,balance:after.state.balance-51},[{id:b,price:51}]),undefined)
+  assert.equal((await store.get(buyer.id)).state.balance,6616)
+ }finally{
+  if(old===undefined)delete process.env.PARTY_MEDIA_CATALOG_FILES
+  else process.env.PARTY_MEDIA_CATALOG_FILES=old
+ }
+})
+
