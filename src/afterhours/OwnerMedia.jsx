@@ -161,21 +161,6 @@ export default function OwnerMedia({ owner = true }) {
     finally { setPairingBusy(false) }
   }
 
-  async function migrateCreatorLayouts() {
-    if (busy) return
-    setBusy(true)
-    let done=0
-    try{
-      for(const surface of ['afterhours','stripagram'])for(const area of AREAS){
-        const result=await api({action:'seed-layout-file',surface,area})
-        if(result.ok!==true||!Number.isSafeInteger(result.revision))throw new Error('Layout verification failed.')
-        setMessage('Verified '+(++done)+'/20 creator layouts.')
-      }
-      setMessage('Layout migration verified: 20/20 exact source revisions and content. No database records changed.')
-    }catch(error){setMessage('Layout migration stopped after '+done+'/20: '+error.message)}
-    finally{setBusy(false)}
-  }
-
   async function importExistingPennyMedia() {
     if (busy) return
     setBusy(true)
@@ -244,16 +229,10 @@ export default function OwnerMedia({ owner = true }) {
       {pairingStatus && <p role="status">{pairingStatus}</p>}
     </details>
     <details style={{ marginTop: 20 }}>
-      <summary>One-time creator JSON migration</summary>
-      <p>Copy and compare all twenty current layouts without overwriting the database or other files.</p>
-      <button type="button" disabled={busy} onClick={migrateCreatorLayouts}>Migrate and verify twenty layouts</button>
-    </details>
-    <details style={{ marginTop: 20 }}>
       <summary>Advanced: import 39 existing Penny media files</summary>
       <p>Owner only. Verifies the private bucket, then imports missing approved media. Existing public URLs are unchanged.</p>
       <button type="button" disabled={busy} onClick={importExistingPennyMedia}>Verify bucket and import 39 Penny files</button>
     </details></>}
   </section><OwnerContentEditor mediaRevision={mediaRevision} /></>
 }
-
 
