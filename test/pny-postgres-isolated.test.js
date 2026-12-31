@@ -186,7 +186,7 @@ test('real PostgreSQL: file-backed media keeps PennyCoin prices and debits atomi
  const {changeCreatorSubscription}=await import('../lib/creator-subscriptions.js')
  const owner=await registerAccount({handle:'file_price_owner',displayName:'Test Owner',password:'test-file-owner'})
  const buyer=await registerAccount({handle:'file_price_buyer',displayName:'Test Buyer',password:'test-file-buyer'})
- const area='beth',a=randomUUID(),b=randomUUID()
+ const area='erica',a=randomUUID(),b=randomUUID()
  const old=process.env.PARTY_MEDIA_CATALOG_FILES
  process.env.PARTY_MEDIA_CATALOG_FILES='1'
  try{
