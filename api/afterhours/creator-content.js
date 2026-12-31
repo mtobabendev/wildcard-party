@@ -4,7 +4,7 @@ import { validArea } from '../../lib/afterhours-access.js'
 import {hasCreatorAccess} from '../../lib/creator-subscriptions.js'
 import { listAllPrivateMedia } from '../../lib/afterhours-media.js'
 import { ownedContent } from '../../lib/pny-content.js'
-import { readContent, saveContent, readStripagram, saveStripagram } from '../../lib/creator-content.js'
+import { readContent, saveContent, readStripagram, saveStripagram, creatorLayoutMode } from '../../lib/creator-content.js'
 import { normalizeContent, contentMediaValid } from '../../src/afterhours/contentModel.js'
 import { normalizeStripagram } from '../../src/afterhours/stripagramModel.js'
 const READ_ORIGINS=new Set(['https://wildcarddev.com','https://www.wildcarddev.com'])
@@ -30,6 +30,7 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
     if (!user) return res.status(401).json({error:'Sign in to Messenger.'})
     const own=await owner(user,process.env)
     if (req.method==='POST' && !own) return res.status(403).json({error:'Owner only.'})
+    if (req.method==='POST' && creatorLayoutMode()==='staging') return res.status(409).json({error:'Creator layouts are briefly paused for verified file migration. Reload after maintenance.'})
     if (!own && !await grant(user.id,area)) return res.status(403).json({error:'Membership required.'})
     const media=await list(area)
     if (req.method==='GET') {
@@ -53,4 +54,5 @@ export function createContentHandler({account=currentAccount,owner=canManageCrea
  }
 }
 export default createContentHandler()
+
 

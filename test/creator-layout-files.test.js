@@ -83,3 +83,16 @@ test('invalid key, over-limit JSON and invalid revision rejected',async()=>{
   await assert.rejects(store.seed('afterhours','beth',{revision:-1,content:{}}))
   assert.equal(objects.size,0)
 })
+test('catalog and separate previews use strictly scoped ordinary JSON files',async()=>{
+  const {store,objects}=fixture()
+  const id='76543210-abcd-1234-abcd-0123456789ab'
+  const catalog={revision:0,content:{records:[{id,area:'penny',has_thumbnail:true}]}}
+  const preview={revision:0,content:{webp:'aGVsbG8='}}
+  await store.seed('catalog','all',catalog)
+  await store.seed('preview',id,preview)
+  assert.deepEqual(await store.read('catalog','all'),catalog)
+  assert.deepEqual(await store.read('preview',id),preview)
+  assert.equal(objects.size,2)
+  await assert.rejects(store.seed('preview','../../catalog',{revision:0,content:{}}))
+  await assert.rejects(store.seed('preview',id,{revision:0,content:{webp:'a'.repeat(256*1024)}}))
+})

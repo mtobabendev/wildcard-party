@@ -49,6 +49,15 @@ export default async function handler(req, res) {
     }
 
     stage=body.action
+    if(body.action==='seed-layout-file'){
+      if(!ownerBrowser||!req.headers.origin)return res.status(403).json({error:'Owner browser required.'})
+      const area=validArea(body.area),surface=body.surface
+      if(!area||!['afterhours','stripagram'].includes(surface))return res.status(400).json({error:'Invalid creator layout.'})
+      const { seedCreatorLayout, creatorLayoutMode }=await import('../../lib/creator-content.js')
+      if(creatorLayoutMode()!=='staging')return res.status(409).json({error:'Layout migration is not active.'})
+      try{return res.status(200).json(await seedCreatorLayout(surface,area))}
+      catch{return res.status(503).json({error:'Layout copy or source revision verification failed. Existing database unchanged.'})}
+    }
     // Pairing and revocation always require the existing browser Owner
     // login. Scoped bearer credentials can NEVER mint more credentials.
     if (body.action === 'pair' || body.action === 'revoke-pairings') {
@@ -155,4 +164,5 @@ export default async function handler(req, res) {
     return res.status(503).json(authorized?diagnostic:{error:'Private media session service unavailable.'})
   }
 }
+
 
