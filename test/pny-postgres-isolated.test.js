@@ -191,6 +191,10 @@ test('real PostgreSQL: file-backed media keeps PennyCoin prices and debits atomi
  process.env.PARTY_MEDIA_CATALOG_FILES='1'
  try{
   await seedPriceLedger([{id:a,area,state:'ready',pny_price:50},{id:b,area,state:'ready',pny_price:51}])
+  const {databaseSql,partyDatabaseUrl}=await import('../lib/database-sql.js')
+  const sql=databaseSql(partyDatabaseUrl())
+  const [rule]=await sql`SELECT relrowsecurity FROM pg_class WHERE oid='wildcard_pny_media_prices'::regclass`
+  assert.equal(rule.relrowsecurity,true)
   assert.deepEqual(await pricesForArea(area),{[a]:50,[b]:51})
   await changeAreaGrant({actorId:owner.id,accountId:buyer.id,area,grant:true})
   await changeCreatorSubscription(buyer.id,area,{action:'subscribe',followups:false})
