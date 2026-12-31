@@ -96,3 +96,16 @@ test('catalog and separate previews use strictly scoped ordinary JSON files',asy
   await assert.rejects(store.seed('preview','../../catalog',{revision:0,content:{}}))
   await assert.rejects(store.seed('preview',id,{revision:0,content:{webp:'a'.repeat(256*1024)}}))
 })
+test('readback remains valid when edge compression strips or weakens the HTTP ETag',async()=>{
+ const f=fixture()
+ const store=creatorLayoutFiles(env,async(url,init)=>{
+  const res=await worker.fetch(new Request(url,init),{...env,PRIVATE_MEDIA:f.PRIVATE_MEDIA})
+  if(res.status!==200)return res
+  const headers=new Headers(res.headers)
+  headers.set('ETag','W/'+headers.get('ETag'))
+  return new Response(res.body,{status:res.status,headers})
+ })
+ const row={revision:2,content:{posts:[]}}
+ assert.deepEqual(await store.seed('afterhours','beth',row),row)
+ assert.deepEqual(await store.save('afterhours','beth',2,{posts:['updated']}),{revision:3,content:{posts:['updated']}})
+})

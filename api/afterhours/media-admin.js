@@ -56,7 +56,11 @@ export default async function handler(req, res) {
       const { seedCreatorLayout, creatorLayoutMode }=await import('../../lib/creator-content.js')
       if(creatorLayoutMode()!=='staging')return res.status(409).json({error:'Layout migration is not active.'})
       try{return res.status(200).json(await seedCreatorLayout(surface,area))}
-      catch{return res.status(503).json({error:'Layout copy or source revision verification failed. Existing database unchanged.'})}
+      catch(error){
+        const detail=String(error?.message||'')
+        const safe=/^Private JSON (?:read HTTP [0-9]{3}|write HTTP [0-9]{3}|read did not contain a strong object ETag|read exceeded its size limit|read returned an invalid record|read-back did not match source revision and content)\.$/.test(detail)?detail:'Layout copy or source revision verification failed.'
+        return res.status(503).json({error:safe+' Existing database unchanged.'})
+      }
     }
     // Pairing and revocation always require the existing browser Owner
     // login. Scoped bearer credentials can NEVER mint more credentials.
