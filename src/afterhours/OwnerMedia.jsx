@@ -161,17 +161,6 @@ export default function OwnerMedia({ owner = true }) {
     finally { setPairingBusy(false) }
   }
 
-  async function migrateMediaCatalog(){
-    if(busy)return
-    setBusy(true);setMessage('Copying and verifying the live media catalog and previews...')
-    try{
-      const result=await api({action:'seed-media-catalog'})
-      if(result.ok!==true||!Number.isSafeInteger(result.total)||result.ready+result.pending!==result.total)throw Error('Catalog verification failed.')
-      setMessage('Media catalog migration verified: '+result.total+' records, '+result.ready+' ready, '+result.pending+' pending, '+result.previews+' previews, '+result.priced+' priced. Original catalog unchanged.')
-    }catch(error){setMessage('Media catalog migration stopped: '+error.message)}
-    finally{setBusy(false)}
-  }
-
   async function importExistingPennyMedia() {
     if (busy) return
     setBusy(true)
@@ -239,10 +228,6 @@ export default function OwnerMedia({ owner = true }) {
       <p>Never share workstation keys in chat or logs. Pair locally using scripts/afterhours-upload.ps1 -Pair.</p>
       {pairingStatus && <p role="status">{pairingStatus}</p>}
     </details>
-    <details style={{ marginTop: 16 }}><summary>One-time private media JSON migration</summary>
-      <p>Copies and verifies the existing media metadata, previews and PennyCoin prices. Does not change original media or existing records.</p>
-      <button type="button" onClick={migrateMediaCatalog} disabled={busy}>Migrate and verify media catalog</button>
-    </details>
     <details style={{ marginTop: 20 }}>
       <summary>Advanced: import 39 existing Penny media files</summary>
       <p>Owner only. Verifies the private bucket, then imports missing approved media. Existing public URLs are unchanged.</p>
@@ -250,5 +235,4 @@ export default function OwnerMedia({ owner = true }) {
     </details></>}
   </section><OwnerContentEditor mediaRevision={mediaRevision} /></>
 }
-
 

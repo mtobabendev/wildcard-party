@@ -49,13 +49,6 @@ export default async function handler(req, res) {
     }
 
     stage=body.action
-    if(body.action==='seed-media-catalog'){
-      if(!ownerBrowser||!req.headers.origin)return res.status(403).json({error:'Owner browser required.'})
-      const {mediaCatalogMode}=await import('../../lib/media-catalog-mode.js')
-      if(mediaCatalogMode()!=='staging')return res.status(409).json({error:'Media catalog migration is not active.'})
-      const {seedMediaCatalog}=await import('../../lib/seed-media-catalog.js')
-      return res.status(200).json(await seedMediaCatalog())
-    }
     // Pairing and revocation always require the existing browser Owner
     // login. Scoped bearer credentials can NEVER mint more credentials.
     if (body.action === 'pair' || body.action === 'revoke-pairings') {
