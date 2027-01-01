@@ -21,7 +21,8 @@ function validName(name) {
     && !/[\u0000-\u001f\u007f]/.test(name)
 }
 
-export default async function handler(req, res) {
+export function createMediaAdminHandler({authenticate=currentAccount,ownerCheck=isOwner,managerCheck=canManageCreators,paired=ownerFromUploadToken,linker=null}={}){
+ return async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   if (req.method !== 'POST') {
@@ -33,10 +34,10 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Origin check failed.' })
   let stage='session', authorized=false
   try {
-    const browserAccount = await currentAccount(req)
-    const ownerBrowser = isOwner(browserAccount, process.env)
-    const managerBrowser = ownerBrowser || Boolean(req.headers.origin && await canManageCreators(browserAccount))
-    const pairedAccount = managerBrowser ? null : await ownerFromUploadToken(req)
+    const browserAccount = await authenticate(req)
+    const ownerBrowser = ownerCheck(browserAccount, process.env)
+    const managerBrowser = ownerBrowser || Boolean(req.headers.origin && await managerCheck(browserAccount))
+    const pairedAccount = managerBrowser ? null : await paired(req)
     if (!managerBrowser && !pairedAccount) {
       return res.status(browserAccount ? 403 : 401).json({
         error: browserAccount ? 'Owner only.' : 'Login or workstation pairing required.'
@@ -81,7 +82,20 @@ export default async function handler(req, res) {
     // Existing Owner UI still uses its cookie. Automated local uploads
     // use a narrowly scoped 90-day credential valid ONLY in this API.
     const account = managerBrowser ? browserAccount : pairedAccount
-    if (!managerBrowser && !isOwner(account, process.env)) return res.status(403).json({ error: 'Owner only.' })
+    if (!managerBrowser && !ownerCheck(account, process.env)) return res.status(403).json({ error: 'Owner only.' })
+
+    // Reusing an original grants destination-area access; only the Owner can do this.
+    // Creator admins and upload-only pairings cannot expand private media access.
+    if (body.action === 'link-existing') {
+      if (!ownerBrowser || !req.headers.origin) return res.status(403).json({ error: 'Owner browser required.' })
+      const area=validArea(body.area),targetArea=validArea(body.targetArea)
+      if(!area||!targetArea||area===targetArea||!validAccountId(body.id)||!validName(body.name))
+        return res.status(400).json({error:'Invalid source or destination.'})
+      const linkPrivateMedia = linker || (await import('../../lib/afterhours-media.js')).linkPrivateMedia
+      const link=await linkPrivateMedia({area,targetArea,id:body.id,name:body.name,actor:browserAccount.id})
+      return link?res.status(link.reused?200:201).json({ok:true,...link,area:targetArea}):
+        res.status(409).json({error:'Private file unavailable, priced, or a destination filename already exists.'})
+    }
 
     // Gallery moves require the Owner browser, never a workstation upload token.
     if (body.action === 'move') {
@@ -170,5 +184,5 @@ export default async function handler(req, res) {
     return res.status(503).json(authorized?diagnostic:{error:'Private media session service unavailable.'})
   }
 }
-
-
+}
+export default createMediaAdminHandler()

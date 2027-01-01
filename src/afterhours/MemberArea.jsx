@@ -79,6 +79,33 @@ function MoveMediaControl({ current, galleries, moving, onMove }) {
   </form>
 }
 
+function LinkMediaControl({area,busy,onLink}){
+  const [destination,setDestination]=useState('')
+  const [message,setMessage]=useState('')
+  const [linked,setLinked]=useState(null)
+  return <form onSubmit={async event=>{
+    event.preventDefault()
+    if(busy||!AREAS.includes(destination)||destination===area)return
+    setMessage('');setLinked(null)
+    try{
+      const result=await onLink(destination)
+      setLinked(result)
+      setMessage(result.reused?'Already available in '+destination+"'s vault.":'Added to '+destination+"'s vault without copying the file.")
+    }catch(error){setMessage(error.message||'Could not link this media.')}
+  }} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,padding:'8px 12px'}}>
+    <label>Also add to creator{' '}
+      <select aria-label="Also add to creator" value={destination} disabled={busy} onChange={e=>{setDestination(e.target.value);setLinked(null);setMessage('')}}>
+        <option value="">Choose creator</option>
+        {AREAS.filter(name=>name!==area).map(name=><option key={name} value={name}>{name}</option>)}
+      </select>
+    </label>
+    <button type="submit" disabled={busy||!destination}>{busy?'Adding…':'Add existing media'}</button>
+    <small>Shares the private original without uploading a second copy.</small>
+    {message&&<span role="status">{message}</span>}
+    {linked&&<a href={'/afterhours-members.html?area='+encodeURIComponent(linked.area)+'&item='+encodeURIComponent(linked.id)} target="_blank" rel="noopener noreferrer">Open destination</a>}
+  </form>
+}
+
 export default function MemberArea() {
   const area = new URLSearchParams(window.location.search).get('area') || ''
   const embedded = new URLSearchParams(window.location.search).get('embed') === '1'
@@ -107,6 +134,8 @@ export default function MemberArea() {
   }
   const [viewer, setViewer] = useState(null)
   const [owner, setOwner] = useState(false)
+  const [canLink,setCanLink]=useState(false)
+  const [linking,setLinking]=useState(false)
   const [removing, setRemoving] = useState(false)
   const [moving, setMoving] = useState(false)
   const [moveMessage, setMoveMessage] = useState('')
@@ -135,7 +164,7 @@ export default function MemberArea() {
           if (!cancelled) setStatus(access.status === 401 ? 'login' : membership.reason === 'subscription-required' ? 'subscribe' : access.status === 403 ? 'denied' : 'unavailable')
           return
         }
-        if (!cancelled) setOwner(membership.creatorAdmin === true || membership.owner === true)
+        if (!cancelled) {setOwner(membership.creatorAdmin === true || membership.owner === true);setCanLink(membership.owner===true)}
         const items = await fetchPrivateMediaPages(area, { signal: controller.signal })
         if (!cancelled) {
           const available=items.filter(item => area !== 'penny' || !PENNY_FRIEND_ASSETS.has(item?.name))
@@ -237,7 +266,7 @@ export default function MemberArea() {
   }
 
   async function removeCurrent() {
-    if (!owner || removing || moving || !current) return
+    if (!owner || removing || moving || linking || !current) return
     if (!window.confirm('Remove ' + current.displayName + ' from ' + current.collection + '?')) return
     setRemoving(true)
     try {
@@ -257,7 +286,7 @@ export default function MemberArea() {
   }
 
   async function moveCurrent(collection) {
-    if (!owner || moving || removing || !current || !validCollectionLabel(collection) || collection === current.collection) return
+    if (!owner || moving || removing || linking || !current || !validCollectionLabel(collection) || collection === current.collection) return
     const item = current
     setMoving(true)
     setMoveMessage('')
@@ -279,8 +308,21 @@ export default function MemberArea() {
     }
   }
 
+  async function linkCurrent(targetArea){
+    if(!canLink||linking||moving||removing||purchaseBusy||!current||current.pnyPrice>0)throw Error('Private media cannot be linked right now.')
+    const item=current
+    setLinking(true)
+    try{
+      const response=await fetch('/api/afterhours/media-admin',{method:'POST',credentials:'same-origin',
+       headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'link-existing',area,id:item.id,name:item.name,targetArea})})
+      const result=await response.json().catch(()=>({}))
+      if(!response.ok||result.ok!==true||!result.id||result.area!==targetArea)throw Error(result.error||'Link failed.')
+      return result
+    }finally{setLinking(false)}
+  }
+
   function navigate(direction) {
-    if (moving || removing) return
+    if (moving || removing || linking) return
     setViewer(current => {
       if (!current || current.items.length < 2) return current
       return { ...current, index: (current.index + direction + current.items.length) % current.items.length }
@@ -412,12 +454,13 @@ export default function MemberArea() {
       {status === 'approved' && current && <div className="vault__viewer-inner">
         <header className="vault__viewer-header">
           <strong>{current.collection}</strong>
-          {owner && <button type="button" disabled={removing || moving} onClick={removeCurrent}>{removing ? "Removing…" : "Remove clip"}</button>}
+          {owner && <button type="button" disabled={removing || moving || linking} onClick={removeCurrent}>{removing ? "Removing…" : "Remove clip"}</button>}
           <button type="button" onClick={() => setViewer(null)} aria-label="Close viewer">✕ Close</button>
         </header>
         {unlockMessage && <p role="status" className="vault__unlock-message">{unlockMessage}</p>}
-        {owner && <PriceControl key={'price-'+current.id} items={[current]} busy={purchaseBusy} onPrice={price}/>}
-        {owner && <MoveMediaControl key={current.id} current={current} galleries={galleries} moving={moving || removing} onMove={moveCurrent} />}
+        {owner && <PriceControl key={'price-'+current.id} items={[current]} busy={purchaseBusy || linking} onPrice={price}/>}
+        {owner && <MoveMediaControl key={current.id} current={current} galleries={galleries} moving={moving || removing || linking} onMove={moveCurrent} />}
+        {canLink && !(current.pnyPrice>0) && <LinkMediaControl key={'link-'+current.id} area={area} busy={linking||moving||removing||purchaseBusy} onLink={linkCurrent}/>}
         <div className="vault__viewer-stage" onTouchStart={startTouch} onTouchEnd={endTouch}
           onTouchCancel={() => { touchRef.current = null }}>
           {locked(current) ? <div className="vault__locked-stage"><LockedMedia item={current}/>
