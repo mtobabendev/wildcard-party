@@ -254,8 +254,8 @@ test('Erica public swim and gallery posts resolve without a signed-in catalog an
  const all=html.slice(html.indexOf('function allPosts('),html.indexOf('function creatorReposts('));
  const render=new Function('posts','ericaReels',decl+all+';return allPosts()');
  const publicPosts=render([],[]).filter(p=>p.who==='erica');
- assert.equal(publicPosts.length,3);
- const [gallery,swim,sal]=publicPosts;
+ assert.equal(publicPosts.length,4);
+ const [,gallery,swim,sal]=publicPosts;
  assert.equal(sal.creditHandle,'salmunoz');assert.match(sal.caption,/@salmunoz/);assert.match(sal.title,/Sal Munoz/);
  assert.equal(gallery.publicGallery.length,7);assert.deepEqual(gallery.collaborators,['penny']);
  assert.match(swim.caption,/Swimwear is optional after hours/);
@@ -265,9 +265,10 @@ test('Erica public swim and gallery posts resolve without a signed-in catalog an
  }
  const managed={...swim,mediaId:'private-video',posterId:'private-poster',caption:'Updated caption'};
  const combined=render([managed,{who:'erica',id:'different',title:'Other post'}],[]).filter(p=>p.who==='erica');
- assert.equal(combined.length,4);
- assert.equal(combined[1].id,swim.id);assert.equal(combined[1].mediaId,null);
- assert.equal(combined[1].publicVideo,swim.publicVideo);assert.equal(combined[1].caption,'Updated caption');
+ assert.equal(combined.length,5);
+ const updatedSwim=combined.find(p=>p.id===swim.id);
+ assert.equal(updatedSwim.mediaId,null);
+ assert.equal(updatedSwim.publicVideo,swim.publicVideo);assert.equal(updatedSwim.caption,'Updated caption');
  assert.match(html,/if\(p\.publicGallery\?\.length\|\|p\.galleryIds\?\.length\)return photoGallery\(p\)/);
  assert.match(html,/Boolean\(p\.reel\|\|p\.publicVideo\)/);
 })
