@@ -253,7 +253,7 @@ test('Erica public swim and gallery posts resolve without a signed-in catalog an
  const decl=html.slice(html.indexOf('const ericaPublicPosts='),html.indexOf('const managed=new Map()'));
  const all=html.slice(html.indexOf('function allPosts('),html.indexOf('function creatorReposts('));
  const render=new Function('posts','ericaReels',decl+all+';return allPosts()');
- const publicPosts=render([],[]);
+ const publicPosts=render([],[]).filter(p=>p.who==='erica');
  assert.equal(publicPosts.length,3);
  const [gallery,swim,sal]=publicPosts;
  assert.equal(sal.creditHandle,'salmunoz');assert.match(sal.caption,/@salmunoz/);assert.match(sal.title,/Sal Munoz/);
@@ -264,10 +264,28 @@ test('Erica public swim and gallery posts resolve without a signed-in catalog an
   assert.ok(readFileSync(new URL('../public'+url,import.meta.url)).length>1000);
  }
  const managed={...swim,mediaId:'private-video',posterId:'private-poster',caption:'Updated caption'};
- const combined=render([managed,{who:'erica',id:'different',title:'Other post'}],[]);
+ const combined=render([managed,{who:'erica',id:'different',title:'Other post'}],[]).filter(p=>p.who==='erica');
  assert.equal(combined.length,4);
  assert.equal(combined[1].id,swim.id);assert.equal(combined[1].mediaId,null);
  assert.equal(combined[1].publicVideo,swim.publicVideo);assert.equal(combined[1].caption,'Updated caption');
  assert.match(html,/if\(p\.publicGallery\?\.length\|\|p\.galleryIds\?\.length\)return photoGallery\(p\)/);
  assert.match(html,/Boolean\(p\.reel\|\|p\.publicVideo\)/);
+})
+
+
+test('Annie public Neon Trio gallery is a single ordered post with three real WebP assets',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8');
+ const decl=html.slice(html.indexOf('const ericaPublicPosts='),html.indexOf('const managed=new Map()'));
+ const all=html.slice(html.indexOf('function allPosts('),html.indexOf('function creatorReposts('));
+ const render=new Function('posts','ericaReels',decl+all+';return allPosts()');
+ const annie=render([],[]).filter(p=>p.who==='annie');
+ assert.equal(annie.length,1);const [p]=annie;
+ assert.equal(p.id,'1e9ed3c9-9707-40d1-92d1-056d3367e28c');
+ assert.deepEqual(p.publicGallery,['/assets/annie/Annie-Neon-Trio-1.webp','/assets/annie/Annie-Neon-Trio-2.webp','/assets/annie/Annie-Neon-Trio-3.webp']);
+ for(const url of p.publicGallery){const bytes=readFileSync(new URL('../public'+url,import.meta.url));assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length>1000)}
+ const combined=render([{...p,caption:'Updated',mediaId:'private'},{who:'erica',id:p.id,title:'Unrelated'}],[]);
+ assert.equal(combined.filter(item=>item.who==='annie'&&item.id===p.id).length,1);
+ assert.equal(combined.find(item=>item.who==='annie').caption,'Updated');
+ assert.equal(combined.find(item=>item.who==='annie').mediaId,null);
+ assert.ok(combined.some(item=>item.who==='erica'&&item.id===p.id));
 })
