@@ -14,11 +14,21 @@ test('magazine validates editorial slots and existing image references',()=>{
  assert.equal(normalizeContent({...make(),magazine:{published:true,pages:{1:page}}},'penny'),null)
  assert.equal(normalizeContent({...make(),magazine:{published:true,pages:{2:{...page,link:'//external.test'}}}},'penny'),null)
 })
+test('Erica magazine accepts only its centerfold and requires an image in the creator catalog',()=>{
+ const content={...emptyContent(),magazine:{published:true,pages:{8:page}}}
+ const normalized=normalizeContent(content,'erica')
+ assert.deepEqual(normalized,content)
+ assert.equal(contentMediaValid(normalized,[{id,type:'image/webp'}]),true)
+ assert.equal(contentMediaValid(normalized,[]),false)
+ assert.equal(contentMediaValid(normalized,[{id,type:'video/mp4'}]),false)
+ assert.equal(normalizeContent(make(),'erica'),null)
+ assert.equal(normalizeContent(content,'lucy'),null)
+})
 function response(){return {code:0,body:null,setHeader(){},status(n){this.code=n;return this},json(v){this.body=v;return this}}}
 test('unpublished magazine is visible to owner only; published is visible to granted members',async()=>{
- for(const published of [false,true])for(const own of [false,true]){
+ for(const area of ['penny','erica'])for(const published of [false,true])for(const own of [false,true]){
   const res=response()
-  await createContentHandler({account:async()=>({id}),owner:async()=>own,grant:async()=>true,list:async()=>[{id,name:'studio.webp',type:'image/webp'}],read:async()=>({revision:0,content:make(published)})})({method:'GET',headers:{},query:{area:'penny'}},res)
+  await createContentHandler({account:async()=>({id}),owner:async()=>own,grant:async()=>true,list:async()=>[{id,name:'studio.webp',type:'image/webp'}],read:async()=>({revision:0,content:area==='penny'?make(published):{...emptyContent(),magazine:{published,pages:{8:page}}}})})({method:'GET',headers:{},query:{area}},res)
   assert.equal(res.code,200)
   assert.equal(Boolean(res.body.content.magazine),own||published)
  }
