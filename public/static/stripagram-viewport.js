@@ -83,7 +83,9 @@ function bindViewportPlayback(
 
   function update() {
     if (disposed) return;
-    if (lease) lease.update(visible && !page.hidden && !motion?.matches ? (engaged ? 10 : 0) + Math.max(.15, Math.round(ratio*4)/4) : 0);
+    // Explicitly opened media takes precedence over ambient profile circles without increasing the decoder budget.
+    const foreground = target?.closest?.('dialog[open]') ? 20 : 0;
+    if (lease) lease.update(visible && !page.hidden && !motion?.matches ? foreground + (engaged ? 10 : 0) + Math.max(.15, Math.round(ratio*4)/4) : 0);
     sync();
   }
   if (budget) lease = budget.register(value => { granted=value; sync(); });

@@ -143,3 +143,13 @@ test('Chromium renders compact native music controls without loading any media',
   console.log('Rendered native audio control sizes:',JSON.stringify(result))
  }finally{rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:200})}
 })
+
+test('an opened reel outranks visible ambient creator avatars without increasing the lightweight budget',()=>{
+ const h=harness(),avatar=h.video(),reel=h.video()
+ reel.closest=selector=>selector==='dialog[open]'?{}:null
+ h.register(avatar,'/avatar.mp4');h.register(reel,'/reel.mp4')
+ h.observers[0].see(1);assert.equal(avatar.src,'/avatar.mp4')
+ h.observers[1].see(.5);assert.equal(avatar.src,null);assert.equal(reel.src,'/reel.mp4')
+ reel.isConnected=false;h.mutations[0].cb()
+ assert.equal(reel.src,null);assert.equal(avatar.src,'/avatar.mp4')
+})

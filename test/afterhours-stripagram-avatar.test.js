@@ -39,14 +39,15 @@ test('profile creator rail reuses animated avatars without changing static colla
  const source=html.slice(html.indexOf('function publicDirectorMedia('),html.indexOf('function publicPostImage('))
  const assetSource=html.slice(html.indexOf('function getAsset('),html.indexOf('const clipDimensions='))
  const result=runInNewContext(`
-  const people={penny:{name:'Penny',mark:'♠'},jenna:{name:'Jenna',mark:'J',poster:'/jenna.webp',avatarIntro:'/jenna.mp4'},beth:{name:'Beth',mark:'B'},annie:{name:'Annie',mark:'A'},erica:{name:'Erica',mark:'E'}};
+  const people={penny:{name:'Penny',mark:'♠'},kandy:{name:'Kandy',mark:'K'},jenna:{name:'Jenna',mark:'J',poster:'/jenna.webp',avatarIntro:'/jenna.mp4'},beth:{name:'Beth',mark:'B'},annie:{name:'Annie',mark:'A'},erica:{name:'Erica',mark:'E'}};
   const person='erica', card={append(x){this.rail=x}}, visited=[];
   const managed=new Map([
    ['penny',{content:{avatarId:'video'},media:[{id:'video',type:'video/mp4',hasThumbnail:true}]}],
+   ['kandy',{content:{avatarId:'no-poster'},media:[{id:'no-poster',type:'video/mp4'}]}],
    ['beth',{content:{avatarId:'image'},media:[{id:'image',type:'image/webp'}]}]
   ]);
   const mediaUrl=id=>'/media/'+id,thumbnailUrl=id=>mediaUrl(id)+'?thumbnail=1';
-  const node=(tag,cls,text)=>({tag,cls,text,children:[],append(...items){this.children.push(...items)},setAttribute(){}});
+  const node=(tag,cls,text)=>({tag,cls,text,children:[],events:{},classes:[],append(...items){this.children.push(...items);for(const item of items)item.parent=this},setAttribute(){},getAttribute(k){return this[k]||null},querySelector(){return this.children.flatMap(c=>c.children||[]).find(c=>c.tag==='video')||null},before(item){this.parent.children.unshift(item)},addEventListener(event,fn){this.events[event]=fn},classList:{add(){},remove(){}}});
   const button=(text,cls,onclick)=>({...node('button',cls,text),onclick});
   const document={createTextNode:text=>({tag:'text',text})};
   const window={matchMedia:()=>({matches:false})};
@@ -55,16 +56,21 @@ test('profile creator rail reuses animated avatars without changing static colla
   ${assetSource}
   ${source}
   ${railSource}
-  const circles=card.rail.children.map(b=>b.children[0].children[0].children[0]);
-  card.rail.children[1].onclick();
-  ({circles,visited})
+  const portraits=card.rail.children.map(b=>b.children[0].children[0]);
+  const circles=portraits.map(p=>p.children.find(c=>c.tag==='video')||p.children[0]);
+  const v=circles[1],states=[];v.classList={add(c){states.push('show:'+c)},remove(c){states.push('hide:'+c)}};v.events.playing();v.events.pause();v.events.error();v.events.emptied();
+  card.rail.children[2].onclick();
+  ({circles:circles.map(({tag,source,poster,muted,loop,playsInline,src,text})=>({tag,source,poster,muted,loop,playsInline,src,text})),visited,fallback:portraits[1].children[0].text,states})
  `,{})
- const [penny,jenna,beth,annie]=result.circles
+ const [penny,kandy,jenna,beth,annie]=result.circles
  assert.equal(penny.tag,'video');assert.equal(penny.source,'/media/video');assert.equal(penny.poster,'/media/video?thumbnail=1')
  assert.equal(jenna.tag,'video');assert.equal(jenna.source,'/jenna.mp4');assert.equal(jenna.poster,'/jenna.webp')
- for(const avatar of [penny,jenna]){assert.equal(avatar.muted,true);assert.equal(avatar.loop,true);assert.equal(avatar.playsInline,true)}
+ assert.equal(kandy.tag,'video');assert.equal(result.fallback,'K');assert.equal(result.states.join(','),'show:avatar-playing,hide:avatar-playing,hide:avatar-playing,hide:avatar-playing');
+ for(const avatar of [penny,kandy,jenna]){assert.equal(avatar.muted,true);assert.equal(avatar.loop,true);assert.equal(avatar.playsInline,true)}
  assert.equal(beth.tag,'img');assert.equal(beth.src,'/media/image')
  assert.equal(annie.tag,'text');assert.equal(annie.text,'A')
- assert.equal(result.circles.length,4);assert.equal(result.visited.join(','),'jenna')
+ assert.match(html,/\.creator-rail \.managed-avatar\{position:absolute;inset:0;width:100%;height:100%;object-fit:cover\}/)
+ assert.match(html,/\.creator-rail video\.managed-avatar:not\(\[poster\]\):not\(\.avatar-playing\)\{opacity:0\}/)
+ assert.equal(result.circles.length,5);assert.equal(result.visited.join(','),'jenna')
  assert.match(html,/function collaboratorBand\(p\)\{[\s\S]*?b\.append\(staticRing\(who\)/)
 })
