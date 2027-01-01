@@ -309,3 +309,18 @@ test('Ashley and Beth creator spotlights retain correct public credits; Jenna av
  const avatar=publicMedia('jenna','managed-avatar');assert.equal(avatar.src,'/assets/jenna/Jenna-Stripagram-Avatar.mp4');assert.equal(avatar.poster,'/assets/jenna/Jenna-Stripagram-Avatar.webp');assert.equal(avatar.muted,true);assert.equal(avatar.loop,true);assert.equal(publicMedia('jenna','managed-cover'),null);
  for(const path of [avatar.src,avatar.poster])assert.ok(readFileSync(new URL('../public'+path,import.meta.url)).length>1000)
 })
+
+
+test('Jenna publishes Beth Poolside as one ordered five-photo gallery without duplicates',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8');
+ const decl=html.slice(html.indexOf('const ericaPublicPosts='),html.indexOf('const managed=new Map()'));
+ const all=html.slice(html.indexOf('function allPosts('),html.indexOf('function creatorReposts('));
+ const render=new Function('posts','ericaReels',decl+all+';return allPosts()');
+ const items=render([],[]).filter(p=>p.who==='jenna');assert.equal(items.length,1);
+ const [p]=items;assert.equal(p.id,'b6645151-03f4-4b23-85df-13a9553c907f');assert.deepEqual(p.publicGallery,['/assets/jenna/Beth-Poolside-1.webp','/assets/jenna/Beth-Poolside-2.webp','/assets/jenna/Beth-Poolside-3.webp','/assets/jenna/Beth-Poolside-4.webp','/assets/jenna/Beth-Poolside-5.webp']);
+ for(const url of p.publicGallery){const bytes=readFileSync(new URL('../public'+url,import.meta.url));assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length>1000)}
+ const combined=render([{...p,caption:'Updated',mediaId:'private'},{who:'beth',id:p.id,title:'Unrelated'}],[]);
+ assert.equal(combined.filter(item=>item.who==='jenna'&&item.id===p.id).length,1);
+ assert.equal(combined.find(item=>item.who==='jenna').mediaId,null);
+ assert.ok(combined.some(item=>item.who==='beth'&&item.id===p.id));
+})
