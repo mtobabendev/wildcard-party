@@ -188,6 +188,15 @@ export default function OwnerContentEditor({ mediaRevision = 0 }) {
         <p>Optional video beneath the Profile heading. Choose None / default to hide the player.</p>
         <label>Video {pick(content.profileVideoId,id=>edit(c=>({...c,profileVideoId:id})),'video')}</label>
       </section>
+      {!strip&&area==='erica'&&<section id="erica-magazine" className="magazine-editor" style={{margin:'18px 0',scrollMarginTop:16}}>
+        <h3>Erica Edition magazine</h3>
+        <p>Choose the centerfold from Erica's private media catalog. Published magazine content is available only to authorized members.</p>
+        <p><a href="#private-media-upload">Upload centerfold image</a>{' · '}<button type="button" onClick={refreshMedia}>Refresh image choices</button></p>
+        <label><input type="checkbox" checked={content.magazine?.published===true} onChange={e=>patchMagazineSection({published:e.target.checked})}/> Published</label>
+        <label>Centerfold image {pick(content.magazine?.pages?.[8]?.imageId,id=>patchMagazine(8,{imageId:id}),'image')}</label>
+        <button type="button" disabled={!dirty||busy} onClick={save}>Save changes</button>
+        <p role="status" aria-live="polite">{message}</p>
+      </section>}
       {!strip&&area==='penny'&&<section id="october-magazine" className="magazine-editor" style={{margin:'18px 0',scrollMarginTop:16}}>
         <h3>October magazine</h3>
         <p>Upload images to the Penny catalog first, then select them here. Uploading does not publish the magazine; save and publish separately.</p>

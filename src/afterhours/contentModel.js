@@ -81,7 +81,8 @@ export function normalizeContent(value, area) {
     if(Object.keys(clean).length)postOverrides[key]=clean
   }
   const magazine=value.magazine===undefined?undefined:normalizeMagazine(value.magazine)
-  if(value.magazine!==undefined&&(!magazine||(area&&area!=='penny')))return null
+  if(value.magazine!==undefined&&(!magazine||(area&&!['penny','erica'].includes(area))))return null
+  if(area==='erica'&&magazine&&(Object.keys(magazine.pages).some(key=>key!=='8')||magazine.links!==undefined||magazine.staff!==undefined))return null
   return {bannerId:value.bannerId,coverVideoId,avatarId,profileVideoId,orbitCards:[...orbitCards],posts,postOverrides,...(magazine?{magazine}:{})}
 }
 export function contentMediaValid(content, media, {allowAudio=false}={}) {
