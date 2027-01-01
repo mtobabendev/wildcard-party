@@ -7,6 +7,8 @@ test('published post identity is exact, demo IDs never become persisted posts',(
  assert.equal(isPublicStripagramPost('erica',id),true)
  assert.equal(isPublicStripagramPost('lucy',id),false)
  assert.equal(isPublicStripagramPost('annie','1e9ed3c9-9707-40d1-92d1-056d3367e28c'),true)
+ assert.equal(isPublicStripagramPost('jenna','b6645151-03f4-4b23-85df-13a9553c907f'),true)
+ assert.equal(isPublicStripagramPost('beth','b6645151-03f4-4b23-85df-13a9553c907f'),false)
  assert.equal(isPublicStripagramPost('erica','1e9ed3c9-9707-40d1-92d1-056d3367e28c'),false)
  assert.equal(isPublicStripagramPost('ashley','91ec9f6e-b44a-4d61-98bc-25fe28189afd'),true)
  assert.equal(isPublicStripagramPost('beth','63e22a6a-2be3-4340-8be1-6efde449e03d'),true)
