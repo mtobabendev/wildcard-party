@@ -289,3 +289,23 @@ test('Annie public Neon Trio gallery is a single ordered post with three real We
  assert.equal(combined.find(item=>item.who==='annie').mediaId,null);
  assert.ok(combined.some(item=>item.who==='erica'&&item.id===p.id));
 })
+
+test('Ashley and Beth creator spotlights retain correct public credits; Jenna avatar does not replace the cover',()=>{
+ const html=readFileSync(new URL('../public/stripagram/index.html',import.meta.url),'utf8');
+ const decl=html.slice(html.indexOf('const ericaPublicPosts='),html.indexOf('const managed=new Map()'));
+ const all=html.slice(html.indexOf('function allPosts('),html.indexOf('function creatorReposts('));
+ const render=new Function('posts','ericaReels',decl+all+';return allPosts()');
+ const publicPosts=render([],[]);
+ for(const [who,handle,id] of [['ashley','rainhearts','91ec9f6e-b44a-4d61-98bc-25fe28189afd'],['beth','lilianaheartsss','63e22a6a-2be3-4340-8be1-6efde449e03d']]){
+  const p=publicPosts.find(post=>post.who===who&&post.id===id);assert.ok(p);
+  assert.equal(p.creditHandle,handle);
+  assert.ok(p.publicVideo&&p.publicPoster);
+  for(const url of [p.publicVideo,p.publicPoster])assert.ok(readFileSync(new URL('../public'+url,import.meta.url)).length>1000);
+  const combined=render([{...p,mediaId:'private-id'}],[]).filter(post=>post.who===who&&post.id===id);assert.equal(combined.length,1);assert.equal(combined[0].mediaId,null)
+ }
+ const peopleSource=html.slice(html.indexOf('const people='),html.indexOf('let posts='));
+ const mediaSource=html.slice(html.indexOf('function publicDirectorMedia('),html.indexOf('function avatar('));
+ const publicMedia=new Function('node','window','decorativeSource',peopleSource+mediaSource+';return publicDirectorMedia')((tag,cls)=>({tag,cls}),{matchMedia:()=>({matches:false})},(v,url)=>{v.src=url});
+ const avatar=publicMedia('jenna','managed-avatar');assert.equal(avatar.src,'/assets/jenna/Jenna-Stripagram-Avatar.mp4');assert.equal(avatar.poster,'/assets/jenna/Jenna-Stripagram-Avatar.webp');assert.equal(avatar.muted,true);assert.equal(avatar.loop,true);assert.equal(publicMedia('jenna','managed-cover'),null);
+ for(const path of [avatar.src,avatar.poster])assert.ok(readFileSync(new URL('../public'+path,import.meta.url)).length>1000)
+})
